@@ -1,0 +1,118 @@
+{
+  "module": "F07",
+  "minutes": 85,
+  "objective": "By the end of this module you know what each important Sysmon event ID records, can find file, hash and DNS evidence in UDM, and have a list of which Sysmon events your lab collects and which it misses.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Sysmon is a free Microsoft tool (with a Linux version) that records far more detail than the built-in Windows logs: full command lines, parent processes, file hashes, network connections, DNS lookups and more. Most endpoint hunts in this range are Sysmon hunts.",
+        "What Sysmon records is decided by its configuration file. Two labs with Sysmon installed can see very different things. In this module you find out exactly what yours sees.",
+        "You need: the workstation, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the Sysmon event IDs",
+      "paragraphs": [
+        "1 process created, with command line, parent and hashes. 3 network connection, with the process that made it. 5 process ended. 7 image (DLL) loaded. 8 a thread was created in another process, a classic injection sign. 10 one process opened another, used to catch credential theft from LSASS. 11 file created. 12, 13 and 14 registry keys and values created, set or renamed. 15 a file stream was created, which includes the Zone.Identifier mark Windows adds to downloads. 22 DNS query. 23 and 26 file deleted.",
+        "In UDM these become event types such as PROCESS_LAUNCH (1), NETWORK_CONNECTION (3), PROCESS_TERMINATION (5), PROCESS_INJECTION (8), PROCESS_OPEN (10), FILE_CREATION (11), REGISTRY_CREATION and REGISTRY_MODIFICATION (12 to 14), NETWORK_DNS (22) and FILE_DELETION (23 and 26). The Sysmon number itself stays in metadata.product_event_type.",
+        "Hashes are fingerprints of a file. If two files have the same SHA-256 hash, they are the same file, whatever their names. Hashes let you pivot from one file on one host to every place it appears in your lab, and look it up in threat intelligence."
+      ],
+      "tip": "Sysmon 7 and 10 can be extremely noisy, so many configurations filter them heavily. If they seem missing, check the configuration before assuming Sysmon is broken."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Open PowerShell on the workstation and download a small web page to a file: Invoke-WebRequest -Uri https://example.com -OutFile $env:USERPROFILE\\Downloads\\practice.html",
+        "Compress it: Compress-Archive -Path $env:USERPROFILE\\Downloads\\practice.html -DestinationPath $env:USERPROFILE\\Downloads\\practice.zip",
+        "Unzip it into a new folder: Expand-Archive -Path $env:USERPROFILE\\Downloads\\practice.zip -DestinationPath $env:USERPROFILE\\Downloads\\practice_out",
+        "Look up a domain: nslookup example.org",
+        "Get the hash of the extracted file yourself, to compare later: Get-FileHash $env:USERPROFILE\\Downloads\\practice_out\\practice.html -Algorithm SHA256"
+      ]
+    },
+    {
+      "heading": "Hunt: files, hashes and DNS",
+      "paragraphs": [
+        "Replace WIN-WS01 with your hostname."
+      ],
+      "queries": [
+        {
+          "label": "Files created in Downloads",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /\\\\downloads\\\\/ nocase",
+          "explain": [
+            {"part": "\"FILE_CREATION\"", "meaning": "Sysmon event 11: a file was created."},
+            {"part": "target.file.full_path", "meaning": "The file that was created is the target. The process that created it is under principal.process."},
+            {"part": "/\\\\downloads\\\\/", "meaning": "Any path containing a folder named Downloads, with backslashes on both sides."}
+          ]
+        },
+        {
+          "label": "Which process wrote them",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /practice/ nocase",
+          "explain": [
+            {"part": "/practice/", "meaning": "Short and unanchored on purpose: catches practice.html, practice.zip and the practice_out folder's file."},
+            {"part": "look at principal.process.file.full_path", "meaning": "In the results, this tells you which program wrote each file. Expect powershell.exe."}
+          ]
+        },
+        {
+          "label": "Find a file anywhere by its hash",
+          "query": "target.file.sha256 = \"PASTE_THE_HASH_HERE\" nocase OR target.process.file.sha256 = \"PASTE_THE_HASH_HERE\" nocase",
+          "explain": [
+            {"part": "target.file.sha256", "meaning": "The SHA-256 hash of a file, when the source recorded one. Sysmon 11 often doesn't include a hash, but events such as 15 and some parsers do."},
+            {"part": "target.process.file.sha256", "meaning": "The hash of a program that was run. Sysmon 1 records this for every process."},
+            {"part": "OR", "meaning": "Accept either field, so the search works whether the file was written or run."}
+          ]
+        },
+        {
+          "label": "Your DNS lookup and its answer",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"NETWORK_DNS\" AND network.dns.questions.name = \"example.org\" nocase",
+          "explain": [
+            {"part": "network.dns.questions.name", "meaning": "The name asked about."},
+            {"part": "look at network.dns.answers.data", "meaning": "In the results, the answers hold the IP addresses returned. Sysmon records the query and its result together."}
+          ]
+        },
+        {
+          "label": "Which Sysmon event IDs your workstation sends",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.product_name = \"Sysmon\" nocase",
+          "explain": [
+            {"part": "metadata.product_name", "meaning": "Limits results to Sysmon. Check one Sysmon event to confirm the exact product name your parser writes, such as Microsoft-Windows-Sysmon."},
+            {"part": "then group by metadata.product_event_type", "meaning": "Use your SIEM's counting feature from F05 to list every Sysmon event ID seen in the last 24 hours."}
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Check your coverage",
+      "steps": [
+        "From the last search, list every Sysmon event ID that appeared in the last 24 hours with its count.",
+        "Compare it with the list in the concepts section. Mark each ID as seen, not seen, or seen but very rare.",
+        "For each one not seen, decide whether it's filtered on purpose (check your Sysmon configuration file) or missing by mistake.",
+        "Repeat the coverage search for one Linux host. Sysmon for Linux supports fewer event types, so expect a shorter list."
+      ],
+      "tip": "Popular community Sysmon configurations, such as those from SwiftOnSecurity and Olaf Hartong, are well documented starting points. Compare yours with one of them before you change anything."
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the path, the writing process and the hash of practice.html. Note whether the SIEM had the hash or only your Get-FileHash result did.",
+        "Record your DNS query and the answer IP addresses.",
+        "Write your Sysmon coverage table: event ID, meaning, seen yes or no, count.",
+        "Pick three gaps, say whether each is worth fixing and why, and tick the write-up task in the tracker."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find the file creation and note its full path and hash.",
+      "answer": "Sysmon 11 shows practice.html, practice.zip and the extracted file under your Downloads folder, written by powershell.exe. Event 11 usually has no hash. If your config logs Sysmon 15 or your parser adds hashes, compare that value with your Get-FileHash result: they must match exactly. If neither has a hash, note it as a gap."
+    },
+    {
+      "question": "Find your DNS query and its answer.",
+      "answer": "A NETWORK_DNS event from Sysmon 22 for example.org, made by nslookup.exe, with network.dns.answers.data holding the IP addresses returned. If it is missing, your config may exclude DNS events or nslookup's queries; browser lookups to example.com from the lab are a second chance to find event 22."
+    },
+    {
+      "question": "Which Sysmon event IDs is your config not collecting?",
+      "answer": "Depends on your config. Commonly missing or heavily filtered: 7 (image load), 8 and 10 (only specific targets such as LSASS), 15, 17 and 18 (named pipes), 19 to 21 (WMI), 23 and 26 (file delete). Missing 1, 3, 11 or 22 would be a serious gap worth fixing first, because most Foundations and Endpoint hunts depend on them."
+    }
+  ]
+}
