@@ -1,0 +1,116 @@
+{
+  "module": "F08",
+  "minutes": 80,
+  "objective": "By the end of this module you can rebuild a process tree from UDM events, explain which fields link a child to its parent, and recognise parent and child pairs that should make a hunter look twice.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Every program on a computer is started by another program. Those parent and child links form a tree, and the shape of the tree tells a story. explorer.exe starting notepad.exe is a user opening Notepad. winword.exe starting powershell.exe is a document running code, which is how a large share of real intrusions begin.",
+        "You need: the workstation, your SIEM and your notes. Plan on 20 minutes of reading, 5 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: parents and children in UDM",
+      "paragraphs": [
+        "In a PROCESS_LAUNCH event, principal.process is the parent (the launcher) and target.process is the child (the new process). You met this rule in F01. Getting it backwards is the most common mistake in endpoint hunting.",
+        "Each process has a PID, a process ID number. PIDs are reused by Windows once a process ends, so the same PID can belong to different processes over a day. Sysmon also gives every process a ProcessGuid, a unique ID that is never reused. In UDM it is usually stored in product_specific_process_id.",
+        "To walk down the tree, take a process's target.process.product_specific_process_id and search for events where principal.process.product_specific_process_id has the same value: those are its children. To walk up, do the reverse. Some parsers also fill principal.process.parent_process, which shows the grandparent directly."
+      ],
+      "tip": "Always link processes with the GUID when you have it, not the PID. Linking by PID across a long time range can join two unrelated processes."
+    },
+    {
+      "heading": "Concepts: normal and suspicious shapes",
+      "paragraphs": [
+        "Normal shapes: explorer.exe starting the programs a user clicks; services.exe starting svchost.exe; userinit.exe starting explorer.exe at sign-in; a browser starting copies of itself.",
+        "Shapes that deserve a look: Office programs (winword.exe, excel.exe, outlook.exe) starting shells or script hosts; a web server process (w3wp.exe, httpd) starting cmd.exe; wmiprvse.exe starting PowerShell, which often means remote WMI execution; svchost.exe started by anything other than services.exe; a shell started by a program that normally never opens one.",
+        "None of these is proof of an attack on its own. They are leads: the shape tells you where to look next."
+      ]
+    },
+    {
+      "heading": "Lab: build a tree",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "From the Start menu (so explorer.exe is the parent), open Command Prompt.",
+        "In Command Prompt, run: powershell",
+        "In PowerShell, run: notepad.exe",
+        "Close Notepad, then type exit in PowerShell, then exit in Command Prompt."
+      ]
+    },
+    {
+      "heading": "Hunt: rebuild the tree",
+      "paragraphs": [
+        "Replace WIN-WS01 with your hostname. Set the time range around your lab activity."
+      ],
+      "queries": [
+        {
+          "label": "The three launches",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\(cmd|powershell|notepad)\\.exe$/ nocase",
+          "explain": [
+            {"part": "target.process.file.full_path", "meaning": "The child: the program that was started."},
+            {"part": "(cmd|powershell|notepad)", "meaning": "Any of the three programs from the lab, using the regex choices from F05."},
+            {"part": "look at principal.process.file.full_path", "meaning": "In each result, this is the parent. You should see explorer.exe, then cmd.exe, then powershell.exe."}
+          ]
+        },
+        {
+          "label": "One exact parent and child pair",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\explorer\\.exe$/ nocase AND target.process.file.full_path = /\\\\cmd\\.exe$/ nocase",
+          "explain": [
+            {"part": "principal.process.file.full_path", "meaning": "The parent, fixed to explorer.exe."},
+            {"part": "target.process.file.full_path", "meaning": "The child, fixed to cmd.exe. Together they describe one edge of the tree."}
+          ]
+        },
+        {
+          "label": "Every child of one process, by GUID",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND principal.process.product_specific_process_id = \"PASTE_CMD_GUID_HERE\"",
+          "explain": [
+            {"part": "PASTE_CMD_GUID_HERE", "meaning": "Copy target.process.product_specific_process_id from the cmd.exe launch event and paste it here."},
+            {"part": "principal.process.product_specific_process_id", "meaning": "Events where that cmd.exe was the actor: the PowerShell launch, and anything else cmd.exe did, such as network or file events."},
+            {"part": "no event type filter", "meaning": "Leaving it out shows every kind of action the process took, not just launches."}
+          ]
+        },
+        {
+          "label": "Suspicious pairs across the lab",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\(winword|excel|powerpnt|outlook|w3wp|wmiprvse)\\.exe$/ nocase AND target.process.file.full_path = /\\\\(cmd|powershell|pwsh|wscript|cscript|mshta|rundll32)\\.exe$/ nocase",
+          "explain": [
+            {"part": "parent list", "meaning": "Office programs, the IIS web server worker and the WMI provider host: programs that rarely need to start a shell."},
+            {"part": "child list", "meaning": "Shells and script hosts that attackers use to run code."},
+            {"part": "result", "meaning": "Any hit is a lead to investigate, not a verdict. Run it over the last 7 days."}
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: find your own surprise",
+      "steps": [
+        "Search all PROCESS_LAUNCH events on the workstation over the last 24 hours.",
+        "Group by the pair of principal.process.file.full_path and target.process.file.full_path, using your SIEM's counting feature, and sort from lowest count.",
+        "Read the 20 rarest pairs. Pick one you didn't expect and find out what it is, for example an updater, an installer or a scheduled task.",
+        "Write down what it was and whether it's normal."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Draw your lab tree: explorer.exe, cmd.exe, powershell.exe, notepad.exe, with the timestamp and GUID of each.",
+        "Write which field linked each child to its parent in your SIEM.",
+        "Sketch three parent and child pairs that should alarm a hunter, and one sentence each on why.",
+        "Save the tree and the pairs in the tracker's field notes for F08 and tick the write-up task."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Rebuild the full tree from explorer.exe down to notepad.exe.",
+      "answer": "explorer.exe started cmd.exe, cmd.exe started powershell.exe, and powershell.exe started notepad.exe. Some setups also show conhost.exe started alongside the console programs, which is normal. The launches should appear seconds apart, in order, with each child's parent matching the previous child."
+    },
+    {
+      "question": "Which field links each child to its parent?",
+      "answer": "The parent's target.process.product_specific_process_id (its ProcessGuid) equals the child's principal.process.product_specific_process_id. PIDs (principal.process.pid and target.process.pid) also link them, but PIDs are reused, so the GUID is the reliable link. If your parser fills principal.process.parent_process, it shows one more level up directly."
+    },
+    {
+      "question": "Find one parent and child pairing in your lab you didn't expect.",
+      "answer": "Common surprises: svchost.exe starting a vendor update tool, the SIEM or Sysmon agent starting helper processes, taskhostw.exe or a scheduled task starting PowerShell for maintenance, or a browser starting a helper. The answer is right if you can say what the pair is and why it happens. That is how normal gets learned."
+    }
+  ]
+}
