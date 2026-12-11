@@ -1,0 +1,139 @@
+{
+  "module": "F15",
+  "minutes": 90,
+  "objective": "By the end of this module you can find an encoded PowerShell command in process telemetry, decode it safely, match it to the script block that PowerShell logged, and explain each command-line flag and why attackers use it.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "PowerShell and cmd.exe are on every Windows machine, trusted, and able to do almost anything. That makes them the most common way attackers run code (T1059). To hide what they run, attackers often encode the command so it is unreadable at a glance (T1027 Obfuscated Files or Information).",
+        "You need: Atomic Red Team access to the Windows workstation, your SIEM, a safe place to decode text (a PowerShell window on your own workstation or an offline tool such as CyberChef) and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: encoded commands",
+      "paragraphs": [
+        "PowerShell accepts a command as Base64 text after the -EncodedCommand flag, which can be shortened to -enc or even -e. Base64 turns any bytes into letters, digits, plus, slash and equals signs, so the real command is hidden inside a long string such as SQBFAFgA.",
+        "PowerShell's encoded commands are UTF-16LE text before encoding: every character is two bytes, the second usually zero. That is why decoded output can look like letters separated by dots or blanks if you decode it as plain text. Decode as UTF-16LE (in CyberChef: From Base64 then Decode text UTF-16LE).",
+        "Other flags often travel with -enc: -NoProfile (-nop) skips the user's profile script, -NonInteractive (-noni) never prompts, -WindowStyle Hidden (-w hidden) hides the window, and -ExecutionPolicy Bypass (-ep bypass) ignores script policy for that run. Together they mean run quietly and do not ask."
+      ],
+      "tip": "Decoding is safe: you only turn text into other text. Never paste a decoded command back into a shell to see what it does."
+    },
+    {
+      "heading": "Concepts: why script block logging beats the command line",
+      "paragraphs": [
+        "Sysmon event 1 records the command line exactly as typed, so you see the encoded blob, not what it does. PowerShell script block logging (event 4104 in the Microsoft-Windows-PowerShell/Operational log) records the code PowerShell actually ran, after decoding. That makes 4104 the better source for what happened.",
+        "Script block logging must be turned on by Group Policy or the registry. If you find Sysmon 1 events with -enc but no matching 4104, that is a gap to fix and to record in your coverage sheet.",
+        "In UDM, parsers commonly keep the Windows event ID in metadata.product_event_type, so 4104 is searched as the text \"4104\". The script text may land in a description or additional field depending on your parser, so open one event and note where it is."
+      ]
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "On the Windows workstation, run the Atomic Red Team test for T1059.001 that uses an encoded command. Write down the test number and time.",
+        "Run the test's cleanup if it has one.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: find and decode",
+      "queries": [
+        {
+          "label": "PowerShell launched with an encoded command",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\powershell(_ise)?\\.exe$/ nocase AND target.process.command_line = /\\s-e(nc|ncodedcommand)?\\s/ nocase",
+          "explain": [
+            {
+              "part": "target.process.file.full_path = /\\\\powershell(_ise)?\\.exe$/ nocase",
+              "meaning": "The new process is powershell.exe or powershell_ise.exe. (_ise)? makes that part optional."
+            },
+            {
+              "part": "target.process.command_line",
+              "meaning": "The full command line of the new process, as Sysmon recorded it."
+            },
+            {
+              "part": "\\s",
+              "meaning": "Any whitespace character, such as a space. Putting one on each side means the flag stands alone, not inside another word."
+            },
+            {
+              "part": "-e(nc|ncodedcommand)?",
+              "meaning": "Matches -e, -enc or -encodedcommand. The brackets hold the alternatives and the ? makes the whole group optional."
+            },
+            {
+              "part": "nocase",
+              "meaning": "Attackers mix case, such as -EnC, so the match ignores upper and lower case."
+            }
+          ]
+        },
+        {
+          "label": "The matching script block",
+          "query": "metadata.product_event_type = \"4104\" AND principal.hostname = /workstation/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = \"4104\"",
+              "meaning": "The original Windows event ID. It is quoted because the field holds text, even though it looks like a number."
+            },
+            {
+              "part": "principal.hostname = /workstation/ nocase",
+              "meaning": "Replace workstation with part of your workstation's name."
+            },
+            {
+              "part": "Matching",
+              "meaning": "Use your lab time window. The script block should appear within a second or two of the Sysmon 1 event, and its text should match what you decoded."
+            }
+          ]
+        },
+        {
+          "label": "cmd.exe with chained commands",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\cmd\\.exe$/ nocase AND target.process.command_line = /\\/c .*(&|\\|)/ nocase",
+          "explain": [
+            {
+              "part": "\\/c",
+              "meaning": "cmd /c, followed by a space in the query, means run this and exit. The slash is escaped with a backslash because slashes mark the edges of the regex."
+            },
+            {
+              "part": ".*",
+              "meaning": "Any characters, any number of times: whatever comes between /c and the next part."
+            },
+            {
+              "part": "(&|\\|)",
+              "meaning": "An ampersand or a pipe, which chain several commands in one line (T1059.003). The pipe is escaped because a bare | means or in a regex."
+            }
+          ]
+        }
+      ],
+      "tip": "Copy only the Base64 string after the flag, not the flag itself or quotes around it, before you decode."
+    },
+    {
+      "heading": "Hunt: read the flags",
+      "steps": [
+        "Write out the full command line from the Sysmon event, then split it into its flags.",
+        "For each flag, write its long name and what it does, using the list in the concepts section.",
+        "Decode the Base64 part as UTF-16LE and compare it with the 4104 script block. They should say the same thing.",
+        "Widen the first search to 7 days without the hostname. Any encoded PowerShell you did not run needs an explanation: some management tools use -enc legitimately."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the decoded command and, in one or two sentences, what it would give an attacker if it were real.",
+        "Note whether 4104 was present. If not, add turning on script block logging to your fix list.",
+        "Update T1059.001, T1059.003 and T1027 in your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find the encoded command and decode it",
+      "answer": "A PROCESS_LAUNCH of powershell.exe with -EncodedCommand or a short form followed by a long Base64 string. Decoded as UTF-16LE it gives a short, readable PowerShell command, the same one listed in the Atomic test's definition."
+    },
+    {
+      "question": "Find the matching 4104 script block",
+      "answer": "A 4104 event on the same host within seconds of the process launch, whose script text matches your decoded command. If it is missing, script block logging is off or the PowerShell Operational log is not collected."
+    },
+    {
+      "question": "List each command-line flag used and what it does",
+      "answer": "Typically -NoProfile (skip profile scripts), -NonInteractive (never prompt), -WindowStyle Hidden (no visible window), -ExecutionPolicy Bypass (ignore script policy) and -EncodedCommand (run Base64 UTF-16LE code). Your test may use only some of them."
+    }
+  ]
+}
