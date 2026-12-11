@@ -1,0 +1,121 @@
+{
+  "module": "F06",
+  "minutes": 85,
+  "objective": "By the end of this module you know the Windows Security events that matter most to hunters, can tell logon types apart in UDM, can spot privileged sessions with 4672, and can work out how long a session lasted.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "The Windows Security log is the record of who signed in, where, how and with what rights. Almost every intrusion on Windows passes through it: stolen passwords become logons, and lateral movement is mostly logons to other machines. Reading it fluently is a core hunting skill.",
+        "You need: the workstation, the domain controller or server, a test domain account (create one now if you don't have it, such as labuser), your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the key event IDs",
+      "paragraphs": [
+        "4624: an account successfully logged on. 4625: a logon failed. 4634: a session ended (logged off). 4647: the user started the logoff. 4672: special privileges were assigned to a new logon, which means an administrator-level session. 4688: a new process was created (if process auditing is on). 4720: a user account was created. 4732: a member was added to a local security group.",
+        "Every logon creates a Logon ID, a number that identifies that one session. The matching 4634 carries the same Logon ID, which is how you find when a session ended. Depending on your parser, the Logon ID appears in a dedicated field, in additional.fields, or only in the raw log: check one 4624 to see where yours is."
+      ]
+    },
+    {
+      "heading": "Concepts: logon types",
+      "paragraphs": [
+        "Each 4624 records a logon type, a number that says how the logon happened. The ones you will see most: 2 is interactive (at the keyboard), 3 is network (accessing a share or service from another machine), 5 is a service starting, 7 is unlock, 10 is remote interactive (Remote Desktop), and 11 is cached interactive (a laptop signing in without reaching the domain controller).",
+        "UDM turns the number into a word in extensions.auth.mechanism: typically INTERACTIVE for 2, NETWORK for 3, SERVICE for 5, UNLOCK for 7, REMOTE_INTERACTIVE for 10 and CACHED_INTERACTIVE for 11. Your parser may differ slightly, so confirm with your own events.",
+        "Why it matters: a type 3 logon to a server from a workstation is normal for file shares, but the same account suddenly making type 10 RDP logons to several servers is a lateral movement pattern. The logon type tells you which story you are reading."
+      ],
+      "tip": "4672 appears right after a 4624 for the same session when the account has admin-level rights. Normal for admins, very interesting for an account that should never be privileged."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Interactive: sign out of the workstation and sign in as labuser. Write down the time. Sign out again after a minute and sign back in as yourself.",
+        "Remote Desktop: from the workstation, RDP to the server or domain controller as labuser (it may need to be allowed to RDP; if not, use your lab admin account and note that). Write down the time. Sign out after a minute.",
+        "Network: from the workstation, open a file share on the server, for example \\\\SERVER\\C$ or a share you created, using labuser's credentials. Write down the time. Close the window.",
+        "Write down which account you used for each and which machine you connected to."
+      ]
+    },
+    {
+      "heading": "Hunt: logons and their types",
+      "paragraphs": [
+        "Replace labuser with your test account name. Set the time range to cover your lab activity."
+      ],
+      "queries": [
+        {
+          "label": "Every successful logon by the test account",
+          "query": "metadata.product_event_type = \"4624\" AND target.user.userid = \"labuser\" nocase",
+          "explain": [
+            {"part": "\"4624\"", "meaning": "Successful logon, as text."},
+            {"part": "target.user.userid", "meaning": "In a logon, the account being logged on to is the target. That is the identity that now holds a session."},
+            {"part": "nocase", "meaning": "Usernames may appear as LABUSER, labuser or LAB\\labuser depending on the source. nocase handles the case; if your parser includes the domain, add it or use a regex such as /labuser$/ nocase."}
+          ]
+        },
+        {
+          "label": "Only Remote Desktop logons",
+          "query": "metadata.product_event_type = \"4624\" AND extensions.auth.mechanism = \"REMOTE_INTERACTIVE\"",
+          "explain": [
+            {"part": "extensions.auth.mechanism", "meaning": "How the logon happened, as a UDM enum."},
+            {"part": "\"REMOTE_INTERACTIVE\"", "meaning": "Logon type 10, Remote Desktop. Swap in NETWORK for type 3 or INTERACTIVE for type 2."}
+          ]
+        },
+        {
+          "label": "Privileged sessions",
+          "query": "metadata.product_event_type = \"4672\" AND (principal.user.userid = \"labuser\" nocase OR target.user.userid = \"labuser\" nocase)",
+          "explain": [
+            {"part": "\"4672\"", "meaning": "Special privileges assigned to a new logon."},
+            {"part": "( ... OR ... )", "meaning": "Parsers disagree on which noun holds the account in a 4672, so this accepts either."}
+          ]
+        },
+        {
+          "label": "Session ends",
+          "query": "(metadata.product_event_type = \"4634\" OR metadata.product_event_type = \"4647\") AND target.user.userid = \"labuser\" nocase",
+          "explain": [
+            {"part": "4634 and 4647", "meaning": "Logged off, and user-started logoff. Network logons often end with only a 4634, a few seconds after they start."},
+            {"part": "brackets around the OR", "meaning": "Keeps the username filter applied to both event IDs, as in F04."}
+          ]
+        },
+        {
+          "label": "Failed logons for context",
+          "query": "metadata.product_event_type = \"4625\" AND target.user.userid = \"labuser\" nocase",
+          "explain": [
+            {"part": "\"4625\"", "meaning": "A failed logon. If you mistyped a password in the lab, you will see it here. You'll study failures properly in F16."}
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: session length",
+      "steps": [
+        "Open the 4624 for your RDP logon and find its Logon ID.",
+        "Find the 4634 with the same Logon ID on the same machine.",
+        "Subtract the 4624 event_timestamp from the 4634 event_timestamp. That is the session length.",
+        "Repeat for the interactive and network logons. Note how short the network session was."
+      ],
+      "tip": "If you can't find a Logon ID field in UDM, open the raw log view of the event. Make a note of where it lives so you can use it in later modules, or plan a parser fix."
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Make a table of your three logons: time, account, source machine, target machine, logon type, UDM mechanism, 4672 yes or no, session length.",
+        "Answer the module question: how would you tell a normal RDP logon from a suspicious one? Think about who, from where, when, how often and to which machines.",
+        "Add the event IDs from this module to your F03 cheat sheet.",
+        "Save your table in the tracker's field notes for F06 and tick the write-up task."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find each of your three logons and identify its logon type.",
+      "answer": "The console sign-in is logon type 2 (INTERACTIVE) on the workstation, the Remote Desktop session is type 10 (REMOTE_INTERACTIVE) on the server, and the share access is type 3 (NETWORK) on the server. RDP often also produces a short type 3 logon just before the type 10 because of Network Level Authentication, which is normal."
+    },
+    {
+      "question": "Which logons also produced a 4672?",
+      "answer": "Only logons by accounts with administrator-level rights get a 4672. If labuser is a normal user, none of its logons should have one. If you used your lab admin account for RDP, that logon will. Any 4672 for an account that shouldn't be privileged is worth investigating."
+    },
+    {
+      "question": "Find the 4634 that matches each logon and work out the session length.",
+      "answer": "Match on Logon ID and machine. The interactive and RDP sessions should last about as long as you stayed signed in, around a minute or more. The network session usually ends within seconds once the share window closes. A session that never gets a 4634 may still be open, or the machine was shut down without logging it."
+    }
+  ]
+}
