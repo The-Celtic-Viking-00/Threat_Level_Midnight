@@ -1,0 +1,146 @@
+{
+  "module": "F12",
+  "minutes": 80,
+  "objective": "By the end of this module you can read an HTTP request in UDM, find a specific request by URL and status code, list the user agents that reach your web app, and tell an allowed request from one your WAF blocked, including which WAF rule matched.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Your web app is the part of your lab the whole internet can touch. Two log sources describe it: the web server, which records every request it answered, and the WAF (web application firewall), which sits in front and decides whether a request may pass at all.",
+        "You need: a browser, the URL of your lab web app, your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 30 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: anatomy of an HTTP request",
+      "paragraphs": [
+        "Every HTTP request has a method, which says what the client wants to do. GET asks for a page, POST sends data such as a login form, and HEAD asks only for headers. In UDM the method lands in network.http.method as an uppercase word such as GET.",
+        "The URL says what was requested, for example /login or /images/logo.png. In UDM it lands in target.url, because the web server is the target of the request. The client making the request is the principal, so its address is principal.ip.",
+        "The response code is the server's three-digit answer, stored in network.http.response_code as a number, not text. 2xx means success (200 OK), 3xx means redirect, 4xx means the client asked for something wrong (404 Not Found, 403 Forbidden) and 5xx means the server broke (500).",
+        "The user agent is a free-text label the client sends to say what it is, such as a Chrome or Firefox browser string, curl, python-requests or a scanner name. In UDM it is network.http.user_agent. The client chooses this text, so treat it as a claim, not a fact."
+      ],
+      "tip": "Because response_code is a number, you write it without quotes: network.http.response_code = 404. Text fields such as the method need quotes: network.http.method = \"GET\"."
+    },
+    {
+      "heading": "Concepts: what a WAF adds",
+      "paragraphs": [
+        "A WAF compares every request to a set of rules, for example rules that look for SQL injection patterns, known bad user agents or too many requests from one IP. For each request it takes an action: allow it, block it, or count it (log a match but let it through, which is how you test a new rule safely).",
+        "In UDM the WAF's decision usually lands in security_result.action as ALLOW or BLOCK, and the rule that matched in security_result.rule_name. A counted request is normally ALLOW with a rule name filled in, so a rule name on an allowed request is worth a look.",
+        "Scanners give themselves away in two ways: a tool-like user agent, and a high request rate with many 404 responses as they guess at paths that do not exist. Normal visitors make a few requests per page and rarely hit 404s."
+      ]
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, and your public IP address.",
+        "Browse your lab web app normally: open the home page and two or three other pages.",
+        "Request a page that does not exist, such as /f12-test-page-does-not-exist, so the server answers 404. Write down the exact path you used.",
+        "Wait about 5 to 10 minutes for the WAF and web server logs to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: find your requests",
+      "queries": [
+        {
+          "label": "Your 404 request",
+          "query": "metadata.event_type = \"NETWORK_HTTP\" AND network.http.response_code = 404 AND target.url = /f12-test-page/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"NETWORK_HTTP\"",
+              "meaning": "Only web request events. The event type is an uppercase enum in quotes."
+            },
+            {
+              "part": "network.http.response_code = 404",
+              "meaning": "The server answered Not Found. No quotes, because the response code is stored as a number."
+            },
+            {
+              "part": "target.url = /f12-test-page/ nocase",
+              "meaning": "A regex between slashes matches any URL that contains this text, wherever it appears. nocase ignores upper and lower case."
+            },
+            {
+              "part": "AND",
+              "meaning": "Every condition must be true for an event to match."
+            }
+          ]
+        },
+        {
+          "label": "All requests from your own IP",
+          "query": "metadata.event_type = \"NETWORK_HTTP\" AND principal.ip = \"203.0.113.10\"",
+          "explain": [
+            {
+              "part": "principal.ip = \"203.0.113.10\"",
+              "meaning": "Replace the example address with your public IP. The client is the principal, so its address lives under principal."
+            },
+            {
+              "part": "Reading the results",
+              "meaning": "Look at network.http.method, target.url and network.http.response_code for each row: this is your browsing session, request by request."
+            }
+          ]
+        },
+        {
+          "label": "User agents in the last week",
+          "query": "metadata.event_type = \"NETWORK_HTTP\" AND network.http.user_agent != \"\"",
+          "explain": [
+            {
+              "part": "network.http.user_agent != \"\"",
+              "meaning": "Keep only events where a user agent was recorded. != means not equal, and \"\" is empty text."
+            },
+            {
+              "part": "Time range",
+              "meaning": "Set the search window to the last 7 days, then group or sort the results by network.http.user_agent to see each distinct value and how often it appears."
+            }
+          ]
+        },
+        {
+          "label": "Anything the WAF blocked",
+          "query": "security_result.action = \"BLOCK\" AND network.http.method != \"\"",
+          "explain": [
+            {
+              "part": "security_result.action = \"BLOCK\"",
+              "meaning": "The WAF decided to stop the request. BLOCK is an enum, so it is uppercase and quoted."
+            },
+            {
+              "part": "network.http.method != \"\"",
+              "meaning": "Keeps this to web requests, so blocked firewall connections from other sources do not crowd the results."
+            },
+            {
+              "part": "Next step",
+              "meaning": "For each result read security_result.rule_name to see which WAF rule matched, plus target.url and network.http.user_agent to see what triggered it."
+            }
+          ]
+        }
+      ],
+      "tip": "If the 404 search finds nothing, drop the URL condition and search only for response code 404 around your lab time. Your parser may store the full URL including the host name, or only the path."
+    },
+    {
+      "heading": "Hunt: spot a scanner",
+      "steps": [
+        "Search for network.http.response_code = 404 over the last 7 days and group by principal.ip. Real visitors produce a handful of 404s at most.",
+        "For any IP with dozens of 404s, open its requests and read the user agents and URLs. Paths such as /wp-admin, /.env or /phpmyadmin on an app that has none of these are classic scanner guesses.",
+        "Check security_result.action for those requests: did the WAF block them, count them, or let them through untouched?",
+        "Record any scanner IP and user agent you found. Internet-facing apps are scanned constantly, so finding some is normal and good practice."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "List the fields your WAF logs include, and which UDM fields they map to.",
+        "List what they leave out: for example request bodies, full headers, or the response size. Note why each gap matters for a hunt.",
+        "Record the WAF rules that fired this week and whether each was a true or a false positive."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find your 404 request",
+      "answer": "A NETWORK_HTTP event from your public IP in principal.ip, with network.http.method GET, your test path in target.url and network.http.response_code 404. If the WAF logs it too, you may see two events for the same request: one from the WAF and one from the web server."
+    },
+    {
+      "question": "Which user agents hit your app in the last week?",
+      "answer": "Your own browser string should be there. Expect others too: search engine crawlers, uptime monitors, and scanners or scripts such as curl, python-requests or Go-http-client. Any agent tied to many 404s or odd paths is most likely a scanner."
+    },
+    {
+      "question": "Has the WAF blocked anything yet? What rule matched?",
+      "answer": "Most internet-facing labs show some blocks within days, usually from managed rules for known bad inputs, bad bots or IP reputation. The rule is in security_result.rule_name. If there are none, write down that the WAF has blocked nothing yet and check its rules are in block mode rather than count mode."
+    }
+  ]
+}
