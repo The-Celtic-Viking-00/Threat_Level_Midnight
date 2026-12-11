@@ -1,0 +1,146 @@
+{
+  "module": "F02",
+  "minutes": 80,
+  "objective": "By the end of this module you can read any UDM event as a short story of who did what to what, seen by whom, and you can find one web visit in both your Sysmon and firewall data and explain why the two events look different.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "In F01 you found your own actions in the SIEM. Some of the fields had names like principal.hostname and target.process. In this module you learn the model behind those names, so you can guess where a value lives before you search for it.",
+        "You need: your Windows workstation, a web browser on it, your SIEM's search page and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 35 minutes of searching and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: why UDM exists",
+      "paragraphs": [
+        "Every product writes logs its own way. Windows calls the computer Computer, a firewall might call the sender src_ip, and CloudTrail calls the caller userIdentity. If you had to remember every product's names, every hunt would start with a lookup.",
+        "UDM, the Unified Data Model, is one shared shape that every log is translated into by a parser. After parsing, the computer that started an action is always in principal.hostname, whatever the product called it. You learn one set of names and search every source with it.",
+        "The trade-off: a parser has to choose where each value goes, and parsers are written by people. Two sources can put a similar value in slightly different places. Learning the model tells you where a value should be; checking one real event tells you where your parser actually put it."
+      ]
+    },
+    {
+      "heading": "Concepts: the nouns",
+      "paragraphs": [
+        "A UDM event is built around nouns. Each noun describes one participant, and every noun has the same inner shape: hostname, ip, port, user, process, file, url and more.",
+        "principal is the actor: the machine, user or process that started the action. target is the thing acted on: the server connected to, the file written, the account logged on to. observer is the sensor that saw and reported the event without taking part, such as a firewall or a network monitor. intermediary is something the action passed through, such as a proxy or a NAT device. src is the source when it differs from the principal, such as the original file in a copy. about holds other related things that don't fit the roles above.",
+        "Around the nouns are blocks that describe the event itself: metadata (what kind of event, when, from which product), network (protocol, direction, bytes, DNS and HTTP details) and security_result (what a security product decided, such as ALLOW or BLOCK).",
+        "Read a field path left to right like folders: principal.process.file.full_path means the actor, then its process, then that process's file on disk, then the full path of that file."
+      ],
+      "tip": "Read every event as one sentence: principal did metadata.event_type to target, observed by observer, and security_result says what happened. If you can say the sentence, you understand the event."
+    },
+    {
+      "heading": "Concepts: one action, several events",
+      "paragraphs": [
+        "One click in a browser creates evidence in many places. Sysmon on the workstation records the DNS lookup (event 22) and the network connection (event 3). The firewall records the same connection from its own point of view. If the traffic leaves AWS, VPC Flow Logs record it again.",
+        "Each source sees different parts. Sysmon knows which process made the connection and which user ran it, but not whether the firewall allowed it. The firewall knows whether it allowed the traffic, but usually not which process asked for it. Hunting gets powerful when you join these views on the values they share, such as IP address, port and time.",
+        "Some fields can hold several values at once. principal.ip is one of them, because a machine can have several addresses. A search on a repeated field matches if any of its values match."
+      ]
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, as in F01.",
+        "On the workstation, open a command prompt and run: ipconfig. Write down the workstation's IPv4 address.",
+        "Run: nslookup example.com. Write down the IP address it returns. This is the web server you are about to visit.",
+        "Open Microsoft Edge and browse to https://example.com. Write down the time.",
+        "Close the browser tab. You now have a DNS lookup, a web connection and a firewall record to find."
+      ],
+      "tip": "Websites can use several IP addresses. If your searches find a different IP from the one nslookup showed, that's normal: note the one actually used."
+    },
+    {
+      "heading": "Hunt: the workstation's view (Sysmon)",
+      "paragraphs": [
+        "Set the time range to a few minutes around your browser visit. Replace WIN-WS01 with your hostname and the example IP with the one you noted."
+      ],
+      "queries": [
+        {
+          "label": "The DNS lookup",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"NETWORK_DNS\" AND network.dns.questions.name = \"example.com\" nocase",
+          "explain": [
+            {"part": "\"NETWORK_DNS\"", "meaning": "A DNS lookup. Sysmon event 22 becomes this event type."},
+            {"part": "network", "meaning": "The block that describes the traffic itself rather than a participant."},
+            {"part": ".dns.questions.name", "meaning": "The name that was asked about. questions is a list, because one DNS request can ask several things."},
+            {"part": "nocase", "meaning": "DNS names are not case sensitive, so the search shouldn't be either."}
+          ]
+        },
+        {
+          "label": "The connection to the web server",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"NETWORK_CONNECTION\" AND target.ip = \"93.184.215.14\" AND target.port = 443",
+          "explain": [
+            {"part": "\"NETWORK_CONNECTION\"", "meaning": "One machine opened a connection to another. Sysmon event 3 becomes this event type."},
+            {"part": "principal.hostname", "meaning": "Your workstation started the connection, so it is the principal."},
+            {"part": "target.ip = \"93.184.215.14\"", "meaning": "The web server is what the connection went to, so it is the target. IP addresses are written in quotes. Use the IP you noted."},
+            {"part": "target.port = 443", "meaning": "443 is the HTTPS port. Ports are numbers, so there are no quotes."}
+          ]
+        },
+        {
+          "label": "Which program made it",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"NETWORK_CONNECTION\" AND target.port = 443 AND principal.process.file.full_path = /\\\\msedge\\.exe$/ nocase",
+          "explain": [
+            {"part": "principal.process", "meaning": "In a network connection, the process that opened it belongs to the principal, because it is the actor."},
+            {"part": ".file.full_path", "meaning": "The full path of that process's program file."},
+            {"part": "/\\\\msedge\\.exe$/", "meaning": "The same pattern style as F01: a real backslash, the file name with an escaped dot, then the end of the value."}
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: the firewall's view",
+      "paragraphs": [
+        "Now search for the same connection by what both sources share: the two IP addresses and the port. Leave out the event type and the hostname, so every source that saw it can match."
+      ],
+      "queries": [
+        {
+          "label": "Every record of the connection, from any source",
+          "query": "principal.ip = \"10.0.1.25\" AND target.ip = \"93.184.215.14\" AND target.port = 443",
+          "explain": [
+            {"part": "principal.ip = \"10.0.1.25\"", "meaning": "Your workstation's address from ipconfig. principal.ip is a repeated field: it matches if any of the principal's addresses match."},
+            {"part": "no metadata.event_type", "meaning": "Leaving out the event type lets results from Sysmon, the firewall and flow logs all appear together."},
+            {"part": "no hostname", "meaning": "Firewalls usually see addresses, not names, so a hostname filter would hide their events."}
+          ]
+        },
+        {
+          "label": "Show only the non-Sysmon records",
+          "query": "principal.ip = \"10.0.1.25\" AND target.ip = \"93.184.215.14\" AND target.port = 443 AND NOT metadata.product_name = \"Sysmon\" nocase",
+          "explain": [
+            {"part": "NOT", "meaning": "Removes events that match the condition after it."},
+            {"part": "metadata.product_name", "meaning": "Which product the event came from. Check one Sysmon event first to see the exact product name your parser writes."}
+          ]
+        }
+      ],
+      "tip": "If the firewall shows a different source address, your traffic went through NAT, which swaps the private address for a public one. That device is acting as an intermediary. Match on target IP, port and time instead."
+    },
+    {
+      "heading": "Compare the two views",
+      "steps": [
+        "Open the Sysmon connection event and the firewall event side by side.",
+        "For each, write down which noun holds your workstation, which holds the web server, and which, if any, holds the firewall itself.",
+        "List every field that has a value in the Sysmon event but is empty in the firewall event, and the other way round.",
+        "Write the one-sentence story of each event: principal did event_type to target, observed by observer, result security_result.action."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Draw one event as a diagram: a box for principal, a box for target, an arrow labelled with the event type, and the observer watching from the side. Paper is fine.",
+        "Record a short table: source, noun holding the workstation, noun holding the web server, noun holding the firewall, unique fields.",
+        "Write two sentences on why a hunter needs both views of the same connection.",
+        "Save your best cross-source search in the tracker's field notes for F02 and tick the write-up task."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "For your web visit, which host is the principal and which IP is the target?",
+      "answer": "Your workstation is the principal: its hostname, IP address and the browser process all sit under principal. The web server's IP from nslookup is target.ip, with target.port 443. If you see your workstation as the target, you are looking at the return traffic or at a parser that maps direction differently, so check network.direction."
+    },
+    {
+      "question": "Find the same connection in the firewall log: which noun holds the firewall itself?",
+      "answer": "Usually observer, because the firewall saw the connection without starting it or receiving it. Some parsers use intermediary instead, especially when the firewall also performs NAT. In both cases principal and target still describe the two ends of the connection, and the firewall's decision is in security_result.action."
+    },
+    {
+      "question": "Name three fields that exist in the Sysmon event but not the firewall event.",
+      "answer": "Typical answers: principal.hostname, principal.process.file.full_path, principal.process.pid and principal.user.userid. Sysmon runs on the host, so it knows the process and the user. The firewall only sees the packets. In the other direction, the firewall usually adds security_result.action and its own identity in observer."
+    }
+  ]
+}
