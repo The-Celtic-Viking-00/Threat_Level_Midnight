@@ -1,0 +1,130 @@
+{
+  "module": "F03",
+  "minutes": 70,
+  "objective": "By the end of this module you can use the metadata block to say what kind of event you are looking at, which product wrote it, and when it happened versus when it arrived, and you have a cheat sheet that maps Windows event IDs to UDM event types.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Every UDM event starts with metadata. It is the label on the evidence bag: what kind of event this is, where it came from and when. Hunters filter on metadata first because it narrows millions of events to the right kind in one step.",
+        "You need: your Windows workstation, your SIEM's search page and your notes. Plan on 15 minutes of reading, 5 minutes in the lab, 35 minutes of searching and 15 minutes building your cheat sheet."
+      ]
+    },
+    {
+      "heading": "Concepts: two kinds of event type",
+      "paragraphs": [
+        "metadata.event_type is UDM's own category. It is one of a fixed list of capitalised words, called an enum, such as PROCESS_LAUNCH, USER_LOGIN or NETWORK_CONNECTION. Because the list is fixed, it means the same thing for every product.",
+        "metadata.product_event_type keeps the product's own name or number for the event, as text. For Windows that is the event ID, such as 4624. For CloudTrail it is the API name, such as ConsoleLogin. It is more precise than event_type, but you have to know each product's numbering.",
+        "Use event_type to search across products (every logon from every source) and product_event_type to search one exact kind of event (only Windows 4625 failed logons). Many hunts use both together.",
+        "When a parser can't decide on a category, it often uses GENERIC_EVENT or STATUS_UPDATE. Those events are still searchable, but only by product_event_type or other fields. A host with lots of GENERIC_EVENT is a sign the parser needs work."
+      ]
+    },
+    {
+      "heading": "Concepts: where an event came from",
+      "paragraphs": [
+        "metadata.vendor_name is the company, such as Microsoft or Amazon. metadata.product_name is the product, such as Microsoft-Windows-Security-Auditing or Sysmon. metadata.log_type is the feed or parser that ingested it. Your SIEM's value for Windows event logs may be something like WINEVTLOG or WINEVNT, so check one event to learn the exact spelling.",
+        "metadata.id is a unique ID for the single event, which is useful for counting events and for linking to one exact record in your notes. metadata.description is a short human-readable summary when the parser provides one."
+      ]
+    },
+    {
+      "heading": "Concepts: the timestamps",
+      "paragraphs": [
+        "metadata.event_timestamp is when the action happened on the source. This is the time that belongs on your timeline.",
+        "metadata.ingested_timestamp is when the SIEM received the event. The difference between the two is pipeline delay, which you measured in F01.",
+        "Some sources also record when a collector picked the event up. If an event_timestamp ever looks wrong, compare it with ingested_timestamp: an event cannot arrive before it happened, so a negative gap means a clock or time zone problem on the source."
+      ],
+      "tip": "Always build timelines on event_timestamp. Sorting by ingested time puts events in the order they arrived, which can be very different during a backlog."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Sign out of Windows completely (Start, your account, Sign out). Write down the time.",
+        "Sign back in. Write down the time.",
+        "Wait two minutes, then start searching."
+      ]
+    },
+    {
+      "heading": "Hunt: read the metadata",
+      "paragraphs": [
+        "Set the time range from just before your sign-out to now. Replace WIN-WS01 with your hostname."
+      ],
+      "queries": [
+        {
+          "label": "Your sign-in, by UDM category",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"USER_LOGIN\"",
+          "explain": [
+            {"part": "metadata.event_type", "meaning": "UDM's own category. Every logon from every product is filed as USER_LOGIN."},
+            {"part": "\"USER_LOGIN\"", "meaning": "Enums are written in capitals and in quotes, exactly as UDM defines them. user_login in lower case may not match."}
+          ]
+        },
+        {
+          "label": "Only successful Windows logons",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND metadata.product_event_type = \"4624\"",
+          "explain": [
+            {"part": "metadata.product_event_type", "meaning": "The product's own ID. For Windows Security events, this is the event ID."},
+            {"part": "\"4624\"", "meaning": "Written in quotes because product_event_type is stored as text, even when it looks like a number."},
+            {"part": "AND", "meaning": "Combining the two gives you one exact Windows event inside the broader UDM category."}
+          ]
+        },
+        {
+          "label": "Your sign-out",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"USER_LOGOUT\"",
+          "explain": [
+            {"part": "\"USER_LOGOUT\"", "meaning": "A session ending. Windows writes 4634 (logged off) and often 4647 (user started the logoff) for one sign-out."}
+          ]
+        },
+        {
+          "label": "Events the parser couldn't categorise",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND (metadata.event_type = \"GENERIC_EVENT\" OR metadata.event_type = \"STATUS_UPDATE\")",
+          "explain": [
+            {"part": "\"GENERIC_EVENT\"", "meaning": "The catch-all category for events that didn't fit a specific type."},
+            {"part": "\"STATUS_UPDATE\"", "meaning": "Used for events that report a state rather than an action, such as a service heartbeat."},
+            {"part": "( ... OR ... )", "meaning": "Either category matches. The brackets keep the hostname filter applied to both."}
+          ]
+        },
+        {
+          "label": "One source only",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.vendor_name = \"Microsoft\" nocase AND metadata.log_type = \"WINEVTLOG\"",
+          "explain": [
+            {"part": "metadata.vendor_name", "meaning": "The company that makes the product that wrote the event."},
+            {"part": "metadata.log_type", "meaning": "The feed or parser name. Replace WINEVTLOG with the exact value you see on one of your Windows events."}
+          ]
+        }
+      ],
+      "tip": "To list every distinct event_type, run the first search with only the hostname filter and open your SIEM's field summary or group-by view on metadata.event_type. If it has neither, sort by event_type and page through."
+    },
+    {
+      "heading": "Hunt: measure the gaps",
+      "steps": [
+        "For five different events from your sign-in, write down event_timestamp and ingested_timestamp.",
+        "Work out the gap for each. Note the smallest and the largest.",
+        "Look for events written while you were signed out or during sign-in, and check whether their gaps were bigger. Agents often hold events during a sign-in and send them in a batch.",
+        "If any gap is negative or exactly 5 or 6 hours, write down the source: that clock or time zone needs fixing."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Build your cheat sheet table with these columns: Windows event ID, log, meaning, UDM event_type. Start with 4624, 4625, 4634, 4647, 4672, 4688, 4800, 4801 and Sysmon 1, 3, 5, 22, filling in the event_type from your own results.",
+        "Record which product_event_type values you found under USER_LOGIN, and what each one means.",
+        "Note your largest pipeline gap and what you think caused it.",
+        "Save the cheat sheet somewhere you will use it every day, put its location in the tracker's field notes for F03, and tick the write-up task."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "List every distinct event_type the workstation produced in the last hour.",
+      "answer": "A typical Windows workstation with Sysmon shows PROCESS_LAUNCH, PROCESS_TERMINATION, NETWORK_CONNECTION, NETWORK_DNS, FILE_CREATION, REGISTRY_MODIFICATION, USER_LOGIN, USER_LOGOUT and some STATUS_UPDATE or GENERIC_EVENT. Your exact list depends on your Sysmon configuration and audit policy, which is the point: this list is your workstation's visibility."
+    },
+    {
+      "question": "Which product_event_type values map to USER_LOGIN?",
+      "answer": "On Windows, 4624 (success) and 4625 (failure, usually with security_result.action BLOCK), often 4648 (logon with explicit credentials), and on a domain controller possibly Kerberos and NTLM events such as 4768, 4771 and 4776. Linux SSH logons and CloudTrail ConsoleLogin also land in USER_LOGIN. Parsers differ, so your own results are the answer for your SIEM."
+    },
+    {
+      "question": "What is the largest gap between event and ingested timestamps you can find?",
+      "answer": "Healthy lab gaps are seconds to a couple of minutes. The largest usually appear around sign-out and sign-in, when the agent restarts or batches. A gap over about 15 minutes points to a backlog, and a negative or exact 5 or 6 hour gap points to a clock or time zone problem rather than real delay."
+    }
+  ]
+}
