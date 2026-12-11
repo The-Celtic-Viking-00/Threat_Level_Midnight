@@ -1,0 +1,115 @@
+{
+  "module": "F09",
+  "minutes": 80,
+  "objective": "By the end of this module you can find SSH logons, sudo use and file changes from your Linux hosts in UDM, and explain how Linux evidence differs from the Windows evidence you have hunted so far.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Attackers love Linux servers: web servers, jump boxes and cloud instances are often Linux, and they are often watched less closely than Windows. Your lab has two Linux boxes, so this module teaches you what they record and where it lands in your SIEM.",
+        "You need: SSH access to one Linux box (the Atomic Red Team box is fine), sudo rights on it, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: where Linux writes evidence",
+      "paragraphs": [
+        "Authentication log: /var/log/auth.log on Debian and Ubuntu, /var/log/secure on Red Hat style systems. SSH logons appear as lines such as Accepted password for or Accepted publickey for, followed by the user and source IP. Failures appear as Failed password for. sudo writes one line per command: who ran it, from which terminal, in which folder, as which user, and the full command.",
+        "Sysmon for Linux: the same idea as Windows Sysmon, with process creation (1), network connections (3), process termination (5) and file creation (11), among others. It writes to the system log in XML, and your forwarder sends it on. It records process command lines and the user each process ran as.",
+        "auditd: the Linux kernel's audit system. It can record almost anything, such as every command run or every change to a sensitive file, but only what its rules ask for. Many labs leave it with default rules, so it may record little until you configure it."
+      ]
+    },
+    {
+      "heading": "Concepts: how Linux looks in UDM",
+      "paragraphs": [
+        "SSH logons become USER_LOGIN, with target.user.userid set to the account, principal.ip set to where the connection came from, and target.hostname or observer set to the Linux box, depending on your parser.",
+        "Sysmon for Linux process events become PROCESS_LAUNCH with the same principal and target rule as Windows: principal.process is the parent and target.process is the child. Paths use forward slashes, such as /usr/bin/sudo, so your regexes need forward slashes too. Those don't need escaping in most SIEMs, but check yours.",
+        "Users are names such as root or ubuntu, and numeric IDs (UIDs). UID 0 is root. When sudo runs a command, the parent sudo process belongs to you, and the child command runs as root."
+      ],
+      "tip": "Linux log formats vary by distribution and by forwarder. If a search finds nothing, open one raw Linux event in your SIEM and check which fields your parser actually filled."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, and the Linux box's hostname and IP address.",
+        "From your workstation, SSH to the Linux box: ssh youruser@LINUX_IP. Write down the time and your workstation's IP.",
+        "Run: sudo whoami. It should print root. Write down the time.",
+        "Create and edit a file: echo practice | tee ~/practice.txt, then nano ~/practice.txt, change a word, save and exit.",
+        "Exit the SSH session."
+      ]
+    },
+    {
+      "heading": "Hunt: Linux logons, sudo and files",
+      "paragraphs": [
+        "Replace linux01 with your Linux box's hostname and 10.0.1.25 with your workstation's IP."
+      ],
+      "queries": [
+        {
+          "label": "Your SSH logon",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND principal.ip = \"10.0.1.25\" AND (target.hostname = \"linux01\" nocase OR principal.hostname = \"linux01\" nocase OR observer.hostname = \"linux01\" nocase)",
+          "explain": [
+            {"part": "principal.ip", "meaning": "Where the SSH connection came from: your workstation."},
+            {"part": "( ... OR ... OR ... )", "meaning": "Linux parsers place the box's own name in different nouns, so this accepts any of the three. Once you know which one yours uses, keep only that one."},
+            {"part": "look at target.user.userid", "meaning": "The account you logged in as."}
+          ]
+        },
+        {
+          "label": "sudo being run",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.hostname = \"linux01\" nocase AND target.process.file.full_path = \"/usr/bin/sudo\"",
+          "explain": [
+            {"part": "\"/usr/bin/sudo\"", "meaning": "An exact path, so no regex is needed. Linux paths use forward slashes."},
+            {"part": "look at principal.user.userid", "meaning": "The user who ran sudo: your account."},
+            {"part": "look at target.process.command_line", "meaning": "The full command, such as sudo whoami."}
+          ]
+        },
+        {
+          "label": "What ran as root under sudo",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.hostname = \"linux01\" nocase AND principal.process.file.full_path = \"/usr/bin/sudo\"",
+          "explain": [
+            {"part": "principal.process.file.full_path = sudo", "meaning": "Now sudo is the parent, so these are the commands it started: whoami in your lab."},
+            {"part": "look at the user field", "meaning": "These children run as root. Check whether your parser stores that in principal.user.userid or target.user.userid."}
+          ]
+        },
+        {
+          "label": "Your file being written",
+          "query": "principal.hostname = \"linux01\" nocase AND (metadata.event_type = \"FILE_CREATION\" OR metadata.event_type = \"FILE_MODIFICATION\") AND target.file.full_path = /practice/",
+          "explain": [
+            {"part": "FILE_CREATION or FILE_MODIFICATION", "meaning": "Editors often save by writing a new temporary file and renaming it, so a change can look like a creation."},
+            {"part": "/practice/", "meaning": "Any path containing practice, to catch the file and any temporary copies nano made."}
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Compare Linux and Windows",
+      "steps": [
+        "Open your sudo whoami launch event and a Windows whoami launch event from F05 side by side.",
+        "List the fields both have, such as command line, parent path and user.",
+        "List the fields only one has, such as hashes, integrity level, ProcessGuid format or terminal.",
+        "Note any field with the same meaning but a different format, such as paths and user names."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record your SSH logon: time, source IP, account and which noun held the Linux hostname.",
+        "Record the sudo event and its child, and which user each ran as.",
+        "Write your Linux versus Windows comparison as a short table.",
+        "List the Linux events your SIEM is missing (SSH failures, sudo, file events, auditd), save it in the tracker's field notes for F09 and tick the write-up task."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find your SSH logon and its source IP.",
+      "answer": "A USER_LOGIN from the auth log with your account in target.user.userid and your workstation's IP in principal.ip. If it's missing, check that the forwarder reads auth.log or secure, and that the parser maps sshd Accepted lines. The raw line should read Accepted password or Accepted publickey for your user from your workstation's IP."
+    },
+    {
+      "question": "Find the sudo command and the user it ran as.",
+      "answer": "Sysmon for Linux shows /usr/bin/sudo launched by your shell under your account, then whoami launched by sudo running as root. The auth log also has a sudo line with USER=root and COMMAND=/usr/bin/whoami. Seeing both sources agree is good. If only one appears, note the other as a gap."
+    },
+    {
+      "question": "Compare one Linux process event with a Windows one: which fields differ?",
+      "answer": "Both have command line, parent and child paths, user and a process GUID. Windows Sysmon usually adds hashes, integrity level and company or product metadata; Linux uses forward-slash paths and plain user names or UIDs instead of DOMAIN\\user, and often has no hashes. These differences matter when you write searches that must work on both."
+    }
+  ]
+}
