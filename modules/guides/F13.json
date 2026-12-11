@@ -1,0 +1,86 @@
+{
+  "module": "F13",
+  "minutes": 70,
+  "objective": "By the end of this module you can read a MITRE ATT&CK technique page, name the data an analyst needs to see that technique, check that data against what your SIEM collects, and start a coverage sheet that you will keep growing through every later module.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "So far you have learned what each log source records. ATT&CK is the map that tells you which of those records matter for which attacker behaviour. It is a free public knowledge base of real attacker behaviour, kept by MITRE at attack.mitre.org.",
+        "This is a planning module: there is no attack and no search to run against new evidence. You need a browser, your notes and a spreadsheet. Plan on 25 minutes of reading, 30 minutes of mapping and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: tactics, techniques and procedures",
+      "paragraphs": [
+        "A tactic is the attacker's goal at a stage, the why: for example Discovery (learn about the environment), Execution (run code) or Credential Access (steal passwords). Tactics have IDs that start with TA, such as TA0007 for Discovery.",
+        "A technique is how the goal is reached: for example T1082 System Information Discovery, or T1059 Command and Scripting Interpreter. A sub-technique narrows it with a dot and three digits: T1059.001 is PowerShell, T1059.003 is the Windows Command Shell.",
+        "A procedure is one specific way a real group or tool did it, such as a named group running a particular PowerShell command. Procedures are what you actually see in logs. Techniques are how you organise and count them.",
+        "Every module in this range carries a technique ID for exactly this reason: it lets you file what you learn under a shared name that other defenders, reports and tools also use."
+      ]
+    },
+    {
+      "heading": "Concepts: reading a technique page",
+      "paragraphs": [
+        "A technique page has a description, a list of procedure examples, mitigations and a detection section. The detection section is the part a hunter lives in: it names the kinds of data that reveal the technique.",
+        "Older ATT&CK versions list Data Sources with data components, for example Process: Process Creation or Command: Command Execution. Newer versions group the same ideas into detection strategies and analytics. Either way, the question is the same: what telemetry would show this behaviour?",
+        "Translate each data component into a log you know. Process Creation is Sysmon event 1 or Security 4688. Command Execution and Script Execution include PowerShell script block logging, event 4104. Network Connection Creation is Sysmon event 3 or firewall logs."
+      ],
+      "tip": "Pin the ATT&CK version you used in your notes, for example the version number shown at the bottom of the site. Pages change between versions, and your coverage sheet should say which one it was built against."
+    },
+    {
+      "heading": "Concepts: Atomic Red Team and technique IDs",
+      "paragraphs": [
+        "Atomic Red Team is a library of small, safe tests, each filed under the technique it imitates. The tests for T1082 live under the T1082 folder, and each test has a number, a name and the platforms it runs on.",
+        "This is why the red side of every module is just a technique ID: you run the matching Atomic test, then spend your time on the defender side, finding and explaining what it left behind."
+      ]
+    },
+    {
+      "heading": "Lab: plan, do not attack",
+      "steps": [
+        "On your Atomic Red Team box, list the tests available for T1082 and T1059 using the Atomic Red Team documentation or its test listing. Do not run them yet: F14 and F15 do that.",
+        "Write down, for each test: its number, name, platform (Windows or Linux) and whether it needs administrator rights.",
+        "Open the ATT&CK page for T1059.001 PowerShell and read the detection section."
+      ]
+    },
+    {
+      "heading": "Map: from technique to data to UDM",
+      "steps": [
+        "From the T1059.001 page, list every data source or data component it says to watch.",
+        "For each one, write the log in your lab that would supply it, for example Process Creation from Sysmon event 1 on the Windows workstation.",
+        "For each log, write the UDM fields you would search, using what you learned in F05 to F12. Process Creation becomes metadata.event_type PROCESS_LAUNCH with target.process.command_line, for example.",
+        "Mark each row collected yes or no. Check yes only if you have actually seen that event type in your SIEM, not just because the source is turned on."
+      ]
+    },
+    {
+      "heading": "Rate your visibility",
+      "steps": [
+        "Pick five techniques: T1082, T1033, T1059.001, T1110 Brute Force and T1078 Valid Accounts are good choices because the next modules use them.",
+        "Rate each one: none (no data), partial (some data, but key fields or hosts missing), or good (the data is there and you have searched it).",
+        "For every none or partial, write one sentence on what would fix it, such as turning on script block logging or adding a host to Sysmon."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Start your coverage sheet with these columns: technique ID, technique name, data source, log in my lab, UDM fields, collected yes or no, visibility rating, notes.",
+        "Fill in the rows from this module. From now on, add a row for every technique each module covers.",
+        "Note the ATT&CK version you used and today's date."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "For T1059.001, list the data sources ATT&CK says to watch",
+      "answer": "Command Execution, Process Creation, Process Metadata, Script Execution and Module Load (for example PowerShell DLLs loaded by an unusual process). Newer ATT&CK versions present these inside detection strategies, but the same kinds of data appear."
+    },
+    {
+      "question": "Which of those data sources does your SIEM collect?",
+      "answer": "With Sysmon and Windows event logs: Process Creation (Sysmon 1, Security 4688) yes; Module Load (Sysmon 7) only if your Sysmon config enables it; Script Execution (PowerShell 4104) only if script block logging is on; Command Execution yes via command lines. Your answer must match what you have actually seen in your SIEM."
+    },
+    {
+      "question": "Pick five techniques and rate your current visibility on each",
+      "answer": "There is no single right answer. A typical starting lab rates T1082 and T1033 good (process command lines), T1059.001 partial until 4104 is confirmed, T1110 good if 4625 failures reach the SIEM, and T1078 partial, because valid account use looks normal without a baseline (F17 fixes that)."
+    }
+  ]
+}
