@@ -1,0 +1,114 @@
+{
+  "module": "F10",
+  "minutes": 80,
+  "objective": "By the end of this module you can read network events from your firewall and VPC Flow Logs in UDM, find a blocked connection, rank hosts by data sent, and describe what normal traffic looks like for each lab host.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Endpoint logs tell you what a program did. Network logs tell you who talked to whom, how much and whether it was allowed. Attackers can tamper with a host's logs, but they can't easily erase what the network saw, so network telemetry is often the evidence that survives.",
+        "You need: the workstation, the server, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the five-tuple and direction",
+      "paragraphs": [
+        "Every network connection is described by five values, called the five-tuple: source IP, source port, destination IP, destination port and protocol (such as TCP or UDP). In UDM the source is principal (principal.ip, principal.port), the destination is target (target.ip, target.port) and the protocol is network.ip_protocol.",
+        "The destination port usually tells you the service: 22 SSH, 53 DNS, 80 HTTP, 443 HTTPS, 445 SMB file sharing, 3389 Remote Desktop, 5985 and 5986 WinRM. The source port is usually a random high number picked by the client, so it matters much less.",
+        "network.direction says which way the connection went relative to your network: OUTBOUND (inside to outside), INBOUND (outside to inside) or sometimes internal. Not every source fills it, and parsers disagree, so treat it as a hint and confirm with the IPs."
+      ]
+    },
+    {
+      "heading": "Concepts: decisions and volume",
+      "paragraphs": [
+        "Firewalls and AWS security groups decide whether to allow each connection. UDM records the decision in security_result.action, usually ALLOW or BLOCK. A burst of blocked connections from one host is a classic sign of scanning or of malware trying to reach home.",
+        "network.sent_bytes and network.received_bytes record how much data moved. A host that suddenly sends much more than it receives, especially to one outside address, is the shape of data theft. Normal web browsing is the opposite: small requests out, large responses in.",
+        "VPC Flow Logs record traffic in and out of AWS network interfaces as summaries over a short window, not one line per connection, so counts and byte totals may be grouped. They record ACCEPT or REJECT, which your parser maps to ALLOW or BLOCK."
+      ],
+      "tip": "Private addresses (10.x.x.x, 172.16 to 172.31, 192.168.x.x) are inside your lab. Anything else is the internet. Learn your lab's address ranges by heart."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time, the workstation's IP and the server's IP in your notes.",
+        "Browse to three or four websites from the workstation.",
+        "In PowerShell, try a port the firewall or security group should block, such as Telnet on the server: Test-NetConnection SERVER_IP -Port 23. Write down the time and result.",
+        "Try an allowed port for comparison, such as Test-NetConnection SERVER_IP -Port 445."
+      ]
+    },
+    {
+      "heading": "Hunt: blocked, allowed and big",
+      "paragraphs": [
+        "Replace the example IPs with your workstation's and server's addresses."
+      ],
+      "queries": [
+        {
+          "label": "Your blocked attempt",
+          "query": "principal.ip = \"10.0.1.25\" AND target.ip = \"10.0.1.10\" AND target.port = 23",
+          "explain": [
+            {"part": "principal.ip", "meaning": "Your workstation started the connection."},
+            {"part": "target.ip and target.port", "meaning": "The server and the port you tried."},
+            {"part": "look at security_result.action", "meaning": "Should be BLOCK on the firewall or flow log event. Sysmon on the workstation may also log the attempt, with no action field."}
+          ]
+        },
+        {
+          "label": "Every blocked connection in the lab today",
+          "query": "security_result.action = \"BLOCK\" AND (metadata.event_type = \"NETWORK_CONNECTION\" OR metadata.event_type = \"GENERIC_EVENT\")",
+          "explain": [
+            {"part": "security_result.action = \"BLOCK\"", "meaning": "Only connections the firewall or security group refused."},
+            {"part": "two event types", "meaning": "Some parsers file firewall records as NETWORK_CONNECTION and others as GENERIC_EVENT. Keep whichever yours uses."},
+            {"part": "then group by principal.ip", "meaning": "Which hosts are being blocked most? A sudden top blocked host is a lead."}
+          ]
+        },
+        {
+          "label": "Large outbound transfers",
+          "query": "network.direction = \"OUTBOUND\" AND network.sent_bytes > 10000000",
+          "explain": [
+            {"part": "network.direction = \"OUTBOUND\"", "meaning": "Traffic leaving your network."},
+            {"part": "network.sent_bytes > 10000000", "meaning": "More than about 10 MB sent in one record. Adjust the number to your lab's normal."}
+          ]
+        },
+        {
+          "label": "Outbound to anywhere outside your lab",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND principal.ip = /^10\\./ AND NOT target.ip = /^10\\./",
+          "explain": [
+            {"part": "/^10\\./", "meaning": "A regex for addresses starting with 10. The caret anchors it to the start, and the dot is escaped. Change it if your lab uses 172.16 or 192.168 ranges."},
+            {"part": "NOT target.ip = ...", "meaning": "The destination is not in your lab, so it is the internet."},
+            {"part": "then group by target.port", "meaning": "Use this to list the top destination ports leaving your lab."}
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: rank and baseline",
+      "steps": [
+        "Search outbound connections for today and group by principal.ip, adding up network.sent_bytes if your SIEM can sum. Write down the top three senders.",
+        "Group all lab connections for today by target.port and write down the top five ports with their counts.",
+        "For each lab host, note which destination ports it normally uses and roughly how much it sends per day."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record your blocked attempt: which source recorded it and with what action.",
+        "Record the top sender and the top five ports, and explain each port's purpose.",
+        "Write a short normal profile per host: who it talks to, on which ports, roughly how much.",
+        "Save it in the tracker's field notes for F10 and tick the write-up task."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find your blocked connection attempt.",
+      "answer": "A firewall or VPC Flow Log record from your workstation's IP to the server's IP on port 23 with security_result.action BLOCK (REJECT in raw flow logs). Sysmon may also show the attempt from Test-NetConnection's PowerShell process. If nothing shows BLOCK, the port may be allowed but closed, so check the security group rules."
+    },
+    {
+      "question": "Which internal host sent the most bytes out today?",
+      "answer": "Group outbound records by principal.ip and sum network.sent_bytes. In a lab it's often a host running updates, backups or the SIEM forwarder itself. The answer is right if you can name the host and explain the traffic. Without byte fields, count connections instead and note that as a gap."
+    },
+    {
+      "question": "List the top five destination ports in your lab.",
+      "answer": "Typical lab answers: 443 (HTTPS and most cloud APIs), 53 (DNS), 445 (SMB), 389 or 88 (LDAP and Kerberos to the DC), 3389 (RDP) and 22 (SSH). Your exact list depends on your hosts. Any port you can't explain is worth a follow-up search to find which process uses it."
+    }
+  ]
+}
