@@ -1,0 +1,121 @@
+{
+  "module": "F18",
+  "minutes": 90,
+  "objective": "By the end of this module you can start from one event and pivot on its host, user, IP, process ID or file hash to find every related event, keep a running pivot log so you never lose the thread, and merge what you find into a single ordered timeline.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "One event is a clue. An investigation is the chain of events around it. Pivoting is how you build the chain: take a value from the event you have, such as a user name or an IP address, and search for every other event that shares it.",
+        "This module reuses the evidence you created in F14 and F16, so there is nothing new to run. You need: your SIEM, your notes from F14 and F16 and a spreadsheet. Plan on 20 minutes of reading, 50 minutes of pivoting and 20 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: pivot fields",
+      "paragraphs": [
+        "Good pivot fields identify one thing. principal.hostname pivots to everything on one machine. principal.user.userid pivots to everything one account did. principal.ip or target.ip pivots to everything one address touched. principal.process.pid ties children to one parent run, and target.file.sha256 finds the same file anywhere it appears, whatever it was renamed to.",
+        "Some pivots are noisy. Your domain controller's IP or a common account touch thousands of events, so add a time window or a second condition. Narrow first, then widen one step at a time.",
+        "The same value can live in different nouns. An IP that is principal.ip in a logon event may be target.ip in a firewall event. When you pivot on an IP, search both."
+      ],
+      "tip": "Keep a pivot log as you go: time, field, value, why you pivoted, what you found. Without it, three pivots in you will forget how you got there."
+    },
+    {
+      "heading": "Concepts: building a timeline",
+      "paragraphs": [
+        "A timeline is a table of events from every source, sorted by time. Each row needs: time in UTC, host, user, what happened and why it matters. Writing why it matters forces you to decide which rows are evidence and which are noise.",
+        "Mixed sources have different clocks and delays. Always use the event time (metadata.event_timestamp), not the time the SIEM received it, and note any host whose clock looks off."
+      ]
+    },
+    {
+      "heading": "Lab: gather your starting points",
+      "steps": [
+        "From your F14 notes, pick one discovery command you ran, such as whoami, and write down its time, host, user and parent process ID.",
+        "From your F16 notes, write down the Kali IP address and the test account name.",
+        "Set your search window to cover both activities, with an hour of margin on each side."
+      ]
+    },
+    {
+      "heading": "Hunt: pivot",
+      "queries": [
+        {
+          "label": "Everything that user did that hour",
+          "query": "principal.user.userid = \"LAB\\\\analyst\" AND principal.hostname = /workstation/ nocase",
+          "explain": [
+            {
+              "part": "principal.user.userid = \"LAB\\\\analyst\"",
+              "meaning": "Replace with the account from your F14 command, exactly as the log shows it. Inside quotes a backslash must be doubled, so DOMAIN\\user is written with two."
+            },
+            {
+              "part": "principal.hostname = /workstation/ nocase",
+              "meaning": "Keeps you on the same machine. Remove it later to see whether the account was active elsewhere."
+            },
+            {
+              "part": "No event type",
+              "meaning": "Leaving out metadata.event_type on purpose returns every kind of event: processes, logons, network and files."
+            }
+          ]
+        },
+        {
+          "label": "Everything the Kali IP touched",
+          "query": "principal.ip = \"10.0.0.50\" OR target.ip = \"10.0.0.50\"",
+          "explain": [
+            {
+              "part": "principal.ip = \"10.0.0.50\"",
+              "meaning": "Replace with your Kali IP. Events where Kali started the action, such as logon attempts and outbound connections."
+            },
+            {
+              "part": "OR target.ip",
+              "meaning": "Events where Kali was on the receiving end, such as replies or firewall entries written the other way round. OR means either side may match."
+            }
+          ]
+        },
+        {
+          "label": "The same file anywhere",
+          "query": "target.file.sha256 = \"replace-with-the-hash\"",
+          "explain": [
+            {
+              "part": "target.file.sha256",
+              "meaning": "The SHA-256 fingerprint of a file, for example from a Sysmon file creation or process event. A hash does not change when a file is renamed or moved."
+            },
+            {
+              "part": "When to use it",
+              "meaning": "If any of your events carry a hash for a tool you ran, pivot on it to see every host where that exact file appeared."
+            }
+          ]
+        }
+      ],
+      "tip": "Group the results of each pivot by metadata.event_type first. It shows at a glance what kinds of activity you are dealing with before you read rows."
+    },
+    {
+      "heading": "Merge the timeline",
+      "steps": [
+        "Export or copy the relevant rows from both pivots into one sheet with the columns time (UTC), host, user, event, source and why it matters.",
+        "Sort by time. Delete rows that are clearly unrelated noise, but write in your pivot log why you removed them.",
+        "Read the merged table top to bottom and write one sentence that tells the story in order.",
+        "Look for gaps: periods where you expected events and see none. A gap is either quiet time or missing telemetry, and you should know which."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write the final timeline as a table: time, host, user, event, why it matters.",
+        "Attach your pivot log, so someone else could repeat every step.",
+        "Note which pivot was most useful and which was too noisy."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Starting from one F14 command, pivot to everything that user did that hour",
+      "answer": "Your Atomic run: the PowerShell or cmd parent, the discovery commands, any logon at the start of your session and background activity such as browser or update processes. The good answer separates your test activity from normal background noise."
+    },
+    {
+      "question": "Pivot from the F16 source IP to every event it touched",
+      "answer": "The SSH connections in the firewall logs, the failed USER_LOGIN events, the one success, and possibly the session close. If you used Kali for anything else in the window, such as updates, those appear too and should be marked as unrelated."
+    },
+    {
+      "question": "Merge both into one timeline",
+      "answer": "A single table sorted by UTC time with both activities in order, each row with host, user, event and why it matters. If F14 and F16 happened on different days, the timeline shows two separate clusters, which is a correct result."
+    }
+  ]
+}
