@@ -1,0 +1,141 @@
+{
+  "module": "F04",
+  "minutes": 80,
+  "objective": "By the end of this module you can write UDM searches from scratch: one filter at a time, with the right quoting for each kind of value, combined with AND, OR and NOT, and bracketed so they mean exactly what you intend.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "So far you have copied searches and changed the hostname. Now you will learn the grammar, so you can write your own. A UDM search is a list of filters joined by AND, OR and NOT. Once you can read and write one filter, you can read and write any search.",
+        "You need: your workstation, the domain controller, your SIEM's search page and your notes. Plan on 20 minutes of reading, 5 minutes in the lab, 40 minutes of practice and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the anatomy of one filter",
+      "paragraphs": [
+        "Every filter has three parts: a field, an operator and a value. In target.port = 3389, the field is target.port, the operator is = and the value is 3389.",
+        "The field is a UDM path, written in lower case with dots between levels, exactly as UDM names it. A misspelled field doesn't cause an error in most SIEMs: it just matches nothing, which is why a search that returns nothing is the first thing to double-check.",
+        "The operator compares the field with the value. = means equals and != means does not equal. For numbers you can also use greater than, less than, greater than or equal to, and less than or equal to, written with the usual comparison symbols, as you will see in the practice searches.",
+        "The value's format depends on the field's type. Text goes in double quotes: \"DC01\". Numbers don't: 3389. Enums such as event types are text in capitals: \"USER_LOGIN\". IP addresses are written as text in quotes: \"10.0.1.25\". Windows event IDs in product_event_type are text too: \"4624\"."
+      ],
+      "tip": "Ask yourself one question before every value: is this field a number? If yes, no quotes. If no, quotes."
+    },
+    {
+      "heading": "Concepts: combining filters",
+      "paragraphs": [
+        "AND means both sides must be true, so each AND makes the results smaller. OR means either side can be true, so each OR makes the results bigger. NOT removes whatever matches the filter after it.",
+        "When AND and OR are mixed, AND is applied first, just as multiplication comes before addition in maths. So A OR B AND C means A, or else both B and C. That is rarely what people intend. Brackets fix it: (A OR B) AND C means either A or B, and also C.",
+        "The safe habit: whenever a search has both AND and OR, put brackets around every OR group. It costs two characters and prevents the most common search mistake there is."
+      ]
+    },
+    {
+      "heading": "Concepts: case and repeated fields",
+      "paragraphs": [
+        "Text comparisons are usually case-sensitive. Add nocase after a value to ignore case, which you should almost always do for hostnames, usernames, domains and file paths, because different sources write them differently.",
+        "Some fields can hold several values, such as principal.ip. A filter on such a field matches if any one of its values matches. This is helpful, but it also means != on a repeated field can still match events where one of the other values is the one you tried to exclude."
+      ]
+    },
+    {
+      "heading": "Lab: create practice data",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "From the workstation, open Remote Desktop Connection and sign in to the domain controller with your lab admin account. Sign out after a minute.",
+        "On the workstation, browse to two or three websites.",
+        "Write down the domain controller's exact hostname (run hostname on it while you're signed in)."
+      ]
+    },
+    {
+      "heading": "Practice: one filter at a time",
+      "paragraphs": [
+        "Run each search below, look at the results, and make sure you can say in plain words what it asked for. Replace DC01 with your domain controller's hostname."
+      ],
+      "queries": [
+        {
+          "label": "A number filter",
+          "query": "target.port = 3389",
+          "explain": [
+            {"part": "target.port", "meaning": "The port that was connected to. 3389 is Remote Desktop."},
+            {"part": "=", "meaning": "Equals."},
+            {"part": "3389", "meaning": "A number, so no quotes."}
+          ]
+        },
+        {
+          "label": "A comparison filter",
+          "query": "network.sent_bytes > 1000000",
+          "explain": [
+            {"part": "network.sent_bytes", "meaning": "How many bytes the principal sent in the connection. Sources that record bytes include firewalls and flow logs."},
+            {"part": ">", "meaning": "Greater than: keep events where the field is more than the value. Only works on numbers."},
+            {"part": "1000000", "meaning": "One million bytes, about 1 MB. Large uploads are worth a look in many hunts."}
+          ]
+        },
+        {
+          "label": "Text with nocase",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND target.hostname = \"DC01\" nocase",
+          "explain": [
+            {"part": "\"USER_LOGIN\"", "meaning": "An enum: text, in quotes, in capitals."},
+            {"part": "target.hostname", "meaning": "In a logon, the machine being logged on to is usually the target."},
+            {"part": "\"DC01\" nocase", "meaning": "Text in quotes, case ignored, so dc01 and DC01.lab.local style differences in case don't matter. A full domain name would still need its own filter."}
+          ]
+        },
+        {
+          "label": "OR with brackets",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND (target.hostname = \"DC01\" nocase OR principal.hostname = \"DC01\" nocase)",
+          "explain": [
+            {"part": "( ... OR ... )", "meaning": "Some parsers record the logged-on machine as target, others as principal. The bracketed OR accepts either."},
+            {"part": "AND before the brackets", "meaning": "Because of the brackets, the USER_LOGIN filter applies to both sides of the OR."}
+          ]
+        },
+        {
+          "label": "The same search without brackets, to see the mistake",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND target.hostname = \"DC01\" nocase OR principal.hostname = \"DC01\" nocase",
+          "explain": [
+            {"part": "no brackets", "meaning": "AND is applied first, so this means: logons to DC01, or anything at all where the principal is DC01. Compare the result count with the previous search: it should be much bigger."}
+          ]
+        },
+        {
+          "label": "NOT with a group",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND NOT (target.port = 80 OR target.port = 443)",
+          "explain": [
+            {"part": "NOT", "meaning": "Removes everything that matches what follows it."},
+            {"part": "(target.port = 80 OR target.port = 443)", "meaning": "The group to remove: web traffic on either port. The brackets make NOT apply to the whole group, not just the first filter."}
+          ]
+        }
+      ],
+      "tip": "Build searches one filter at a time and run after each one. If the count drops to zero, the last filter you added is the problem."
+    },
+    {
+      "heading": "Common mistakes checklist",
+      "steps": [
+        "Quotes around a number, as in target.port = \"443\": may match nothing, depending on your SIEM.",
+        "No quotes around text, as in target.hostname = DC01: usually a syntax error.",
+        "Lower-case enums, as in \"user_login\": matches nothing.",
+        "Mixed AND and OR without brackets: matches far more than you meant.",
+        "Hostnames without nocase: misses events where a source wrote the name in a different case.",
+        "Wrong noun, such as principal instead of target: matches nothing, or the wrong side of the action. Check one real event to see which noun your parser used."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write your answer to hunt question 1 and run it with today as the time range.",
+        "Write your answer to hunt question 2 and run it.",
+        "Under each search, write one line per filter explaining what it does and why its value is or isn't quoted.",
+        "Save both searches with their explanations in the tracker's field notes for F04 and tick the write-up task."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Write a search for every successful logon to the domain controller today.",
+      "answer": "One good answer: metadata.event_type = \"USER_LOGIN\" AND metadata.product_event_type = \"4624\" AND (target.hostname = \"DC01\" nocase OR principal.hostname = \"DC01\" nocase), with the time range set to today. Using security_result.action = \"ALLOW\" instead of the 4624 filter also works and covers non-Windows sources. Expect many results: computers and services log on to a DC constantly."
+    },
+    {
+      "question": "Write a search for network connections on any port except 80 and 443.",
+      "answer": "metadata.event_type = \"NETWORK_CONNECTION\" AND NOT (target.port = 80 OR target.port = 443). Without the brackets, NOT would only apply to port 80 and port 443 traffic would come back through the OR. An equivalent form is target.port != 80 AND target.port != 443."
+    },
+    {
+      "question": "Explain each part of your two searches out loud or in notes.",
+      "answer": "A full explanation names each field and what it means, says why each value is quoted (text, enum, IP or event ID) or not (number), says what each AND, OR and NOT does to the result size, and explains why the brackets are where they are. If you can explain the brackets, you have the main lesson of this module."
+    }
+  ]
+}

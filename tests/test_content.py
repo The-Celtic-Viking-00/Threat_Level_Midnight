@@ -243,3 +243,16 @@ def test_guide_answer_key_covers_hunt(tmp_path: Path) -> None:
 def test_fuzz_guide_never_crashes(raw: dict[str, Any]) -> None:
     with contextlib.suppress(ValidationError):
         Guide.model_validate(raw)
+
+
+def test_guide_query_allows_comparisons_but_text_does_not() -> None:
+    g = copy.deepcopy(GOOD_GUIDE)
+    g["sections"][1]["queries"][0]["query"] = "network.sent_bytes > 1000000"
+    Guide.model_validate(g)  # comparison operators are needed in searches
+    g["sections"][1]["queries"][0]["query"] = "x\nnewline"
+    with pytest.raises(ValidationError):
+        Guide.model_validate(g)  # control characters are still refused
+    g = copy.deepcopy(GOOD_GUIDE)
+    g["sections"][0]["paragraphs"] = ["<b>no markup in prose</b>"]
+    with pytest.raises(ValidationError):
+        Guide.model_validate(g)

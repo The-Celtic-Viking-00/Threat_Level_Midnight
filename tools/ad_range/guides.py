@@ -7,14 +7,29 @@ bad guide fails the build instead of reaching the page.
 
 from __future__ import annotations
 
+import re
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from .models import _MODULE_ID, _clean_text
 
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+
 Short = Annotated[str, StringConstraints(min_length=1, max_length=200)]
 Para = Annotated[str, StringConstraints(min_length=2, max_length=1200)]
+
+
+def _query_text(value: str) -> str:
+    """Searches need comparison operators, so angle brackets are allowed in search text only.
+
+    They stay safe: the build escapes them in JSON and the page renders them as text.
+    """
+    if _CONTROL.search(value):
+        raise ValueError("contains control characters")
+    if value != value.strip():
+        raise ValueError("has leading or trailing whitespace")
+    return value
 
 
 def _clean_all(values: list[str]) -> list[str]:
@@ -29,7 +44,12 @@ class QueryPart(BaseModel):
     part: Short
     meaning: Para
 
-    @field_validator("part", "meaning")
+    @field_validator("part")
+    @classmethod
+    def _part(cls, v: str) -> str:
+        return _query_text(v)  # a fragment of a search, so operators are allowed
+
+    @field_validator("meaning")
     @classmethod
     def _text(cls, v: str) -> str:
         return _clean_text(v)
@@ -42,10 +62,15 @@ class Query(BaseModel):
     query: Annotated[str, StringConstraints(min_length=3, max_length=600)]
     explain: list[QueryPart] = Field(min_length=1, max_length=12)
 
-    @field_validator("label", "query")
+    @field_validator("label")
     @classmethod
     def _text(cls, v: str) -> str:
         return _clean_text(v)
+
+    @field_validator("query")
+    @classmethod
+    def _query(cls, v: str) -> str:
+        return _query_text(v)
 
 
 class Section(BaseModel):
