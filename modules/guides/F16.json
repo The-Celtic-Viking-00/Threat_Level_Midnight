@@ -1,0 +1,119 @@
+{
+  "module": "F16",
+  "minutes": 85,
+  "objective": "By the end of this module you can find failed and successful logons in UDM, count failures by source and account, spot the moment a guessing attempt succeeds, and choose a sensible alert threshold for your own lab.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Password guessing (T1110.001) is one of the oldest attacks and still one of the most common. An attacker tries many passwords against one account until one works. Every try leaves a failed logon, and the one that works leaves a success.",
+        "You need: a Linux test account created only for this module with a weak password you choose, the Kali box, your SIEM and your notes. Plan on 20 minutes of reading, 15 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: logons in UDM",
+      "paragraphs": [
+        "On Linux, the SSH service writes each logon attempt to the auth log: Failed password for a user from an IP, or Accepted password. On Windows the same ideas are Security events 4625 (failure) and 4624 (success). Both are normalised to metadata.event_type USER_LOGIN.",
+        "security_result.action tells you how it ended: ALLOW for a success, BLOCK for a failure. target.user.userid is the account being logged in to, principal.ip is where the attempt came from and target.hostname is the machine being logged in to.",
+        "Note the direction: the attacker's machine is the principal and the account they are trying is the target. Getting this backwards is the most common logon hunt mistake."
+      ]
+    },
+    {
+      "heading": "Concepts: rates, thresholds and lockouts",
+      "paragraphs": [
+        "Everyone mistypes a password sometimes, so one or two failures mean nothing. What matters is the rate: many failures from one IP, for one account, in a short window. A script can try a password every second; a person cannot.",
+        "A threshold is the number of failures in a window that should raise an alert, for example 10 failures in 5 minutes from one IP. Set it too low and normal typos alert; set it too high and a slow attacker slips under it.",
+        "The most important event is a success right after many failures, from the same IP for the same account. That means the guessing worked. Lockout policies stop guessing on Windows domain accounts, but Linux SSH has no lockout by default unless you add a tool such as fail2ban."
+      ],
+      "tip": "Attackers also spray: one or two passwords against many accounts (T1110.003). That pattern hides under a per-account threshold, so count failures per IP across accounts too."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "On the Linux target, create a dedicated test account with a weak password you choose. Write down the account name. Never use a real account for this.",
+        "Write the current local and UTC time in your notes, and the Kali box's IP address.",
+        "Following your lab's Atomic Red Team or tool documentation for T1110.001, run a short guessing test from Kali against only that test account, with a small password list that includes the real password near the end.",
+        "Delete or disable the test account when you are done, then wait about 5 minutes for the auth logs to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: count the failures",
+      "queries": [
+        {
+          "label": "Failed logons to the test account",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"BLOCK\" AND target.user.userid = \"f16test\"",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"USER_LOGIN\"",
+              "meaning": "Only logon events, from any source that the parser normalised."
+            },
+            {
+              "part": "security_result.action = \"BLOCK\"",
+              "meaning": "The logon failed. BLOCK is an enum: uppercase and quoted."
+            },
+            {
+              "part": "target.user.userid = \"f16test\"",
+              "meaning": "Replace f16test with your test account's name. An exact match, so it must be spelled exactly as the log records it."
+            }
+          ]
+        },
+        {
+          "label": "The success",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"ALLOW\" AND target.user.userid = \"f16test\"",
+          "explain": [
+            {
+              "part": "security_result.action = \"ALLOW\"",
+              "meaning": "The logon worked. Compare its time with the last failure and its principal.ip with the failures."
+            }
+          ]
+        },
+        {
+          "label": "Failures from one source across all accounts",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"BLOCK\" AND principal.ip = \"10.0.0.50\"",
+          "explain": [
+            {
+              "part": "principal.ip = \"10.0.0.50\"",
+              "meaning": "Replace with your Kali IP. This shows every account that IP tried, which catches spraying as well as guessing."
+            },
+            {
+              "part": "Reading the results",
+              "meaning": "Group by target.user.userid. One account with many failures is guessing; many accounts with few failures each is spraying."
+            }
+          ]
+        }
+      ],
+      "tip": "Sort by time and count the failures before the first ALLOW. Note the gap in seconds between attempts: steady short gaps mean a tool."
+    },
+    {
+      "heading": "Hunt: choose a threshold",
+      "steps": [
+        "Search USER_LOGIN with BLOCK over the last 7 days without the account or IP conditions, and group by principal.ip. Note the highest failure count from any normal source, such as you mistyping.",
+        "Compare that with your test: how many failures in how many minutes?",
+        "Pick a threshold that sits clearly above normal and below your test, for example more than 10 failures in 5 minutes from one IP. Write down why.",
+        "Check the firewall logs for the Kali IP at the same time: you should see the SSH connections (port 22) that carried the attempts."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write a short timeline: first failure, number of failures, the success, and the source IP and account.",
+        "Record your threshold and the reasoning behind it.",
+        "Update T1110.001 in your coverage sheet, and note whether spraying (T1110.003) would also be visible."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "How many failures came before the first success?",
+      "answer": "The number of wrong passwords in your list before the real one. Count BLOCK events for the test account between the start of the test and the first ALLOW. Some SSH setups log more than one failure per try, so compare with your list length."
+    },
+    {
+      "question": "What was the source IP and target account?",
+      "answer": "principal.ip is the Kali box's address and target.user.userid is your test account. If the IP is a NAT or gateway address, note that in your write-up: it hides the real source."
+    },
+    {
+      "question": "What would a good alert threshold be here?",
+      "answer": "No single right answer. A defensible lab choice is more than 10 failures for one account or from one IP within 5 minutes, plus a separate high-priority alert for any success after 5 or more failures from the same IP within 15 minutes."
+    }
+  ]
+}
