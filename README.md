@@ -1,4 +1,4 @@
-# Attacker/Defender range
+# Threat-Level-Midnight Range
 
 About 100 modules (1 to 1.5 hours each) that pair a red team objective with a threat hunt in a UDM-based SIEM.
 

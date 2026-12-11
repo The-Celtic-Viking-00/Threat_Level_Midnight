@@ -1,5 +1,5 @@
 [project]
-name = "attacker-defender-range"
+name = "threat-level-midnight-range"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = ["pydantic>=2.7,<3"]

@@ -1,5 +1,5 @@
 {
-  "name": "attacker-defender-range",
+  "name": "threat-level-midnight-range",
   "private": true,
   "description": "QA tooling for the tracker page",
   "devDependencies": {
