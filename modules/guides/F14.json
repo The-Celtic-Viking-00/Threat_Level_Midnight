@@ -1,0 +1,136 @@
+{
+  "module": "F14",
+  "minutes": 85,
+  "objective": "By the end of this module you can find a burst of discovery commands in process telemetry, name the parent process and account behind them, count how many ran close together, and explain why the burst matters more than any single command.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "This is your first real hunt. Once an attacker lands on a machine, the first thing they do is look around: who am I, what is this machine, what network is it on. Those questions are answered by ordinary built-in commands such as whoami, hostname, systeminfo and ipconfig.",
+        "Each command on its own is harmless and admins run them every day. The signal is the pattern: many of them, from one parent, in a few minutes. You need: Atomic Red Team access to the Windows workstation, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: discovery techniques",
+      "paragraphs": [
+        "T1082 System Information Discovery covers learning about the machine: systeminfo, hostname, or reading the OS version. T1033 System Owner/User Discovery covers learning who you are: whoami, query user. T1016 System Network Configuration Discovery covers the network: ipconfig, route print, arp, netsh.",
+        "All three sit under the Discovery tactic (TA0007). In your coverage sheet from F13 they share one data source: Process Creation, which is Sysmon event 1 and Security event 4688 in your lab."
+      ]
+    },
+    {
+      "heading": "Concepts: parent, child and the burst",
+      "paragraphs": [
+        "Recall from F06: in a PROCESS_LAUNCH event, target.process is the new process (the child) and principal.process is the process that started it (the parent). The parent tells you who was driving.",
+        "A person typing in cmd.exe gives cmd.exe as parent. A script or tool gives powershell.exe or the tool's own name. Discovery commands with a parent such as a web server, an Office app or an unknown executable in a temp folder are much more suspicious than ones from an admin's shell.",
+        "Admins run these commands one or two at a time while fixing something. An attacker or a script runs five, ten or more in a tight burst, often within seconds. The cluster, the parent and the account together tell the story."
+      ]
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "On the Windows workstation, run the Atomic Red Team tests you listed in F13 for T1082, then T1033, then T1016. Write down each test number and the time you ran it.",
+        "Run the Atomic cleanup for each test if it has one.",
+        "Wait about 5 minutes for the Sysmon events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: find the burst",
+      "queries": [
+        {
+          "label": "Discovery commands on the workstation",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.hostname = /workstation/ nocase AND target.process.file.full_path = /\\\\(whoami|hostname|systeminfo|ipconfig|route|arp|netstat|net1?)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"PROCESS_LAUNCH\"",
+              "meaning": "Only new-process events (Sysmon 1 or 4688 after parsing)."
+            },
+            {
+              "part": "principal.hostname = /workstation/ nocase",
+              "meaning": "Replace workstation with part of your workstation's name. A regex between slashes matches if that text appears anywhere in the name."
+            },
+            {
+              "part": "target.process.file.full_path = /.../ nocase",
+              "meaning": "The new process's executable path must end with one of the listed tool names."
+            },
+            {
+              "part": "\\\\",
+              "meaning": "Two backslashes in the regex mean one real backslash: the folder separator just before the file name, so whoami.exe matches but notwhoami.exe does not."
+            },
+            {
+              "part": "(whoami|hostname|...)",
+              "meaning": "Round brackets group alternatives and the pipe | means or, so any one of these names matches."
+            },
+            {
+              "part": "net1?",
+              "meaning": "The question mark makes the 1 optional, so this matches both net.exe and net1.exe."
+            },
+            {
+              "part": "\\.exe$",
+              "meaning": "A backslash before the dot means a literal dot. The dollar sign anchors the match to the end of the path."
+            }
+          ]
+        },
+        {
+          "label": "Everything the same parent launched",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.pid = 4321 AND principal.hostname = /workstation/ nocase",
+          "explain": [
+            {
+              "part": "principal.process.pid = 4321",
+              "meaning": "Replace 4321 with the parent process ID from one of your results. Every child of that exact parent run shares this number. No quotes: it is a number."
+            },
+            {
+              "part": "Why pid plus hostname",
+              "meaning": "Process IDs are reused, so the hostname and your lab time window keep you on the right parent."
+            }
+          ]
+        },
+        {
+          "label": "Who ran them",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\whoami\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "Reading the results",
+              "meaning": "Look at principal.user.userid on each result: that is the account the commands ran as."
+            },
+            {
+              "part": "Why whoami first",
+              "meaning": "It is rare in normal use, so every hit is worth explaining. Start with the rarest command, then widen."
+            }
+          ]
+        }
+      ],
+      "tip": "Sort your results by time. Count how many discovery commands fall inside any five-minute window, and note the parent path for each one."
+    },
+    {
+      "heading": "Hunt: admin or attacker?",
+      "steps": [
+        "Widen the first search to the last 7 days and drop the hostname condition. Are there other bursts, on other hosts or from other accounts?",
+        "For each burst, write the parent path, the account and the count. A parent in C:\\Windows\\System32 run by a known admin during work hours is likely benign.",
+        "Mark anything with an unusual parent, an account that should not be interactive, or a burst outside work hours for a closer look."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the parent process, the account and the number of commands in the burst from your Atomic run.",
+        "Explain in your own words why a burst of discovery commands is more suspicious than any single one.",
+        "Add T1082, T1033 and T1016 to your coverage sheet with a visibility rating."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which parent process launched the discovery commands?",
+      "answer": "Usually powershell.exe, because Atomic Red Team runs its tests from PowerShell. Some tests start cmd.exe first, so you may see cmd.exe as the parent of the commands and powershell.exe as its own parent. Read principal.process.file.full_path and, one level up, principal.process.parent_process."
+    },
+    {
+      "question": "How many ran within five minutes of each other?",
+      "answer": "Depends on how many tests you ran, but expect several to more than ten within a minute or two of each other. The tight timing alone separates a script from a person typing."
+    },
+    {
+      "question": "Which account ran them?",
+      "answer": "The account you used to run Atomic Red Team, shown in principal.user.userid, often in the form DOMAIN\\user. If you ran the tests as administrator, note that a real attacker with admin rights would look the same."
+    }
+  ]
+}
