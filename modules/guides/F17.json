@@ -1,0 +1,121 @@
+{
+  "module": "F17",
+  "minutes": 90,
+  "objective": "By the end of this module you can stack-count any UDM field to find its rarest values, build a simple baseline of normal processes, logons and outbound connections for each lab host, and use that baseline to decide which odd values deserve a closer look.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Every hunt so far started from something you did on purpose. Real hunts start without that hint, so you need a different question: what is unusual here? You can only answer that once you know what usual looks like.",
+        "This module has no attack. Use your lab normally for a day first: sign in, browse, run updates, do your SIEM work. You need: your SIEM, a spreadsheet and your notes. Plan on 20 minutes of reading, 50 minutes of counting and 20 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: stack counting",
+      "paragraphs": [
+        "Stack counting means grouping events by one field and counting how many fall in each group, then sorting from least to most. It is called stacking because you pile identical values on top of each other.",
+        "The top of the stack is normal: svchost.exe, your own account, your DNS server. The bottom of the stack, values seen once or twice, is where leads hide. Most rare values are still harmless, such as an installer that ran once, but almost every attacker tool starts out rare.",
+        "In your SIEM this is a search plus a group-by or statistics view on one field, sorted by count ascending. Always stack over a fixed window, such as 7 days, so the counts are comparable."
+      ],
+      "tip": "Rare is a lead, not a verdict. For every rare value, ask: do I know what this is, and does it make sense on this host for this user?"
+    },
+    {
+      "heading": "Concepts: per-host and per-user baselines",
+      "paragraphs": [
+        "A lab-wide baseline hides differences: PowerShell is normal on the domain controller during admin work, and rare on a Linux box. So keep a short profile per host: which processes run, which accounts log on, which external IPs it talks to.",
+        "A per-user baseline asks the same about people: which hosts does this account normally use, at what hours? An account that suddenly logs on to a new host is one of the strongest signs of lateral movement, which the Active Directory tier covers in depth."
+      ]
+    },
+    {
+      "heading": "Lab: build the normal",
+      "steps": [
+        "For at least one day before this module, use your lab as you normally would. Do not run any Atomic tests on that day.",
+        "Write the start and end of that day in your notes, in local and UTC time. That window is your baseline period.",
+        "Note anything unusual you did on purpose, such as installing software, so you can explain it when it appears in the counts."
+      ]
+    },
+    {
+      "heading": "Hunt: stack the lab",
+      "queries": [
+        {
+          "label": "Rarest processes",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path != \"\"",
+          "explain": [
+            {
+              "part": "target.process.file.full_path != \"\"",
+              "meaning": "Keep only process launches that recorded an executable path, so empty values do not form their own stack."
+            },
+            {
+              "part": "How to stack",
+              "meaning": "Group the results by target.process.file.full_path, sort by count from lowest, and read the 10 rarest. Note the host and user for each."
+            }
+          ]
+        },
+        {
+          "label": "Accounts that log on to more than one host",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"ALLOW\"",
+          "explain": [
+            {
+              "part": "security_result.action = \"ALLOW\"",
+              "meaning": "Only successful logons: these show where each account actually got in."
+            },
+            {
+              "part": "How to stack",
+              "meaning": "Group by principal.user.userid or target.user.userid (whichever your parser fills for the account) and count distinct target.hostname per account. Any account above one is on more than one host."
+            }
+          ]
+        },
+        {
+          "label": "External IPs contacted once",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND NOT target.ip = \"10.0.0.0/8\" AND NOT target.ip = \"172.16.0.0/12\" AND NOT target.ip = \"192.168.0.0/16\"",
+          "explain": [
+            {
+              "part": "NOT target.ip = \"10.0.0.0/8\"",
+              "meaning": "Removes private addresses, written as a CIDR range: the /8 means the first 8 bits are fixed, so every 10.x.x.x address. Check your SIEM accepts CIDR here; if not, use a regex on the leading digits."
+            },
+            {
+              "part": "172.16.0.0/12 and 192.168.0.0/16",
+              "meaning": "The other two private ranges. What is left is traffic to the internet."
+            },
+            {
+              "part": "How to stack",
+              "meaning": "Group by target.ip and sort ascending. Addresses with a count of 1 were contacted once in your baseline window."
+            }
+          ]
+        }
+      ],
+      "tip": "Many one-off external IPs belong to cloud services and content networks. Resolve a few with your DNS logs from F10 before you worry about them."
+    },
+    {
+      "heading": "Hunt: explain the bottom of the stack",
+      "steps": [
+        "For each of the 10 rarest processes, write what it is, which host ran it, which user ran it, and whether you can explain it.",
+        "For each account on more than one host, write whether that is expected, such as an admin account, or surprising.",
+        "Pick three one-off external IPs and find which process or host made the connection.",
+        "Mark anything you cannot explain. Those are your first real, unprompted leads."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write a one-page normal profile for each host: common processes, usual accounts and logon hours, usual external destinations.",
+        "Save the counts with the baseline window dates so you can compare against them in later modules.",
+        "List the leads you could not explain and what you would check next."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "List the 10 rarest processes across the lab",
+      "answer": "Unique to your lab. Expect installers, updaters, one-off admin tools and your own Atomic runs if any fall in the window. A good answer lists each with host, user and an explanation, and marks any you cannot explain."
+    },
+    {
+      "question": "Which accounts log on to more than one host?",
+      "answer": "Usually your domain admin or main lab account, service accounts and machine accounts (ending in a dollar sign) on Windows. A normal user account on several hosts deserves a note on why."
+    },
+    {
+      "question": "Which external IPs are contacted only once?",
+      "answer": "Usually many, mostly cloud and content network addresses for updates and web browsing. A good answer traces at least three back to a host and process and explains them."
+    }
+  ]
+}
