@@ -1,0 +1,129 @@
+{
+  "module": "F05",
+  "minutes": 85,
+  "objective": "By the end of this module you can write regular expressions that match patterns instead of exact values, keep them anchored and cheap, choose sensible time ranges, and count results to find the noisiest and rarest things in your lab.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Exact matches only find what you already know. Attackers rename files, drop programs in odd folders and vary their commands, so hunters search for patterns. Regular expressions, usually shortened to regex, are the tool for that.",
+        "You need: your workstation, your SIEM's search page and your notes. Plan on 25 minutes of reading, 5 minutes in the lab, 40 minutes of practice and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: regex in UDM searches",
+      "paragraphs": [
+        "In a UDM search, a value between forward slashes is a regex: target.process.file.full_path = /notepad/ matches any path that contains notepad anywhere. Add nocase after it to ignore case, which you will want for almost every path, name and command line.",
+        "Most characters match themselves. A few are special: a dot means any single character; an asterisk means the thing before it may repeat zero or more times, so dot-asterisk means anything at all; a vertical bar means or; a caret at the start means the value must begin here; a dollar sign at the end means the value must end here; round brackets group things together; a backslash makes the next special character ordinary.",
+        "Windows paths are full of backslashes, and backslash is special, so a real backslash is written as two of them. A real dot, as in .exe, is written as backslash-dot. You saw both in F01."
+      ],
+      "tip": "Read a regex aloud from left to right, one piece at a time. If you can't say what a piece matches, it probably doesn't match what you think."
+    },
+    {
+      "heading": "Concepts: anchors and cost",
+      "paragraphs": [
+        "Without anchors, a regex matches anywhere inside the value. /cmd\\.exe/ matches C:\\Windows\\System32\\cmd.exe, but also C:\\Tools\\notcmd.exe and cmd.exe.bak. Adding the folder separator before it and a dollar sign after it, as in /\\\\cmd\\.exe$/, makes it match only a file named exactly cmd.exe.",
+        "Regex is slower than an exact match, especially on long fields like command lines over long time ranges. Good habit: put cheap exact filters first, such as metadata.event_type and hostname, then the regex. The SIEM can throw most events away before it has to run the pattern.",
+        "Use exact matches when you know the exact value. Reach for regex only when the value varies."
+      ]
+    },
+    {
+      "heading": "Concepts: time ranges and counting",
+      "paragraphs": [
+        "Every search runs over a time range. Start narrow, such as the hour around an event, and widen only when you need to. Narrow ranges are faster and the results are easier to read. When you widen to days, add more filters to keep results manageable.",
+        "Counting turns a pile of events into an answer. Most SIEMs can group results by a field and count them, for example process launches per hostname. In Google SecOps this is done with statistics sections named match and outcome; in other SIEMs it may be a group-by option, a field summary panel or a chart. Find your SIEM's version of it in this module, because many later hunts depend on it.",
+        "Two counting tricks are used constantly in hunting. Sort counts from highest to find the noisiest things, such as the busiest host. Sort from lowest to find the rarest things, which is where unusual activity hides. You will use the rare-values trick heavily in F17."
+      ]
+    },
+    {
+      "heading": "Lab: create practice data",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "On the workstation, open a command prompt and run each of these: whoami, hostname, ipconfig, ping -n 2 8.8.8.8, tasklist.",
+        "Copy a harmless program into your Temp folder under a new name with: copy C:\\Windows\\System32\\notepad.exe %TEMP%\\practice.exe",
+        "Run it with: %TEMP%\\practice.exe, then close the Notepad window it opens.",
+        "Delete it with: del %TEMP%\\practice.exe"
+      ],
+      "tip": "Programs running from Temp folders are a classic sign of malware, because downloads and droppers land there. Your practice.exe is harmless, but it leaves exactly the evidence a real dropper would."
+    },
+    {
+      "heading": "Practice: regex searches",
+      "paragraphs": [
+        "Replace WIN-WS01 with your hostname. Run each search and check that the results match what the explanation says."
+      ],
+      "queries": [
+        {
+          "label": "Any of several tools in one search",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\(whoami|hostname|ipconfig|tasklist)\\.exe$/ nocase",
+          "explain": [
+            {"part": "\\\\", "meaning": "A real backslash: the folder separator just before the file name."},
+            {"part": "( ... | ... )", "meaning": "A group of choices. The vertical bar means or, so this matches any one of the four names."},
+            {"part": "\\.exe", "meaning": "A real dot followed by exe."},
+            {"part": "$", "meaning": "End of the value, so the path must end right after .exe."},
+            {"part": "exact filters first", "meaning": "The hostname and event type filters come before the regex so the SIEM narrows the data before running the pattern."}
+          ]
+        },
+        {
+          "label": "Programs running from a Temp folder",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\temp\\\\.*\\.exe$/ nocase",
+          "explain": [
+            {"part": "\\\\temp\\\\", "meaning": "A folder named temp, with a real backslash on both sides, so a folder named temporary doesn't match."},
+            {"part": ".*", "meaning": "Anything at all, including more folders and the file name."},
+            {"part": "\\.exe$", "meaning": "The path ends in .exe."},
+            {"part": "nocase", "meaning": "Windows writes Temp, TEMP and temp in different places. nocase catches them all."}
+          ]
+        },
+        {
+          "label": "Command lines that mention an IP address",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+/",
+          "explain": [
+            {"part": "[0-9]", "meaning": "Square brackets hold a set of characters. 0-9 means any one digit."},
+            {"part": "+", "meaning": "One or more of the thing before it, so [0-9]+ is a run of digits."},
+            {"part": "\\.", "meaning": "A real dot between the numbers."},
+            {"part": "no anchors", "meaning": "Here we want the pattern anywhere in the command line, so there is no caret or dollar sign. This found your ping command."}
+          ]
+        },
+        {
+          "label": "The same tool, written loosely",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /ping/ nocase",
+          "explain": [
+            {"part": "/ping/", "meaning": "Unanchored and short: it matches ping.exe, but also any command line containing words like shopping or mapping. Compare the results with a tighter pattern and notice the noise."}
+          ]
+        }
+      ],
+      "tip": "Test a new regex on a short time range where you know the right answer, like your lab activity. Only widen the time range once it finds exactly what you expect."
+    },
+    {
+      "heading": "Practice: counting",
+      "steps": [
+        "Search metadata.event_type = \"PROCESS_LAUNCH\" over the last 24 hours.",
+        "Use your SIEM's group-by, statistics or field summary feature on principal.hostname to count launches per host. Write down the count for each host.",
+        "Group the same search by target.process.file.full_path and sort from lowest count. Write down the five rarest programs.",
+        "For the noisiest host, group by target.process.file.full_path again with a hostname filter and find which program contributes most."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Pick the Temp folder regex and write it on its own line. Under it, write every character or group and what it matches.",
+        "Record the per-host launch counts and your explanation of why the noisiest host is noisy.",
+        "Note how your SIEM does counting, with the exact steps, so you can repeat it in later modules.",
+        "Save the regex and the counting steps in the tracker's field notes for F05 and tick the write-up task."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Use a regex to find every process whose path ends in .exe under a Temp folder.",
+      "answer": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\temp\\\\.*\\.exe$/ nocase. It should return your practice.exe from your user Temp folder, and may also find installers or updaters, which are normal but worth knowing about. Without nocase you would miss paths written as Temp or TEMP."
+    },
+    {
+      "question": "Count process launches per host for the last 24 hours.",
+      "answer": "Search PROCESS_LAUNCH over 24 hours and group by principal.hostname with your SIEM's statistics or group-by feature. Exact numbers vary, but expect thousands per Windows host per day, fewer on Linux. Write down your numbers: they are the start of your baseline."
+    },
+    {
+      "question": "Which host is the noisiest, and why?",
+      "answer": "Usually the domain controller or the host running the most services or scheduled tasks. Group that host's launches by target.process.file.full_path: the top entries are often update agents, monitoring tools, svchost or the Sysmon or SIEM agent itself. Knowing what makes a host noisy is what lets you spot something new later."
+    }
+  ]
+}
