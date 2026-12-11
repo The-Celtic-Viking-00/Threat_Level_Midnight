@@ -1,0 +1,506 @@
+{
+  "tier": "F",
+  "modules": [
+    {
+      "id": "F01",
+      "title": "How logs work",
+      "attack": "No technique: concepts",
+      "host": "Windows workstation",
+      "learn": [
+        "What an event is: something happened, on a host, at a time, by an actor",
+        "Log source versus log type versus event ID",
+        "Why time zones and clock sync matter (UTC in the SIEM)",
+        "Ingestion: agent or forwarder, parser, then UDM"
+      ],
+      "red_objective": "No attack. Lock and unlock your workstation, open Notepad, then close it, and write down the exact times.",
+      "telemetry": "Windows Security, Sysmon",
+      "udm_fields": [
+        "metadata.event_timestamp",
+        "metadata.log_type",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Find your three actions in the SIEM and compare their timestamps with your notes",
+        "What is the delay between the action and the event appearing in the SIEM?",
+        "Which log source recorded each action?"
+      ],
+      "write_up": "In your own words, describe the path one event takes from the host to a search result."
+    },
+    {
+      "id": "F02",
+      "title": "What UDM is and why it exists",
+      "attack": "No technique: concepts",
+      "host": "Any",
+      "learn": [
+        "UDM turns many vendor formats into one shared schema",
+        "The nouns: principal (who did it), target (what it was done to), src, observer, intermediary, about",
+        "A field path reads left to right, like folders: principal.process.file.full_path",
+        "One raw log can become one or several UDM events"
+      ],
+      "red_objective": "No attack. Open a website from the workstation so both a process and a network event are created.",
+      "telemetry": "Sysmon 1 and 3, firewall",
+      "udm_fields": [
+        "principal.hostname",
+        "principal.ip",
+        "target.ip",
+        "target.port",
+        "principal.process.file.full_path"
+      ],
+      "hunt": [
+        "For your web visit, which host is the principal and which IP is the target?",
+        "Find the same connection in the firewall log: which noun holds the firewall itself?",
+        "Name three fields that exist in the Sysmon event but not the firewall event"
+      ],
+      "write_up": "Draw (on paper or in notes) one event as a diagram of principal, target and observer."
+    },
+    {
+      "id": "F03",
+      "title": "The metadata block",
+      "attack": "No technique: concepts",
+      "host": "Any",
+      "learn": [
+        "metadata.event_type is the UDM category (PROCESS_LAUNCH, USER_LOGIN, NETWORK_CONNECTION)",
+        "metadata.product_event_type keeps the vendor's own ID, such as 4624",
+        "vendor_name, product_name and log_type tell you the source",
+        "event_timestamp versus ingested_timestamp"
+      ],
+      "red_objective": "No attack. Sign out and back in to the workstation.",
+      "telemetry": "Windows Security",
+      "udm_fields": [
+        "metadata.event_type",
+        "metadata.product_event_type",
+        "metadata.vendor_name",
+        "metadata.product_name",
+        "metadata.ingested_timestamp"
+      ],
+      "hunt": [
+        "List every distinct event_type the workstation produced in the last hour",
+        "Which product_event_type values map to USER_LOGIN?",
+        "What is the largest gap between event and ingested timestamps you can find?"
+      ],
+      "write_up": "Make a cheat sheet table: Windows event ID, UDM event_type, meaning."
+    },
+    {
+      "id": "F04",
+      "title": "UDM search syntax, part 1",
+      "attack": "No technique: skills",
+      "host": "Any",
+      "learn": [
+        "A filter is field, operator, value: target.port = 443",
+        "Strings go in double quotes; numbers do not",
+        "Combining with AND, OR, NOT and parentheses",
+        "Case sensitivity and the nocase modifier"
+      ],
+      "red_objective": "No attack. Generate a few logons and some web browsing for search practice.",
+      "telemetry": "All",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "principal.hostname = \"WIN-WS01\" nocase",
+        "target.port = 443 AND NOT target.ip = \"10.0.0.1\""
+      ],
+      "hunt": [
+        "Write a search for every successful logon to the domain controller today",
+        "Write a search for network connections on any port except 80 and 443",
+        "Explain each part of your two searches out loud or in notes"
+      ],
+      "write_up": "Save your three best searches with a comment line explaining each piece."
+    },
+    {
+      "id": "F05",
+      "title": "UDM search syntax, part 2",
+      "attack": "No technique: skills",
+      "host": "Any",
+      "learn": [
+        "Regular expressions with /pattern/ (rules also offer re.regex())",
+        "Wildcard-style matching and when to avoid it",
+        "Time ranges and why narrow windows make faster, cleaner hunts",
+        "Grouping and counting results to spot outliers"
+      ],
+      "red_objective": "No attack. Run a handful of different command-line tools so there is variety to search.",
+      "telemetry": "Sysmon 1",
+      "udm_fields": [
+        "target.process.command_line = /whoami|hostname/ nocase",
+        "target.process.file.full_path",
+        "metadata.event_timestamp"
+      ],
+      "hunt": [
+        "Use a regex to find every process whose path ends in .exe under a Temp folder",
+        "Count process launches per host for the last 24 hours",
+        "Which host is the noisiest, and why?"
+      ],
+      "write_up": "Write down one regex you built and break down every character of it."
+    },
+    {
+      "id": "F06",
+      "title": "Windows Security log essentials",
+      "attack": "No technique: concepts",
+      "host": "Windows workstation and DC",
+      "learn": [
+        "Key event IDs: 4624, 4625, 4634, 4672, 4688, 4720, 4732",
+        "Logon types: 2 interactive, 3 network, 10 remote interactive",
+        "Why 4672 (special privileges) matters",
+        "Where these land in UDM: USER_LOGIN, extensions.auth"
+      ],
+      "red_objective": "No attack. Log on locally, over RDP and over a network share with a test account.",
+      "telemetry": "Windows Security",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "extensions.auth.mechanism",
+        "target.user.userid",
+        "principal.ip"
+      ],
+      "hunt": [
+        "Find each of your three logons and identify its logon type",
+        "Which logons also produced a 4672?",
+        "Find the 4634 that matches each logon and work out the session length"
+      ],
+      "write_up": "Explain how you'd tell a normal RDP logon from a suspicious one."
+    },
+    {
+      "id": "F07",
+      "title": "Sysmon essentials",
+      "attack": "No technique: concepts",
+      "host": "Windows and Linux hosts",
+      "learn": [
+        "Event IDs 1 process, 3 network, 7 image load, 10 process access, 11 file create, 12 and 13 registry, 22 DNS",
+        "Hashes and why they help pivoting",
+        "How Sysmon config filters decide what you see",
+        "Sysmon for Linux differences"
+      ],
+      "red_objective": "No attack. Download a small file, unzip it and run nslookup on a domain.",
+      "telemetry": "Sysmon",
+      "udm_fields": [
+        "metadata.event_type = \"FILE_CREATION\"",
+        "metadata.event_type = \"NETWORK_DNS\"",
+        "network.dns.questions.name",
+        "target.file.sha256"
+      ],
+      "hunt": [
+        "Find the file creation and note its full path and hash",
+        "Find your DNS query and its answer",
+        "Which Sysmon event IDs is your config not collecting?"
+      ],
+      "write_up": "List three Sysmon gaps in your lab and whether to fix them."
+    },
+    {
+      "id": "F08",
+      "title": "Process trees",
+      "attack": "No technique: concepts",
+      "host": "Windows workstation",
+      "learn": [
+        "Parent and child processes",
+        "In a PROCESS_LAUNCH, principal.process is the parent and target.process is the child",
+        "Normal trees (explorer.exe to user apps) versus odd ones (winword.exe to powershell.exe)",
+        "Process GUIDs and PIDs for linking events"
+      ],
+      "red_objective": "No attack. From Explorer, open cmd.exe, then run PowerShell inside it, then Notepad from PowerShell.",
+      "telemetry": "Sysmon 1",
+      "udm_fields": [
+        "principal.process.file.full_path",
+        "target.process.file.full_path",
+        "principal.process.pid",
+        "target.process.product_specific_process_id"
+      ],
+      "hunt": [
+        "Rebuild the full tree from explorer.exe down to notepad.exe",
+        "Which field links each child to its parent?",
+        "Find one parent and child pairing in your lab you didn't expect"
+      ],
+      "write_up": "Sketch three parent and child pairs that should alarm a hunter, and why."
+    },
+    {
+      "id": "F09",
+      "title": "Linux logging",
+      "attack": "No technique: concepts",
+      "host": "Linux boxes",
+      "learn": [
+        "auth.log and secure: SSH and sudo",
+        "Sysmon for Linux process and network events",
+        "auditd rules at a high level",
+        "How Linux usernames and UIDs map to UDM"
+      ],
+      "red_objective": "No attack. SSH into a Linux box, run sudo once and edit a file.",
+      "telemetry": "Linux auth, Sysmon for Linux",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "target.user.userid",
+        "principal.ip",
+        "target.process.command_line"
+      ],
+      "hunt": [
+        "Find your SSH logon and its source IP",
+        "Find the sudo command and the user it ran as",
+        "Compare one Linux process event with a Windows one: which fields differ?"
+      ],
+      "write_up": "Note which Linux events your SIEM is missing."
+    },
+    {
+      "id": "F10",
+      "title": "Network telemetry",
+      "attack": "No technique: concepts",
+      "host": "Firewall and VPC",
+      "learn": [
+        "Five-tuple: source IP and port, destination IP and port, protocol",
+        "Inbound versus outbound and network.direction",
+        "Allowed versus blocked and security_result.action",
+        "Bytes and packets for spotting large transfers"
+      ],
+      "red_objective": "No attack. Browse a few sites and try connecting to a blocked port on a lab host.",
+      "telemetry": "Firewall, VPC Flow Logs",
+      "udm_fields": [
+        "principal.ip",
+        "target.ip",
+        "target.port",
+        "network.ip_protocol",
+        "network.sent_bytes",
+        "security_result.action"
+      ],
+      "hunt": [
+        "Find your blocked connection attempt",
+        "Which internal host sent the most bytes out today?",
+        "List the top five destination ports in your lab"
+      ],
+      "write_up": "Describe what 'normal' network traffic looks like for each lab host."
+    },
+    {
+      "id": "F11",
+      "title": "AWS telemetry",
+      "attack": "No technique: concepts",
+      "host": "AWS account",
+      "learn": [
+        "CloudTrail: who called which API, from where, with what result",
+        "eventName, userIdentity and sourceIPAddress in UDM",
+        "GuardDuty findings as alerts, and their severity",
+        "Read-only versus write API calls"
+      ],
+      "red_objective": "No attack. Use the AWS console to list S3 buckets and view an EC2 instance.",
+      "telemetry": "CloudTrail, GuardDuty",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "principal.ip",
+        "target.resource.name",
+        "security_result.severity"
+      ],
+      "hunt": [
+        "Find your ListBuckets call and the identity that made it",
+        "Which API calls in your account are made most often?",
+        "List every GuardDuty finding from the last 30 days by severity"
+      ],
+      "write_up": "Write which CloudTrail events you would watch most closely, and why."
+    },
+    {
+      "id": "F12",
+      "title": "WAF and HTTP logs",
+      "attack": "No technique: concepts",
+      "host": "Web app behind the WAF",
+      "learn": [
+        "HTTP methods, URLs, status codes and user agents",
+        "What a WAF rule match looks like",
+        "Allowed, blocked and counted requests",
+        "Spotting scanners by user agent and request rate"
+      ],
+      "red_objective": "No attack. Browse your lab web app normally, including a page that returns 404.",
+      "telemetry": "WAF, web server",
+      "udm_fields": [
+        "network.http.method",
+        "target.url",
+        "network.http.response_code",
+        "network.http.user_agent",
+        "security_result.action"
+      ],
+      "hunt": [
+        "Find your 404 request",
+        "Which user agents hit your app in the last week?",
+        "Has the WAF blocked anything yet? What rule matched?"
+      ],
+      "write_up": "Note what your WAF logs include and what they leave out."
+    },
+    {
+      "id": "F13",
+      "title": "MITRE ATT&CK for hunters",
+      "attack": "Framework",
+      "host": "Any",
+      "learn": [
+        "Tactics (the why) versus techniques (the how) versus procedures",
+        "Reading a technique page: data sources and detections",
+        "How Atomic Red Team tests map to technique IDs",
+        "Using ATT&CK to plan hunts and measure coverage"
+      ],
+      "red_objective": "No attack. List the Atomic tests available in your lab for T1082 and T1059.",
+      "telemetry": "None",
+      "udm_fields": [],
+      "hunt": [
+        "For T1059.001, list the data sources ATT&CK says to watch",
+        "Which of those data sources does your SIEM collect?",
+        "Pick five techniques and rate your current visibility on each"
+      ],
+      "write_up": "Start a coverage sheet: technique, data source, collected yes or no.",
+      "udm_note": "No fields: this is a planning module"
+    },
+    {
+      "id": "F14",
+      "title": "First hunt: host discovery",
+      "attack": "T1082, T1033, T1016",
+      "host": "Atomic Red Team on the Windows workstation",
+      "learn": [
+        "Why attackers start with discovery",
+        "Clusters of short-lived commands from one parent",
+        "Separating admin behaviour from attacker behaviour"
+      ],
+      "red_objective": "Run the Atomic tests for T1082, T1033 and T1016.",
+      "telemetry": "Sysmon 1, Security 4688",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "principal.process.file.full_path",
+        "principal.user.userid"
+      ],
+      "hunt": [
+        "Which parent process launched the discovery commands?",
+        "How many ran within five minutes of each other?",
+        "Which account ran them?"
+      ],
+      "write_up": "Explain why a burst of discovery commands is more suspicious than any single one."
+    },
+    {
+      "id": "F15",
+      "title": "Hunting the command line",
+      "attack": "T1059.001, T1059.003, T1027",
+      "host": "Atomic Red Team on the Windows workstation",
+      "learn": [
+        "PowerShell and cmd.exe as attacker favourites",
+        "Encoded commands and Base64",
+        "Script block logging (4104) and why it beats command lines alone"
+      ],
+      "red_objective": "Run the Atomic tests for T1059.001 that use encoded commands.",
+      "telemetry": "Sysmon 1, PowerShell 4104",
+      "udm_fields": [
+        "target.process.file.full_path",
+        "target.process.command_line",
+        "metadata.product_event_type = \"4104\""
+      ],
+      "hunt": [
+        "Find the encoded command and decode it",
+        "Find the matching 4104 script block",
+        "List each command-line flag used and what it does"
+      ],
+      "write_up": "Document the decoded command and what it would give an attacker."
+    },
+    {
+      "id": "F16",
+      "title": "Logon analysis",
+      "attack": "T1110.001",
+      "host": "Kali against a Linux test account",
+      "learn": [
+        "Failed versus successful logons",
+        "Thresholds, rates and lockouts",
+        "Why one success after many failures matters"
+      ],
+      "red_objective": "Run a short password-guessing test from Kali against a test account you created for it.",
+      "telemetry": "Linux auth, firewall",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "security_result.action",
+        "principal.ip",
+        "target.user.userid"
+      ],
+      "hunt": [
+        "How many failures came before the first success?",
+        "What was the source IP and target account?",
+        "What would a good alert threshold be here?"
+      ],
+      "write_up": "Write a short timeline of the attempt."
+    },
+    {
+      "id": "F17",
+      "title": "Baselining normal",
+      "attack": "Method",
+      "host": "All",
+      "learn": [
+        "You can only spot abnormal once you know normal",
+        "Stack counting: least-frequent values are leads",
+        "Per-host and per-user baselines"
+      ],
+      "red_objective": "No attack. Use the lab normally for a day to build a baseline.",
+      "telemetry": "All",
+      "udm_fields": [
+        "target.process.file.full_path",
+        "principal.user.userid",
+        "target.ip"
+      ],
+      "hunt": [
+        "List the 10 rarest processes across the lab",
+        "Which accounts log on to more than one host?",
+        "Which external IPs are contacted only once?"
+      ],
+      "write_up": "Write a one-page 'normal' profile for each host."
+    },
+    {
+      "id": "F18",
+      "title": "Timelines and pivoting",
+      "attack": "Method",
+      "host": "All",
+      "learn": [
+        "Pivoting on host, user, IP, hash and process ID",
+        "Building a timeline from mixed sources",
+        "Keeping notes as you pivot so you don't lose the thread"
+      ],
+      "red_objective": "No attack. Reuse your activity from F14 to F16.",
+      "telemetry": "All",
+      "udm_fields": [
+        "principal.hostname",
+        "principal.user.userid",
+        "target.file.sha256",
+        "principal.ip"
+      ],
+      "hunt": [
+        "Starting from one F14 command, pivot to everything that user did that hour",
+        "Pivot from the F16 source IP to every event it touched",
+        "Merge both into one timeline"
+      ],
+      "write_up": "Write the timeline as a table: time, host, user, event, why it matters."
+    },
+    {
+      "id": "F19",
+      "title": "Hypothesis-driven hunting",
+      "attack": "Method",
+      "host": "All",
+      "learn": [
+        "A hunt starts with a testable hypothesis",
+        "Hunt frameworks such as PEAK and TaHiTI",
+        "Scoping, data needs, results and follow-up detections"
+      ],
+      "red_objective": "No attack. Choose one technique from your coverage sheet.",
+      "telemetry": "Depends on hypothesis",
+      "udm_fields": [],
+      "hunt": [
+        "Write a hypothesis, such as 'an attacker used encoded PowerShell on a workstation this week'",
+        "List the data and fields needed to test it",
+        "Run it and record the outcome, even if nothing is found"
+      ],
+      "write_up": "Fill in a full hunt report template for this hunt.",
+      "udm_note": "Fields come from your hypothesis"
+    },
+    {
+      "id": "F20",
+      "title": "Foundations checkpoint",
+      "attack": "T1082, T1059.001, T1110.001",
+      "host": "Lab",
+      "learn": [
+        "Combining every Foundations skill in one scenario",
+        "Working without hints"
+      ],
+      "red_objective": "Run the F14, F15 and F16 tests in a random order on a day you choose, then wait at least a day before hunting.",
+      "telemetry": "All",
+      "udm_fields": [],
+      "hunt": [
+        "Find all three activities without looking at your notes",
+        "Put them in the order they happened",
+        "Identify the account and hosts involved"
+      ],
+      "write_up": "Write a short incident report: summary, timeline, scope, recommendations.",
+      "udm_note": "Any field from this tier"
+    }
+  ]
+}

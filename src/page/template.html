@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attacker/Defender range</title>
+<meta name="claude:search" content="A challenge tracker for a home cyber range where each module pairs a red team attack with a threat hunt in a UDM-based SIEM. You tick off attack, hunt and write-up tasks to earn points and climb ranks, with notes and hours saved per module. It holds about 100 one-hour modules in six tiers, from logging basics to APT campaigns and incident response. It resembles a capture-the-flag or Hack The Box style learning path organized by MITRE ATT&amp;CK.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5f7,#121418);--panel:light-dark(#ffffff,#1b1e24);--ink:light-dark(#15171b,#e9ebef);--mute:light-dark(#5b616c,#9aa1ad);--line:light-dark(#dde0e5,#2b3039);
+--red:light-dark(#c8102e,#ff4d5e);--blue:light-dark(#1d5fd1,#5b9bff);--gold:light-dark(#b07800,#f2b233)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(24px,3vw,32px)}
+h3{font-size:20px}
+code{font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.band{padding-block:clamp(24px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:linear-gradient(90deg,var(--red) 0 50%,var(--blue) 50% 100%);color:#fff;padding-block:clamp(20px,3vw,36px)}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:end;justify-content:space-between}
+header p{margin:8px 0 0;max-width:60ch;opacity:.92}
+.stats{display:flex;flex-wrap:wrap;gap:12px 32px}
+.stat b{display:block;font:700 clamp(28px,4vw,40px)/1 "Chakra Petch",sans-serif}
+.stat span{font-size:14px;opacity:.9}
+.rankbar{height:10px;background:rgba(255,255,255,.3);border-radius:5px;margin-top:10px;overflow:hidden;min-width:200px}
+.rankbar i{display:block;height:100%;background:#fff;border-radius:5px}
+.map{display:grid;gap:14px;margin-top:4px}
+.lane{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.lane h3{font-size:18px}
+.lane small{display:block;color:var(--mute);font-size:13px}
+.nodes{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.node{position:relative;width:52px;height:52px;border-radius:50%;border:3px solid var(--line);background:var(--bg);color:var(--ink);font:700 16px "Chakra Petch",sans-serif;cursor:pointer;display:grid;place-items:center;padding:0}
+.node .ring{position:absolute;inset:-3px;border-radius:50%}
+.node.soon{width:22px;height:22px;border-style:dashed;cursor:default}
+.node.go{border-color:var(--blue)}
+.node.done{background:var(--blue);border-color:var(--blue);color:#fff}
+.node.next{border-color:var(--red);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 22%,transparent)}
+.node:focus-visible,button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:12px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid var(--line)}
+.rk{margin-top:12px}.lg-go{border-color:var(--blue)!important}.lg-done{background:var(--blue);border-color:var(--blue)!important}.lg-next{border-color:var(--red)!important}
+.map{margin-top:14px}.flush{padding-top:0}.sr{position:absolute;left:-9999px}.body .red h4.tel{color:var(--ink);margin-top:12px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px}
+.toolbar h2{flex:1 1 260px}
+select,input,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+select,input[type=search],input[type=number],textarea{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+button.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+.mods{display:grid;gap:12px}
+details.mod{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+details.mod[open]{border-color:var(--blue)}
+summary{list-style:none;cursor:pointer;padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;min-height:44px}
+summary::-webkit-details-marker{display:none}
+.num{font:700 15px "Chakra Petch",sans-serif;width:48px;height:48px;border-radius:10px;display:grid;place-items:center;background:var(--bg);border:2px solid var(--line)}
+.done .num{background:var(--blue);border-color:var(--blue);color:#fff}
+.sum h3{font-size:19px}
+.sum small{color:var(--mute);font-size:14px}
+.prog{font-weight:600;font-size:14px;text-align:right;white-space:nowrap}
+.prog .bar{width:90px;height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--blue)}
+.body{padding:0 16px 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 28px}
+.body section h4{margin:0 0 6px;font-size:15px}
+.body .learn{grid-column:1/-1}.body .learn h4{color:var(--gold)}
+.body .red h4{color:var(--red)}.body .blue h4{color:var(--blue)}
+.body p{margin:0 0 8px}
+.body ul{margin:0;padding-left:20px}
+.fields{list-style:none;padding:0!important;display:grid;gap:4px}
+.fields code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 6px;display:inline-block}
+.tasks{grid-column:1/-1;display:grid;gap:6px}
+.task{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 12px;border-radius:8px;background:var(--bg);cursor:pointer;min-height:44px}
+.task input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--blue)}
+.task .tag{font-weight:600;margin-right:6px}
+.task .tag.r{color:var(--red)}.task .tag.b{color:var(--blue)}.task .tag.g{color:var(--gold)}
+.task em{font-style:normal;font-weight:600;color:var(--mute);font-size:14px;white-space:nowrap}
+.task.on span{text-decoration:line-through;color:var(--mute)}
+.notes{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:12px}
+.notes label{font-size:14px;font-weight:600;display:grid;gap:4px}
+textarea{min-height:96px;resize:vertical;width:100%}
+input[type=number]{width:100%}
+.save{font-size:13px;color:var(--mute);margin-top:10px}
+footer.band{color:var(--mute);font-size:14px}
+footer p{max-width:80ch;margin:0 0 8px}
+@media(max-width:720px){.lane{grid-template-columns:1fr}.body{grid-template-columns:1fr}.notes{grid-template-columns:1fr}summary{grid-template-columns:auto minmax(0,1fr)}.prog{grid-column:2;text-align:left}}
+@media(prefers-reduced-motion:no-preference){.node,.rankbar i,.prog .bar i{transition:all .25s}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div>
+    <h1>Attacker/Defender range</h1>
+    <p>Run the attack. Hunt what you just did. Write it up. About 100 modules of 1 to 1.5 hours each, from zero experience to APT campaigns and incident response. Each one builds on the last.</p>
+  </div>
+  <div>
+    <div class="stats">
+      <div class="stat"><b id="pts">0</b><span>points</span></div>
+      <div class="stat"><b id="mdone">0/0</b><span>modules cleared</span></div>
+      <div class="stat"><b id="hrs">0</b><span>hours logged</span></div>
+    </div>
+    <div class="stat rk"><span>Rank: <strong id="rank">Recruit</strong> <span id="rnext"></span></span></div>
+    <div class="rankbar"><i id="rbar"></i></div>
+  </div>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap">
+  <h2>Campaign map</h2>
+  <div class="legend"><span><i></i>Not started</span><span><i class="lg-go"></i>In progress</span><span><i class="lg-done"></i>Cleared</span><span><i class="lg-next"></i>Up next</span></div>
+  <div class="map" id="map"></div>
+</div></section>
+
+<section class="band flush"><div class="wrap">
+  <div class="toolbar">
+    <h2>Modules</h2>
+    <label for="tf" class="sr">Filter by tier</label>
+    <select id="tf"><option value="all">All tiers</option></select>
+    <label for="q" class="sr">Search modules</label>
+    <input type="search" id="q" placeholder="Search technique, field, tool">
+  </div>
+  <div class="mods" id="mods"></div>
+  <p class="save" id="saveState">Progress saves on this device.</p>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+  <p><strong>How a module works.</strong> Red tasks are run only against your own lab instances. Hunt tasks are answered with UDM searches in your SIEM; the listed fields are the standard UDM names, and Foundations modules confirm how your own parsers map each source. Write-up tasks are short incident notes: what happened, when, on which host, by which account, and how you'd contain it.</p>
+  <p>Dashed dots on the map are modules still being built, one tier at a time. Full step-by-step guides with hunt queries explained line by line and answer keys follow.</p>
+</div></footer>
+
+<script type="application/json" id="range-data">__RANGE_DATA__</script>
+<script>
+{
+// Module content is injected at build time as JSON (never as script) by tools/ad_range/build.py.
+const RAW=JSON.parse(document.getElementById("range-data").textContent);
+const TIERS=RAW.tiers.map(t=>({n:t.id,name:t.name,sub:t.summary,pts:t.points_per_task,plan:t.planned}));
+const M=RAW.modules.map(m=>({id:m.id,tier:m.tier,t:m.title,att:m.attack,host:m.host,learn:m.learn,red:m.red_objective,logs:m.telemetry,udm:m.udm_fields,note:m.udm_note||"",hunt:m.hunt,wr:m.write_up}));
+const tierOf=n=>TIERS.find(t=>t.n===n);
+const tasksOf=m=>{const p=tierOf(m.tier).pts;return [{k:"r",tag:"Attack",txt:m.red,p},...m.hunt.map(h=>({k:"b",tag:"Hunt",txt:h,p})),{k:"g",tag:"Write-up",txt:m.wr,p}]};
+const MAXPTS=M.reduce((s,m)=>s+tasksOf(m).reduce((a,t)=>a+t.p,0),0);
+const RANKS=[[0,"Recruit"],[1000,"Analyst"],[3000,"Hunter"],[6000,"Operator"],[10000,"Threat hunter"],[15000,"APT operator"],[19000,"Principal hunter"]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY="adrange.v2";
+const IDS=new Set(M.map(m=>m.id));
+const NOTES_MAX=20000;
+// Every saved state (this device, hot reload, account db) is untrusted input: rebuild it field by field.
+function clean(id,v){
+  const n=tasksOf(M.find(m=>m.id===id)).length;
+  const d=v&&typeof v==="object"&&Array.isArray(v.done)?v.done:[];
+  const h=Number(v&&v.hours);
+  return {done:[...new Set(d.filter(x=>Number.isInteger(x)&&x>=0&&x<n))].sort((a,b)=>a-b),
+    notes:v&&typeof v.notes==="string"?v.notes.slice(0,NOTES_MAX):"",
+    hours:Number.isFinite(h)?Math.min(1000,Math.max(0,h)):0};
+}
+function load(raw){const out=Object.create(null);if(raw&&typeof raw==="object")for(const id of IDS)if(Object.prototype.hasOwnProperty.call(raw,id))out[id]=clean(id,raw[id]);return out}
+let S=Object.create(null);
+const dirty=new Set();
+const $=id=>document.getElementById(id);
+const st=id=>{if(!IDS.has(id))throw new Error("unknown module");return S[id]||(S[id]={done:[],notes:"",hours:0})};
+const ratio=m=>(st(m.id).done.length)/tasksOf(m).length;
+const isDone=m=>ratio(m)>=1;
+
+function stats(){
+  let pts=0,hrs=0,md=0;
+  for(const m of M){const ts=tasksOf(m),s=st(m.id);for(const i of s.done)if(ts[i])pts+=ts[i].p;hrs+=Number(s.hours)||0;if(isDone(m))md++}
+  $("pts").textContent=pts;$("mdone").textContent=md+"/"+M.length;$("hrs").textContent=Math.round(hrs*10)/10;
+  let ri=0;RANKS.forEach((r,i)=>{if(pts>=r[0])ri=i});
+  $("rank").textContent=RANKS[ri][1];
+  const nx=RANKS[ri+1];
+  $("rnext").textContent=nx?"· "+(nx[0]-pts)+" pts to "+nx[1]:"· top rank";
+  const lo=RANKS[ri][0],hi=nx?nx[0]:MAXPTS;
+  $("rbar").style.width=(nx?Math.min(100,(pts-lo)/(hi-lo)*100):100)+"%";
+}
+function nextId(){const m=M.find(m=>!isDone(m));return m&&m.id}
+function drawMap(){
+  const nx=nextId();
+  // eslint-disable-next-line no-unsanitized/property -- built only from the fixed module data, every string passed through esc()
+  $("map").innerHTML=TIERS.map(t=>`<div class="lane"><div><h3>${esc(t.name)}</h3><small>${esc(t.sub)} · ${t.pts} pts a task · ${M.filter(m=>m.tier===t.n).length} of ${t.plan} built</small></div><div class="nodes">${
+    M.filter(m=>m.tier===t.n).map(m=>{const r=ratio(m);const c=r>=1?"done":r>0?"go":"";return `<button class="node ${c} ${m.id===nx?"next":""}" data-go="${m.id}" title="${esc(m.t)}" aria-label="Module ${m.id}: ${esc(m.t)}">${+m.id.slice(1)}</button>`}).join("")
+  }${Array.from({length:Math.max(0,t.plan-M.filter(m=>m.tier===t.n).length)},()=>'<span class="node soon" aria-hidden="true"></span>').join("")}</div></div>`).join("");
+}
+function modHTML(m){
+  const ts=tasksOf(m),s=st(m.id),n=s.done.length;
+  return `<details class="mod ${isDone(m)?"done":""}" id="${m.id}" data-tier="${m.tier}">
+  <summary><div class="num">${m.id}</div><div class="sum"><h3>${esc(m.t)}</h3><small>${esc(m.att)} · ${esc(m.host)} · 1 to 1.5 h</small></div>
+  <div class="prog">${n}/${ts.length} tasks<div class="bar"><i style="width:${n/ts.length*100}%"></i></div></div></summary>
+  <div class="body">
+   <section class="learn"><h4>What you'll learn</h4><ul>${m.learn.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></section>
+   <section class="red"><h4>Red objective</h4><p>${esc(m.red)}</p><h4 class="tel">Telemetry it leaves</h4><p>${esc(m.logs)}</p></section>
+   <section class="blue"><h4>UDM fields to hunt in</h4>${m.udm.length?`<ul class="fields">${m.udm.map(f=>`<li><code>${esc(f)}</code></li>`).join("")}</ul>`:`<p>${esc(m.note)}</p>`}</section>
+   <div class="tasks">${ts.map((t,i)=>`<label class="task ${s.done.includes(i)?"on":""}"><input type="checkbox" data-m="${m.id}" data-i="${i}" id="${m.id}-t${i}" ${s.done.includes(i)?"checked":""}><span><span class="tag ${t.k}">${t.tag}</span>${esc(t.txt)}</span><em>+${t.p}</em></label>`).join("")}</div>
+   <div class="notes"><label for="${m.id}-n">Field notes<textarea id="${m.id}-n" data-n="${m.id}" maxlength="20000" placeholder="Queries you ran, timestamps, what surprised you"></textarea></label>
+   <label for="${m.id}-h">Hours<input type="number" min="0" max="1000" step="0.5" id="${m.id}-h" data-h="${m.id}"></label></div>
+  </div></details>`;
+}
+function drawMods(){
+  const open=[...document.querySelectorAll("details.mod[open]")].map(d=>d.id);
+  // eslint-disable-next-line no-unsanitized/property -- fixed module data via esc(); saved notes and hours are set with .value, never markup
+  $("mods").innerHTML=M.map(modHTML).join("");
+  for(const m of M){$(m.id+"-n").value=st(m.id).notes||"";$(m.id+"-h").value=st(m.id).hours||"";if(open.includes(m.id))$(m.id).open=true}
+  filter();
+}
+function filter(){
+  const tf=$("tf").value,q=$("q").value.trim().toLowerCase();
+  for(const m of M){const hay=[m.id,...m.learn,m.t,m.att,m.host,m.red,m.logs,...m.udm,m.note,...m.hunt].join(" ").toLowerCase();
+    $(m.id).hidden=!((tf==="all"||String(m.tier)===tf)&&(!q||hay.includes(q)))}
+}
+function refreshMod(id){
+  const m=M.find(x=>x.id===id),el=$(id),ts=tasksOf(m),n=st(id).done.length;
+  el.classList.toggle("done",isDone(m));
+  el.querySelector(".prog").firstChild.textContent=n+"/"+ts.length+" tasks";
+  el.querySelector(".prog .bar i").style.width=(n/ts.length*100)+"%";
+  el.querySelectorAll(".task").forEach((l,i)=>l.classList.toggle("on",st(id).done.includes(i)));
+}
+
+let db=null;const timers={};
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{/* storage unavailable: keep in memory */}}
+function persist(id){
+  dirty.add(id);
+  saveLocal();
+  if(!db)return;
+  clearTimeout(timers[id]);
+  timers[id]=setTimeout(async()=>{try{await db.doc("progress/"+id).set(st(id));$("saveState").textContent="Progress saved to your account."}catch{$("saveState").textContent="Saved on this device only; account save failed."}},600);
+}
+
+// eslint-disable-next-line no-unsanitized/property -- tier names from fixed data via esc()
+$("tf").innerHTML+=TIERS.map(t=>`<option value="${t.n}">${esc(t.name)}</option>`).join("");
+$("tf").addEventListener("change",filter);
+$("q").addEventListener("input",filter);
+$("map").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;$("tf").value="all";$("q").value="";filter();const d=$(b.dataset.go);d.open=true;d.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})});
+$("mods").addEventListener("change",e=>{
+  const c=e.target;
+  if(c.dataset.m){const s=st(c.dataset.m),i=+c.dataset.i;s.done=c.checked?[...new Set([...s.done,i])].sort((a,b)=>a-b):s.done.filter(x=>x!==i);refreshMod(c.dataset.m);drawMap();stats();persist(c.dataset.m)}
+  if(c.dataset.h){const h=Number(c.value);st(c.dataset.h).hours=Number.isFinite(h)?Math.min(1000,Math.max(0,h)):0;stats();persist(c.dataset.h)}
+});
+$("mods").addEventListener("input",e=>{const c=e.target;if(c.dataset.n){st(c.dataset.n).notes=c.value.slice(0,NOTES_MAX);persist(c.dataset.n)}});
+
+function render(){drawMap();drawMods();stats()}
+function start(data){
+  if(data&&data.S)S=load(data.S);else{try{S=load(JSON.parse(localStorage.getItem(KEY)||"{}"))}catch{S=Object.create(null)}}
+  render();
+  window.claude?.hot?.snapshot?.(()=>({S}));
+  (async()=>{
+    try{
+      db=await window.claude?.use?.("db");
+      if(!db){$("saveState").textContent="Progress saves on this device.";return}
+      const snap=await db.collection("progress").get();
+      if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
+      let changed=false;
+      for(const d of snap.docs){if(IDS.has(d.id)&&!dirty.has(d.id)){S[d.id]=clean(d.id,d.data());changed=true}}
+      if(changed){saveLocal();render()}
+      $("saveState").textContent="Progress saves to your account.";
+    }catch{$("saveState").textContent="Progress saves on this device."}
+  })();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
