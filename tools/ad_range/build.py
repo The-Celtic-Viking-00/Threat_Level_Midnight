@@ -18,6 +18,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from .guides import Guide
 from .models import TierFile, TiersFile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -73,7 +74,28 @@ def load_content(modules_dir: Path = MODULES) -> dict[str, Any]:
             raise BuildError(f"{path.name}: {len(tf.modules)} modules but only {tier.planned} planned")
         modules.extend({**m.model_dump(exclude_none=True), "tier": tier.id} for m in tf.modules)
 
+    _attach_guides(modules_dir / "guides", modules)
     return {"tiers": [t.model_dump() for t in tiers.tiers], "modules": modules}
+
+
+def _attach_guides(guides_dir: Path, modules: list[dict[str, Any]]) -> None:
+    """Validate guides/<ID>.json files and attach each to its module."""
+    if not guides_dir.is_dir():
+        return
+    by_id = {m["id"]: m for m in modules}
+    for path in sorted(guides_dir.glob("*.json")):
+        try:
+            guide = Guide.model_validate(_read_json(path))
+        except ValidationError as exc:
+            raise BuildError(_explain(path, exc)) from exc
+        if path.stem != guide.module:
+            raise BuildError(f"{path.name}: file name must match its module id {guide.module!r}")
+        module = by_id.get(guide.module)
+        if module is None:
+            raise BuildError(f"{path.name}: no module {guide.module!r} exists")
+        if len(guide.answer_key) < len(module["hunt"]):
+            raise BuildError(f"{path.name}: answer key must cover all {len(module['hunt'])} hunt questions")
+        module["guide"] = guide.model_dump(exclude_none=True)
 
 
 def to_script_json(data: dict[str, Any]) -> str:

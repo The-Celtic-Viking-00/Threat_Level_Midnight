@@ -78,6 +78,15 @@ summary::-webkit-details-marker{display:none}
 .task .tag.r{color:var(--red)}.task .tag.b{color:var(--blue)}.task .tag.g{color:var(--gold)}
 .task em{font-style:normal;font-weight:600;color:var(--mute);font-size:14px;white-space:nowrap}
 .task.on span{text-decoration:line-through;color:var(--mute)}
+.guide{grid-column:1/-1;border:2px solid var(--blue);border-radius:10px;padding:0 16px}
+.guide>summary,.key>summary{display:block;padding:12px 0;font-weight:600;color:var(--blue);min-height:44px}
+.guide section{margin:14px 0}.guide h4{font-size:17px}.guide ol{padding-left:22px}.guide li{margin:4px 0}
+.guide .obj{font-weight:600}.guide .tip{border-left:4px solid var(--gold);padding:6px 10px;background:var(--bg)}
+.guide pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:6px 0}
+.guide dl{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:6px 14px;margin:8px 0}
+.guide dt{font-weight:600}.guide dd{margin:0}.guide .q{margin:14px 0}
+.key{border-top:1px solid var(--line);margin-top:10px}.key dl{grid-template-columns:1fr}.key dd{margin-bottom:10px;color:var(--mute)}
+@media(max-width:600px){.guide dl{grid-template-columns:1fr}.guide dd{margin-bottom:6px}}
 .notes{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:12px}
 .notes label{font-size:14px;font-weight:600;display:grid;gap:4px}
 textarea{min-height:96px;resize:vertical;width:100%}
@@ -137,7 +146,7 @@ footer p{max-width:80ch;margin:0 0 8px}
 // Module content is injected at build time as JSON (never as script) by tools/ad_range/build.py.
 const RAW=JSON.parse(document.getElementById("range-data").textContent);
 const TIERS=RAW.tiers.map(t=>({n:t.id,name:t.name,sub:t.summary,pts:t.points_per_task,plan:t.planned}));
-const M=RAW.modules.map(m=>({id:m.id,tier:m.tier,t:m.title,att:m.attack,host:m.host,learn:m.learn,red:m.red_objective,logs:m.telemetry,udm:m.udm_fields,note:m.udm_note||"",hunt:m.hunt,wr:m.write_up}));
+const M=RAW.modules.map(m=>({id:m.id,tier:m.tier,t:m.title,att:m.attack,host:m.host,learn:m.learn,red:m.red_objective,logs:m.telemetry,udm:m.udm_fields,note:m.udm_note||"",guide:m.guide||null,hunt:m.hunt,wr:m.write_up}));
 const tierOf=n=>TIERS.find(t=>t.n===n);
 const tasksOf=m=>{const p=tierOf(m.tier).pts;return [{k:"r",tag:"Attack",txt:m.red,p},...m.hunt.map(h=>({k:"b",tag:"Hunt",txt:h,p})),{k:"g",tag:"Write-up",txt:m.wr,p}]};
 const MAXPTS=M.reduce((s,m)=>s+tasksOf(m).reduce((a,t)=>a+t.p,0),0);
@@ -182,6 +191,14 @@ function drawMap(){
     M.filter(m=>m.tier===t.n).map(m=>{const r=ratio(m);const c=r>=1?"done":r>0?"go":"";return `<button class="node ${c} ${m.id===nx?"next":""}" data-go="${m.id}" title="${esc(m.t)}" aria-label="Module ${m.id}: ${esc(m.t)}">${+m.id.slice(1)}</button>`}).join("")
   }${Array.from({length:Math.max(0,t.plan-M.filter(m=>m.tier===t.n).length)},()=>'<span class="node soon" aria-hidden="true"></span>').join("")}</div></div>`).join("");
 }
+// Full guide: every string from the data passes through esc(); nothing is parsed as markup.
+function guideHTML(g){
+  const q=x=>`<div class="q"><b>${esc(x.label)}</b><pre><code>${esc(x.query)}</code></pre><dl>${x.explain.map(e=>`<dt><code>${esc(e.part)}</code></dt><dd>${esc(e.meaning)}</dd>`).join("")}</dl></div>`;
+  const sec=s=>`<section><h4>${esc(s.heading)}</h4>${(s.paragraphs||[]).map(p=>`<p>${esc(p)}</p>`).join("")}${(s.steps||[]).length?`<ol>${s.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:""}${(s.queries||[]).map(q).join("")}${s.tip?`<p class="tip">${esc(s.tip)}</p>`:""}</section>`;
+  return `<details class="guide"><summary>Open the full guide · about ${Number(g.minutes)||0} minutes</summary>
+   <p class="obj">${esc(g.objective)}</p>${g.sections.map(sec).join("")}
+   <details class="key"><summary>Answer key (try the hunt first)</summary><dl>${g.answer_key.map(a=>`<dt>${esc(a.question)}</dt><dd>${esc(a.answer)}</dd>`).join("")}</dl></details></details>`;
+}
 function modHTML(m){
   const ts=tasksOf(m),s=st(m.id),n=s.done.length;
   return `<details class="mod ${isDone(m)?"done":""}" id="${m.id}" data-tier="${m.tier}">
@@ -191,6 +208,7 @@ function modHTML(m){
    <section class="learn"><h4>What you'll learn</h4><ul>${m.learn.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></section>
    <section class="red"><h4>Red objective</h4><p>${esc(m.red)}</p><h4 class="tel">Telemetry it leaves</h4><p>${esc(m.logs)}</p></section>
    <section class="blue"><h4>UDM fields to hunt in</h4>${m.udm.length?`<ul class="fields">${m.udm.map(f=>`<li><code>${esc(f)}</code></li>`).join("")}</ul>`:`<p>${esc(m.note)}</p>`}</section>
+   ${m.guide?guideHTML(m.guide):""}
    <div class="tasks">${ts.map((t,i)=>`<label class="task ${s.done.includes(i)?"on":""}"><input type="checkbox" data-m="${m.id}" data-i="${i}" id="${m.id}-t${i}" ${s.done.includes(i)?"checked":""}><span><span class="tag ${t.k}">${t.tag}</span>${esc(t.txt)}</span><em>+${t.p}</em></label>`).join("")}</div>
    <div class="notes"><label for="${m.id}-n">Field notes<textarea id="${m.id}-n" data-n="${m.id}" maxlength="20000" placeholder="Queries you ran, timestamps, what surprised you"></textarea></label>
    <label for="${m.id}-h">Hours<input type="number" min="0" max="1000" step="0.5" id="${m.id}-h" data-h="${m.id}"></label></div>
@@ -205,7 +223,7 @@ function drawMods(){
 }
 function filter(){
   const tf=$("tf").value,q=$("q").value.trim().toLowerCase();
-  for(const m of M){const hay=[m.id,...m.learn,m.t,m.att,m.host,m.red,m.logs,...m.udm,m.note,...m.hunt].join(" ").toLowerCase();
+  for(const m of M){const hay=[m.id,m.guide?"guide":"",...m.learn,m.t,m.att,m.host,m.red,m.logs,...m.udm,m.note,...m.hunt].join(" ").toLowerCase();
     $(m.id).hidden=!((tf==="all"||String(m.tier)===tf)&&(!q||hay.includes(q)))}
 }
 function refreshMod(id){

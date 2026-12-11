@@ -1,0 +1,141 @@
+{
+  "module": "F01",
+  "minutes": 75,
+  "objective": "By the end of this module you can explain how one action on a Windows host becomes a searchable event in your SIEM, find that event with a simple UDM search, and measure how long the trip took.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Every hunt in this range depends on one skill: knowing what evidence an action leaves, and where it ends up. Before you chase attackers, you will chase yourself. You will do three ordinary things on your Windows workstation, write down exactly when you did them, and then find each one in your SIEM.",
+        "You need: your Windows workstation, access to your SIEM's search page, and a notepad (paper is fine). Plan on about 15 minutes of reading, 10 minutes in the lab, 35 minutes of searching and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: what a log event is",
+      "paragraphs": [
+        "An event is a record that something happened, on a host, at a time, caused by an actor. Almost every event you hunt answers four questions: what happened, where, when, and who or what did it.",
+        "A log source is the system that writes events, such as Windows, Sysmon, a firewall or AWS CloudTrail. A log type is one stream from that source, such as the Windows Security log or the Sysmon Operational log. An event ID is the source's own number for a kind of event: in the Windows Security log, 4624 means a successful logon and 4800 means the workstation was locked.",
+        "Windows and Sysmon number their events independently, so the same number can mean different things in different logs. Always read an event ID together with its log type.",
+        "Time matters more than anything else in hunting. Your SIEM stores time in UTC, which is the same everywhere in the world. Your clock in Chicago is UTC minus 6 hours in winter and UTC minus 5 in summer. When a search result says 21:05 UTC, that was 3:05 PM your time in December."
+      ],
+      "tip": "Write every time in your notes in both forms, local and UTC, from day one. It prevents most timeline mistakes later."
+    },
+    {
+      "heading": "Concepts: the journey from host to search result",
+      "paragraphs": [
+        "An event takes four hops before you can search it. First, Windows or Sysmon writes it to a log on the host. Second, an agent or forwarder on the host reads it and sends it over the network. Third, a parser in the SIEM reads the raw text and maps each value into UDM fields, such as putting the computer name into principal.hostname. Fourth, the SIEM indexes the UDM event so searches can find it.",
+        "Each hop adds delay and each hop can fail. If an event is missing, the cause is one of these four hops: it was never written (audit policy off), never sent (agent down), never parsed (parser problem), or you searched the wrong time or field. Keeping these four hops in your head is the start of every troubleshooting session."
+      ]
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local time and the UTC time in your notes. On Windows you can see UTC by running the command: w32tm /tz",
+        "Press Windows key + L to lock the workstation. Wait about 10 seconds. Write down the time.",
+        "Unlock the workstation with your password. Write down the time.",
+        "Open Notepad from the Start menu. Write down the time.",
+        "Wait about 30 seconds, then close Notepad. Write down the time.",
+        "Write your workstation's exact hostname in your notes. You can see it by running the command: hostname"
+      ],
+      "tip": "Don't do anything else on the workstation for the next minute. Fewer events make your first search much easier to read."
+    },
+    {
+      "heading": "Hunt: find your workstation's events",
+      "paragraphs": [
+        "Set your SIEM's time range to start a few minutes before your first note and end a few minutes after your last. In every search below, replace WIN-WS01 with your workstation's real hostname."
+      ],
+      "queries": [
+        {
+          "label": "Everything from your workstation",
+          "query": "principal.hostname = \"WIN-WS01\" nocase",
+          "explain": [
+            {"part": "principal", "meaning": "The UDM noun for the actor or the machine where the action started. You will meet all the nouns in F02."},
+            {"part": ".hostname", "meaning": "The dot walks one level down into principal, like opening a folder. principal.hostname is the computer's name."},
+            {"part": "=", "meaning": "Equals: keep only events where the field matches the value exactly."},
+            {"part": "\"WIN-WS01\"", "meaning": "Text values go in double quotes. Numbers don't. Replace this with your hostname."},
+            {"part": "nocase", "meaning": "Ignore upper and lower case, so win-ws01 and WIN-WS01 both match. Hostnames are often logged in different cases by different sources."}
+          ]
+        },
+        {
+          "label": "The lock and unlock",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND (metadata.product_event_type = \"4800\" OR metadata.product_event_type = \"4801\")",
+          "explain": [
+            {"part": "AND", "meaning": "Both sides must be true. It narrows the results."},
+            {"part": "metadata.product_event_type", "meaning": "Holds the source's own event ID, kept as text. 4800 is locked and 4801 is unlocked in the Windows Security log."},
+            {"part": "( ... OR ... )", "meaning": "OR means either side can be true. The brackets make the OR happen first, so the hostname filter applies to both event IDs."}
+          ]
+        },
+        {
+          "label": "The unlock as a logon",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"USER_LOGIN\" AND extensions.auth.mechanism = \"UNLOCK\"",
+          "explain": [
+            {"part": "metadata.event_type", "meaning": "UDM's own category for the event. Values are fixed words in capitals, called enums."},
+            {"part": "\"USER_LOGIN\"", "meaning": "Windows logs an unlock as a logon too: event 4624 with logon type 7. UDM files every logon under USER_LOGIN."},
+            {"part": "extensions.auth.mechanism", "meaning": "How the logon happened. Logon type 7 is normally mapped to UNLOCK. If your parser maps it differently, look inside one 4624 event to see the value it uses."}
+          ]
+        },
+        {
+          "label": "Notepad starting",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\notepad\\.exe$/ nocase",
+          "explain": [
+            {"part": "\"PROCESS_LAUNCH\"", "meaning": "A new process started. Sysmon event 1 becomes this event type."},
+            {"part": "target.process", "meaning": "In a launch, the new process is the target and the process that started it is the principal. That rule matters in every endpoint hunt."},
+            {"part": ".file.full_path", "meaning": "The full path of the program's file on disk, such as C:\\Windows\\System32\\notepad.exe."},
+            {"part": "/ ... /", "meaning": "Slashes mean the value is a regular expression: a pattern instead of an exact match."},
+            {"part": "\\\\", "meaning": "A backslash is special in patterns, so a real backslash is written as two. This one matches the folder separator just before the file name."},
+            {"part": "notepad\\.exe", "meaning": "A dot in a pattern means any character, so a real dot is written with a backslash before it."},
+            {"part": "$", "meaning": "The end of the value. The path must end with notepad.exe, so a file named notepad.exe.bak would not match."}
+          ]
+        },
+        {
+          "label": "Notepad closing",
+          "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"PROCESS_TERMINATION\" AND target.process.file.full_path = /\\\\notepad\\.exe$/ nocase",
+          "explain": [
+            {"part": "\"PROCESS_TERMINATION\"", "meaning": "A process ended. Sysmon event 5 becomes this event type. Everything else in this search works exactly like the previous one."}
+          ]
+        }
+      ],
+      "tip": "If a search returns nothing, remove one filter at a time, starting from the right. The filter that brings results back is the one to fix: often the hostname spelling, the time range, or a field your parser fills differently."
+    },
+    {
+      "heading": "Hunt: measure the delay",
+      "steps": [
+        "Open the Notepad launch event and find two times in it: metadata.event_timestamp, when it happened on the host, and metadata.ingested_timestamp, when your SIEM received it.",
+        "Subtract the first from the second. That is the pipeline delay for this event.",
+        "Repeat for the lock event. Write both delays in your notes.",
+        "Compare the event_timestamp of each event with the times in your notes, converted to UTC. They should match within a few seconds. If they are off by exactly 5 or 6 hours, a time zone is being applied twice somewhere."
+      ]
+    },
+    {
+      "heading": "If something is missing",
+      "paragraphs": [
+        "No 4800 or 4801: these need the audit subcategory Other Logon/Logoff Events. Check it on the workstation with the command auditpol /get /subcategory:\"Other Logon/Logoff Events\" and note the result. You will fix audit gaps properly in A01.",
+        "No Notepad events: check that Sysmon is running with the command sc query sysmon64 and that your Sysmon configuration doesn't exclude notepad.exe.",
+        "Nothing at all from the host: check the time range first, then the hostname spelling, then whether the agent is sending. Walk the four hops in order."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "In your own words, describe the four hops an event takes from your workstation to a search result.",
+        "Record a table of your four actions with these columns: action, local time, UTC time, log type, event ID, UDM event_type, pipeline delay.",
+        "Note anything that was missing and which of the four hops you think caused it.",
+        "Paste your best search into the tracker's field notes for F01, with one line explaining each part, and tick the write-up task."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find your three actions in the SIEM and compare their timestamps with your notes.",
+      "answer": "Lock is Windows Security 4800. Unlock is 4801, plus a 4624 logon with logon type 7, which UDM files as USER_LOGIN with mechanism UNLOCK. Opening Notepad is Sysmon event 1 (PROCESS_LAUNCH), and closing it is Sysmon event 5 (PROCESS_TERMINATION). After converting your notes to UTC (add 6 hours in December in Chicago), each event_timestamp should match within a few seconds."
+    },
+    {
+      "question": "What is the delay between the action and the event appearing in the SIEM?",
+      "answer": "It is ingested_timestamp minus event_timestamp. A healthy lab pipeline is usually seconds to a couple of minutes. More than about 15 minutes points to a forwarder backlog or batching. A negative or exactly 5 or 6 hour gap means a time zone or clock problem, not real delay."
+    },
+    {
+      "question": "Which log source recorded each action?",
+      "answer": "Lock, unlock and the unlock logon come from the Windows Security log. Notepad starting and stopping come from the Sysmon Operational log. If process creation auditing is also on, the Security log records the launch as 4688 too, so you may see the same action from two sources."
+    }
+  ]
+}

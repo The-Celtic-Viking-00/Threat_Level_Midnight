@@ -14,6 +14,7 @@ from hypothesis import strategies as st
 from pydantic import ValidationError
 
 from tools.ad_range.build import BuildError, load_content, render, to_script_json
+from tools.ad_range.guides import Guide
 from tools.ad_range.models import Module, TierFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -157,3 +158,88 @@ def test_fuzz_script_json_roundtrip(data: dict[str, Any]) -> None:
     out = to_script_json(data)
     assert "<" not in out
     assert json.loads(out) == json.loads(json.dumps(data))
+
+
+# ---- full guides ------------------------------------------------------------------
+
+GOOD_GUIDE: dict[str, Any] = {
+    "module": "F01",
+    "minutes": 75,
+    "objective": "Learn the thing.",
+    "sections": [
+        {"heading": "Briefing", "paragraphs": ["Read this."]},
+        {
+            "heading": "Hunt",
+            "queries": [
+                {
+                    "label": "Search",
+                    "query": 'principal.hostname = "x" nocase',
+                    "explain": [{"part": "nocase", "meaning": "Ignore case."}],
+                }
+            ],
+        },
+    ],
+    "answer_key": [{"question": "Q?", "answer": "A."}] * 3,
+}
+
+
+def test_shipped_guides_attach_to_modules() -> None:
+    data = load_content()
+    guided = [m for m in data["modules"] if "guide" in m]
+    assert any(m["id"] == "F01" for m in guided)
+
+
+def test_good_guide_passes() -> None:
+    Guide.model_validate(GOOD_GUIDE)
+
+
+@pytest.mark.parametrize(
+    ("changes", "why"),
+    [
+        ({"minutes": 20}, "too short for a 1 to 1.5 hour module"),
+        ({"minutes": 300}, "too long"),
+        ({"module": "F1"}, "bad module id"),
+        ({"objective": "<b>bold</b>"}, "markup"),
+        ({"sections": [{"heading": "Empty"}]}, "too few sections"),
+        ({"sections": [{"heading": "A", "paragraphs": ["x y"]}, {"heading": "Empty"}]}, "empty section"),
+        ({"answer_key": []}, "no answer key"),
+        ({"extra": 1}, "unknown key"),
+    ],
+)
+def test_bad_guide_rejected(changes: dict[str, Any], why: str) -> None:
+    g = copy.deepcopy(GOOD_GUIDE)
+    g.update(changes)
+    with pytest.raises(ValidationError):
+        Guide.model_validate(g)
+
+
+def _tree_with_guide(tmp_path: Path, guide: dict[str, Any], name: str = "F01.json") -> Path:
+    src = ROOT / "modules"
+    (tmp_path / "tiers.json").write_text((src / "tiers.json").read_text(encoding="utf-8"), encoding="utf-8")
+    (tmp_path / "F.json").write_text((src / "F.json").read_text(encoding="utf-8"), encoding="utf-8")
+    (tmp_path / "guides").mkdir()
+    (tmp_path / "guides" / name).write_text(json.dumps(guide), encoding="utf-8")
+    return tmp_path
+
+
+def test_guide_file_name_must_match(tmp_path: Path) -> None:
+    with pytest.raises(BuildError, match="file name"):
+        load_content(_tree_with_guide(tmp_path, GOOD_GUIDE, "F02.json"))
+
+
+def test_guide_needs_existing_module(tmp_path: Path) -> None:
+    with pytest.raises(BuildError, match="no module"):
+        load_content(_tree_with_guide(tmp_path, {**GOOD_GUIDE, "module": "E05"}, "E05.json"))
+
+
+def test_guide_answer_key_covers_hunt(tmp_path: Path) -> None:
+    short = {**GOOD_GUIDE, "answer_key": [{"question": "Q?", "answer": "A."}]}
+    with pytest.raises(BuildError, match="answer key"):
+        load_content(_tree_with_guide(tmp_path, short))
+
+
+@settings(max_examples=300, suppress_health_check=[HealthCheck.too_slow])
+@given(st.dictionaries(st.sampled_from([*GOOD_GUIDE.keys(), "junk"]), json_values))
+def test_fuzz_guide_never_crashes(raw: dict[str, Any]) -> None:
+    with contextlib.suppress(ValidationError):
+        Guide.model_validate(raw)

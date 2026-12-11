@@ -4,6 +4,7 @@ About 100 modules (1 to 1.5 hours each) that pair a red team objective with a th
 
 ## Layout
 - `modules/` content, one JSON file per tier (`tiers.json` lists the tiers)
+- `modules/guides/` full step-by-step guides, one `<MODULE_ID>.json` per module (validated by `tools/ad_range/guides.py`)
 - `src/page/template.html` the tracker page; content is injected as JSON at build time
 - `tools/ad_range/` Python validator (pydantic) and build script
 - `tests/` pytest + hypothesis unit and fuzz tests
@@ -12,7 +13,7 @@ About 100 modules (1 to 1.5 hours each) that pair a red team objective with a th
 
 ## Setup (once)
     python -m pip install -e ".[dev]"
-    npm install
+    npm ci
 
 ## Every change
     python tools/qa.py
