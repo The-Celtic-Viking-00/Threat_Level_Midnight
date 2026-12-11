@@ -1,0 +1,120 @@
+{
+  "module": "F11",
+  "minutes": 85,
+  "objective": "By the end of this module you can find any AWS API call in CloudTrail by name, identify who made it and from where, separate read calls from write calls, and list GuardDuty findings by severity in your SIEM.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "In the cloud, almost everything is an API call: listing buckets, starting servers, creating users. CloudTrail records each call, so it is the security camera of your AWS account. GuardDuty watches CloudTrail and network data and raises findings when something looks wrong.",
+        "You need: access to the AWS console for your lab account, your SIEM and your notes. Plan on 25 minutes of reading, 5 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: anatomy of a CloudTrail event",
+      "paragraphs": [
+        "eventName is the API call, such as ListBuckets or RunInstances. In UDM it is usually in metadata.product_event_type. eventSource is the service, such as s3.amazonaws.com.",
+        "userIdentity says who made the call: an IAM user, an assumed role, the root account or an AWS service. In UDM the name or ARN usually lands in principal.user.userid. sourceIPAddress is where the call came from (principal.ip) and userAgent says what made it, such as the console, the AWS CLI or an SDK (network.http.user_agent).",
+        "errorCode appears when a call fails, for example AccessDenied. Failed calls are valuable: an attacker exploring stolen credentials makes many calls that fail. Parsers often map failures to security_result.action BLOCK, or keep the error in additional fields.",
+        "Read calls (List, Describe, Get) look around. Write calls (Create, Put, Attach, Delete, Update, Stop) change things. Attackers usually look first, then change things, so a burst of reads followed by a write is a pattern worth knowing."
+      ],
+      "tip": "The root account should almost never appear. A root sign-in or root API call in your lab should always be something you did on purpose."
+    },
+    {
+      "heading": "Concepts: GuardDuty findings",
+      "paragraphs": [
+        "A GuardDuty finding has a type that reads like a sentence, such as Recon:IAMUser/MaliciousIPCaller or UnauthorizedAccess:EC2/SSHBruteForce. The part before the colon is the threat purpose, then the resource type, then what was seen.",
+        "Severity runs from low to high, roughly 1 to 3.9 low, 4 to 6.9 medium and 7 to 8.9 high. In UDM, the finding type often lands in security_result.rule_name or category, and severity in security_result.severity.",
+        "A finding is an alert, not proof. Every finding should be checked against CloudTrail or flow logs, which you will practise in C10."
+      ]
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, and your public IP address (search what is my IP in a browser).",
+        "Sign in to the AWS console with your normal lab IAM user, not root. Write down the user name.",
+        "Open S3 so the console lists your buckets.",
+        "Open EC2 and click into one instance's details.",
+        "Wait about 10 minutes before hunting: CloudTrail can take several minutes to deliver events."
+      ]
+    },
+    {
+      "heading": "Hunt: CloudTrail calls",
+      "queries": [
+        {
+          "label": "Your ListBuckets call",
+          "query": "metadata.product_event_type = \"ListBuckets\"",
+          "explain": [
+            {"part": "metadata.product_event_type", "meaning": "The CloudTrail eventName, the API call."},
+            {"part": "\"ListBuckets\"", "meaning": "API names are case-sensitive and written exactly as AWS defines them."},
+            {"part": "look at principal.user.userid, principal.ip and network.http.user_agent", "meaning": "Who called it, from where, and with what tool. Compare them with your notes."}
+          ]
+        },
+        {
+          "label": "Every call from your IAM user",
+          "query": "principal.user.userid = /labadmin/ nocase AND metadata.vendor_name = \"AMAZON\" nocase",
+          "explain": [
+            {"part": "/labadmin/", "meaning": "A regex on the user, because the field may hold a full ARN such as arn:aws:iam::123456789012:user/labadmin. Replace labadmin with your user name."},
+            {"part": "metadata.vendor_name", "meaning": "Limits the results to AWS sources. Check one CloudTrail event for the exact vendor name your parser writes."}
+          ]
+        },
+        {
+          "label": "Write calls only",
+          "query": "metadata.vendor_name = \"AMAZON\" nocase AND metadata.product_event_type = /^(Create|Delete|Put|Attach|Detach|Update|Stop|Disable|Modify)/",
+          "explain": [
+            {"part": "^", "meaning": "The API name must start with one of the words in the group."},
+            {"part": "(Create|Delete|...)", "meaning": "Verbs that change things. Read calls start with List, Describe or Get and are left out."},
+            {"part": "no nocase", "meaning": "AWS API names have fixed capitals, so the match stays case-sensitive."}
+          ]
+        },
+        {
+          "label": "Failed calls",
+          "query": "metadata.vendor_name = \"AMAZON\" nocase AND security_result.action = \"BLOCK\"",
+          "explain": [
+            {"part": "security_result.action = \"BLOCK\"", "meaning": "Calls that AWS refused, such as AccessDenied. If your parser keeps errorCode elsewhere, open one failed event and adapt the search."}
+          ]
+        },
+        {
+          "label": "GuardDuty findings",
+          "query": "metadata.product_name = /guardduty/ nocase",
+          "explain": [
+            {"part": "/guardduty/ nocase", "meaning": "Matches however your parser spells the product name, such as GuardDuty or AWS GuardDuty."},
+            {"part": "then group by security_result.severity", "meaning": "Use your counting feature from F05, with the time range set to 30 days."}
+          ]
+        }
+      ],
+      "tip": "If a CloudTrail search finds nothing, widen the time range by 15 minutes on both sides. Delivery delay and time zones are the usual cause."
+    },
+    {
+      "heading": "Hunt: what's normal in your account",
+      "steps": [
+        "Search all CloudTrail events for the last 7 days and group by metadata.product_event_type. Write down the top ten API calls.",
+        "For each, note who usually makes it: you, a service role, or an AWS service.",
+        "Group by principal.ip and note which addresses are yours, which are AWS internal, and any you don't recognise."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record your ListBuckets call: time, identity, source IP and user agent.",
+        "Record your top ten API calls and who makes them.",
+        "List your GuardDuty findings from the last 30 days by severity, or note that there were none.",
+        "Write which five CloudTrail events you'd watch most closely and why, save it in the tracker's field notes for F11 and tick the write-up task."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find your ListBuckets call and the identity that made it.",
+      "answer": "A CloudTrail event with eventName ListBuckets, your IAM user's name or ARN in principal.user.userid, your public IP in principal.ip and a console user agent. The S3 console may make several related calls, such as GetBucketLocation, at the same time, which is normal."
+    },
+    {
+      "question": "Which API calls in your account are made most often?",
+      "answer": "In most lab accounts the top calls are read calls made by AWS services and agents, such as Describe calls from monitoring, AssumeRole from service roles, and GetObject or PutObject if a log pipeline uses S3. Your own console activity is usually small. Knowing which identities make the noise lets you spot a new identity quickly."
+    },
+    {
+      "question": "List every GuardDuty finding from the last 30 days by severity.",
+      "answer": "Group GuardDuty events by security_result.severity. Lab accounts often show low or medium findings such as port probes on internet-facing instances or unusual API callers. None at all is possible, but also check that GuardDuty is enabled and exporting to your SIEM, because silence can mean a broken feed."
+    }
+  ]
+}
