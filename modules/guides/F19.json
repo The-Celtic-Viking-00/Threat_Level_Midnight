@@ -1,0 +1,99 @@
+{
+  "module": "F19",
+  "minutes": 90,
+  "objective": "By the end of this module you can turn a worry into a testable hunting hypothesis, list the data and UDM fields needed to test it, run the hunt with a clear scope, and write a complete hunt report whether or not you found anything.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Searching until something looks odd is browsing, not hunting. A hunt starts with a hypothesis: a specific, testable statement about attacker behaviour in your environment. The hypothesis tells you what data to pull, what to search for and when you are done.",
+        "No attack in this module. Choose one technique from the coverage sheet you started in F13. You need: your SIEM, your coverage sheet, your F17 baseline and your notes. Plan on 25 minutes of reading, 45 minutes of hunting and 20 minutes of writing the report."
+      ]
+    },
+    {
+      "heading": "Concepts: a good hypothesis",
+      "paragraphs": [
+        "A good hypothesis names a behaviour, a place and a time: an attacker used encoded PowerShell on a workstation this week. It is testable because you can say what data would prove or disprove it.",
+        "A weak hypothesis is too broad (we have been hacked) or untestable with your data (an attacker read a file, when you have no file access logging). If you cannot name the fields you would search, rewrite it.",
+        "Hypotheses come from threat intelligence (a report says a group uses a technique), from your coverage sheet (a technique you have never hunted) or from your baseline (something rare you could not explain in F17)."
+      ],
+      "tip": "Write the hypothesis so that finding nothing is a meaningful result. No encoded PowerShell this week on any workstation is a useful fact to record."
+    },
+    {
+      "heading": "Concepts: hunt frameworks",
+      "paragraphs": [
+        "PEAK, published by Splunk's SURGe team, splits a hunt into three phases: Prepare (choose the topic, research it, scope it), Execute (gather and analyse data) and Act with Knowledge (document, create detections, share). It names three hunt types: hypothesis-driven, baseline (as in F17) and model-assisted.",
+        "TaHiTI, created by a group of Dutch financial institutions, also has three phases: Initiate (a trigger becomes a hunt), Hunt (define, refine, execute) and Finalize (document and hand over). It puts threat intelligence at the centre of where hunts come from.",
+        "Both say the same core thing: plan before you search, record what you did, and turn what you learned into something lasting, such as a detection, a fixed logging gap or an updated baseline."
+      ]
+    },
+    {
+      "heading": "Prepare: scope the hunt",
+      "steps": [
+        "Choose one technique from your coverage sheet that is rated partial or good, so you have data to test with.",
+        "Write the hypothesis in one sentence: behaviour, place, time.",
+        "Write the scope: which hosts, which time window, and what is out of scope.",
+        "List the data sources you need and, for each, the UDM fields and the event type you will search.",
+        "Write what a positive finding would look like and what you would do if you found one."
+      ]
+    },
+    {
+      "heading": "Execute: worked example",
+      "queries": [
+        {
+          "label": "Example hypothesis: encoded PowerShell on workstations this week",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /\\s-e(nc|ncodedcommand)?\\s/ nocase AND NOT principal.hostname = /dc/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"PROCESS_LAUNCH\"",
+              "meaning": "The data source from the hypothesis: process creation."
+            },
+            {
+              "part": "target.process.command_line = /\\s-e(nc|ncodedcommand)?\\s/ nocase",
+              "meaning": "The behaviour: the encoded command flag you hunted in F15."
+            },
+            {
+              "part": "NOT principal.hostname = /dc/ nocase",
+              "meaning": "The scope: workstations only, so this removes hosts with dc in the name. Change it to match how your servers are named."
+            },
+            {
+              "part": "Time window",
+              "meaning": "Set the search to the last 7 days to match the this week part of the hypothesis."
+            }
+          ]
+        }
+      ],
+      "tip": "Replace the example with your own hypothesis and fields. Keep a pivot log as in F18 for every search you run."
+    },
+    {
+      "heading": "Execute: run and record",
+      "steps": [
+        "Run your searches over the scoped window. Record each search, the number of results and what you concluded from them.",
+        "For each result, decide: expected (explain it), suspicious (investigate further with pivots) or attacker activity (escalate).",
+        "If you find nothing, check your data actually covers the scope: confirm events of that type exist for every in-scope host in the window. Nothing found with missing data is not the same as nothing found."
+      ]
+    },
+    {
+      "heading": "Act with knowledge: write the report",
+      "steps": [
+        "Fill in a hunt report with these headings: hypothesis, scope, data sources and fields, searches run, findings, gaps found, outcome (confirmed, refuted or inconclusive), and follow-up.",
+        "Under follow-up, write at least one of: a detection idea, a logging gap to fix, or a baseline update.",
+        "Update the coverage sheet row for your technique with the date of this hunt and its outcome."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Write a hypothesis, such as 'an attacker used encoded PowerShell on a workstation this week'",
+      "answer": "Any one-sentence statement that names a behaviour, a place and a time, and that your data can prove or disprove. For example: an account logged on to more than two hosts outside work hours in the last 7 days."
+    },
+    {
+      "question": "List the data and fields needed to test it",
+      "answer": "For the encoded PowerShell example: Sysmon 1 or Security 4688 as PROCESS_LAUNCH, with target.process.file.full_path, target.process.command_line, principal.hostname and principal.user.userid, plus PowerShell 4104 for the decoded script. Your list must match your own hypothesis."
+    },
+    {
+      "question": "Run it and record the outcome, even if nothing is found",
+      "answer": "A completed hunt report. If you ran the F15 test this week, the example hunt should find it and you should mark it as known test activity. A refuted hypothesis with confirmed data coverage is a valid and useful outcome."
+    }
+  ]
+}
