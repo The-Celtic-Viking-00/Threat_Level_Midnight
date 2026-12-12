@@ -1,0 +1,99 @@
+{
+  "module": "R03",
+  "minutes": 95,
+  "objective": "By the end of this module you can sweep every indicator from an investigation across all your data, find affected hosts that indicators missed by sweeping for behaviour, recognise when scoping is complete, and write a scoping statement with evidence.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Scoping answers the most important question in a response: how far did it go? Contain too little and the attacker stays; contain too much and you cause needless damage. You use the indicators from your P15 report, then look for what they missed.",
+        "No attack. You need: your P15 report and case log, your SIEM and your notes. Plan on 20 minutes of reading, 55 minutes of sweeping and 20 minutes of writing."
+      ]
+    },
+    {
+      "heading": "Concepts: indicator sweeps",
+      "paragraphs": [
+        "Indicators of compromise (IOCs) are concrete values: file hashes, IPs, domains, account names, access key IDs, file paths, service names. Sweep each across all data and the whole time range, not just the hosts you already know.",
+        "Indicators are easy for an attacker to change. A new IP or a recompiled tool defeats them. So indicator sweeps find the obvious; they do not prove you found everything."
+      ]
+    },
+    {
+      "heading": "Concepts: behaviour sweeps and knowing when to stop",
+      "paragraphs": [
+        "Behaviour sweeps use the techniques, not the values: Office spawning shells, LSASS access, new services, new admin group members, new access keys, as in the P15 cross-tier sweep. They find hosts where the attacker used different tools or infrastructure.",
+        "Scoping is complete when new sweeps stop turning up new hosts, accounts or resources, every lead in your case log is closed, and you can explain how the attacker reached each item in scope. Write down why you believe you are done."
+      ],
+      "tip": "Scope creep is real: each new host can lead to more. Keep a scope table that you update as you go, with the evidence for each entry and the date it was added."
+    },
+    {
+      "heading": "Sweep: indicators",
+      "queries": [
+        {
+          "label": "Hashes",
+          "query": "target.file.sha256 = \"replace-with-hash\" OR principal.process.file.sha256 = \"replace-with-hash\"",
+          "explain": [
+            {
+              "part": "Both fields",
+              "meaning": "The file may appear as something created or as the process that ran."
+            }
+          ]
+        },
+        {
+          "label": "IPs and domains",
+          "query": "target.ip = \"198.51.100.20\" OR principal.ip = \"198.51.100.20\" OR network.dns.questions.name = /attacker-domain\\.example$/ nocase",
+          "explain": [
+            {
+              "part": "Three conditions",
+              "meaning": "Traffic to or from the IP, and DNS lookups for the domain."
+            },
+            {
+              "part": "\\.example$",
+              "meaning": "Replace with the attacker domain, with the dot escaped and the end anchored so subdomains match."
+            }
+          ]
+        },
+        {
+          "label": "Accounts and keys",
+          "query": "principal.user.userid = /compromised-account/ nocase OR target.user.userid = /compromised-account/ nocase",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Run once per compromised account and access key, over the whole range."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Sweep: behaviour",
+      "steps": [
+        "Rerun the P15 cross-tier sweep over the full period, without any indicator conditions.",
+        "Compare the hosts and accounts it finds against your indicator results.",
+        "Investigate anything new: this is how you find the host the indicators missed.",
+        "Repeat until no new items appear."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write a scoping statement: every host, account and cloud resource in scope, each with the evidence and how the attacker reached it.",
+        "List the items you ruled out and why.",
+        "State why you believe scoping is complete."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Sweep every indicator across all data and list the hits",
+      "answer": "A table of every indicator from your P15 report, with every hit: host or resource, time and event. Hits outside the hosts you already knew are the important ones."
+    },
+    {
+      "question": "Find one affected host the indicators missed, using behaviour",
+      "answer": "Unique to your campaign. Typically a host reached with a different tool or credential, found by a behaviour sweep such as new services, admin share writes or LSASS access."
+    },
+    {
+      "question": "Define the final scope: hosts, accounts, cloud resources",
+      "answer": "The final list of hosts, accounts and cloud resources, each with evidence, plus the items ruled out. This scope drives containment in R04 and R05."
+    }
+  ]
+}
