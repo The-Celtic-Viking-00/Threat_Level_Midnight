@@ -1,0 +1,98 @@
+{
+  "module": "E09",
+  "minutes": 90,
+  "objective": "By the end of this module you can explain User Account Control and integrity levels, find the registry change that sets up a UAC bypass, spot an auto-elevating binary becoming an unexpected parent, and explain why this is a detection problem rather than a vulnerability.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "An administrator on Windows normally works with reduced rights. User Account Control (UAC) asks for consent before a program gets full admin rights. A UAC bypass gets those rights without the prompt (T1548.002).",
+        "You need: Atomic Red Team access to the Windows workstation, your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: integrity levels and auto-elevation",
+      "paragraphs": [
+        "Each process runs at an integrity level: Low (sandboxed), Medium (normal user, including admins by default), High (full admin) or System. Going from Medium to High normally needs the UAC prompt.",
+        "Some Microsoft programs are marked to auto-elevate: they start at High without a prompt because Windows trusts them, for example fodhelper.exe and computerdefaults.exe. If one of these can be tricked into starting another program, that program inherits High integrity.",
+        "A common trick: these binaries read a setting from the current user's part of the registry (HKCU), which any user can write. The attacker writes a command there, starts the auto-elevating binary, and it runs the command at High integrity."
+      ]
+    },
+    {
+      "heading": "Concepts: what this looks like in logs",
+      "paragraphs": [
+        "First, a registry write under HKCU\\Software\\Classes, often a path ending in shell\\open\\command (Sysmon 12 and 13). Second, the auto-elevating binary starts (Sysmon 1). Third, a new process starts with the auto-elevating binary as its parent.",
+        "Sysmon event 1 includes IntegrityLevel. If your parser keeps it (often in additional fields), you can see the child run at High."
+      ],
+      "tip": "Microsoft does not treat UAC as a security boundary, so bypasses are not always fixed. Detection is the defence, and the registry write plus the odd parent is the reliable signal."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Run an Atomic Red Team test for T1548.002 that uses a registry-based bypass to launch a benign program. Write down the test number and time.",
+        "Run the test's cleanup, which removes the registry value.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: the bypass chain",
+      "queries": [
+        {
+          "label": "Registry write that sets up the bypass",
+          "query": "metadata.event_type = \"REGISTRY_MODIFICATION\" AND target.registry.registry_key = /\\\\Software\\\\Classes\\\\.*\\\\shell\\\\open\\\\command/ nocase",
+          "explain": [
+            {
+              "part": "target.registry.registry_key",
+              "meaning": "The key that was written."
+            },
+            {
+              "part": "\\\\Software\\\\Classes\\\\.*\\\\shell\\\\open\\\\command",
+              "meaning": "A command handler under the user's Classes key. .* allows any class name in between, such as ms-settings."
+            },
+            {
+              "part": "What to read",
+              "meaning": "target.registry.registry_value_data is the command that will be run elevated."
+            }
+          ]
+        },
+        {
+          "label": "Auto-elevating binary as parent",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\(fodhelper|computerdefaults|eventvwr|sdclt)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "principal.process.file.full_path",
+              "meaning": "The parent is one of the commonly abused auto-elevating binaries."
+            },
+            {
+              "part": "Why it matters",
+              "meaning": "These programs rarely start other programs in normal use. Any child is worth explaining."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the registry key, value data, auto-elevating binary and child process from your test, with times.",
+        "Explain in your own words why UAC is a convenience boundary, not a security boundary, and what that means for detection: you cannot rely on a patch, so you watch for the pattern.",
+        "Add T1548.002 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which registry key was changed just before elevation?",
+      "answer": "A REGISTRY_MODIFICATION under HKCU\\Software\\Classes, for example ms-settings\\shell\\open\\command, with the benign program in registry_value_data, seconds before the elevation."
+    },
+    {
+      "question": "Which auto-elevating binary became the parent of the new process?",
+      "answer": "The auto-elevating binary used by the test, for example fodhelper.exe, as principal.process of the benign program's PROCESS_LAUNCH."
+    },
+    {
+      "question": "What integrity level did the child run at, if your logs show it?",
+      "answer": "If your parser keeps Sysmon's IntegrityLevel, the child shows High, while its grandparent (the test's PowerShell) shows Medium. If the field is missing, note it as a parser gap."
+    }
+  ]
+}
