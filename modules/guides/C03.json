@@ -1,0 +1,103 @@
+{
+  "module": "C03",
+  "minutes": 85,
+  "objective": "By the end of this module you can find the API calls made with a specific access key, tell when a key is used from a new IP or tool, check GuardDuty for related findings, and write the response to a compromised key.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Long-lived access keys leak all the time: pushed to code repositories, left in laptop config files, printed in CI logs. Anyone holding one can call your account's API from anywhere (T1078.004, with T1552.001 for keys found in files).",
+        "You need: a low-privilege lab IAM user with an access key, the Kali box with the AWS CLI, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: following one key",
+      "paragraphs": [
+        "The access key ID (starting AKIA) appears in every CloudTrail event the key makes. Searching for it gives you the key's full history, regardless of which user name or IP is involved.",
+        "Key signals: the same key used from two IPs in different places within minutes; a new user agent, such as a different CLI version or an attack framework's default; calls the key has never made before; and many AccessDenied errors as the attacker discovers what the key can do."
+      ]
+    },
+    {
+      "heading": "Concepts: user agents",
+      "paragraphs": [
+        "network.http.user_agent shows the tool. aws-cli/2.x with the operating system, Boto3 for Python scripts, console for the web console. Some attack tools leave their own names, and Kali's packaged CLI may show a Linux kernel string that differs from your usual workstation.",
+        "User agents can be faked, so treat them as a clue. A change in agent for a key that always used the same one is still a useful lead."
+      ],
+      "tip": "GuardDuty has findings for credentials used from known attack distributions, such as PenTest:IAMUser/KaliLinux. Check whether yours fired."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, and the Kali box's public IP.",
+        "Configure the AWS CLI on Kali with the low-privilege lab user's key.",
+        "Run a few read-only calls, such as aws sts get-caller-identity and aws s3 ls.",
+        "Rotate the key afterwards (create a new one, delete the old one). Wait about 10 minutes for CloudTrail delivery."
+      ]
+    },
+    {
+      "heading": "Hunt: the key's history",
+      "queries": [
+        {
+          "label": "Every call by the key",
+          "query": "principal.user.product_object_id = \"AKIAEXAMPLEKEYID\"",
+          "explain": [
+            {
+              "part": "principal.user.product_object_id",
+              "meaning": "Many parsers store the access key ID here; check one event and adjust if yours uses an additional field."
+            },
+            {
+              "part": "\"AKIAEXAMPLEKEYID\"",
+              "meaning": "Replace with your lab key's ID. Never paste the secret key anywhere."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Stack by principal.ip and network.http.user_agent."
+            }
+          ]
+        },
+        {
+          "label": "Calls from the Kali IP",
+          "query": "principal.ip = \"198.51.100.20\"",
+          "explain": [
+            {
+              "part": "principal.ip",
+              "meaning": "Replace with the Kali box's public IP. Shows everything that IP did, with any credential."
+            }
+          ]
+        },
+        {
+          "label": "GuardDuty findings for the user",
+          "query": "security_result.rule_name = /IAMUser/ nocase",
+          "explain": [
+            {
+              "part": "security_result.rule_name",
+              "meaning": "The GuardDuty finding type. IAMUser findings involve user credentials."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the calls, IP and user agent from Kali, and whether the key had been used that way before.",
+        "Write the key-compromise response: disable the key at once, check every call it made since the suspected leak, look for persistence (new users, keys, roles: C05), rotate, and find where it leaked from.",
+        "Add T1078.004 and T1552.001 (cloud keys) to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which calls did the key make from the Kali IP?",
+      "answer": "GetCallerIdentity and ListBuckets (and any others you ran), from the Kali IP, with the key's AKIA ID and an aws-cli user agent showing Linux."
+    },
+    {
+      "question": "Has this key ever been used from that IP or user agent before?",
+      "answer": "Stacking the key's history by IP and user agent shows the Kali IP and agent with a count only from your test, unlike your usual workstation entries."
+    },
+    {
+      "question": "Did GuardDuty raise a finding?",
+      "answer": "Possibly a PenTest:IAMUser/KaliLinux finding if the user agent reveals Kali, or an UnauthorizedAccess finding for an unusual location. If none fired, write that down; it shows why your own hunts matter."
+    }
+  ]
+}
