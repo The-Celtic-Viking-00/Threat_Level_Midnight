@@ -1,0 +1,103 @@
+{
+  "module": "C13",
+  "minutes": 80,
+  "objective": "By the end of this module you can recognise SYN, connect and UDP scans in firewall and flow logs, count ports per host and hosts per port, tell horizontal from vertical scanning, find which ports were allowed, and separate a scan from normal admin traffic.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Before attacking services, an attacker finds them: which hosts are up and which ports are open (T1046 Network Service Discovery, and T1595.001 Scanning IP Blocks from outside). Scans are noisy by nature, so network logs catch them well once you know the shapes.",
+        "You need: the Kali box, the lab subnet, firewall logs and VPC Flow Logs in your SIEM, and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: scan types",
+      "paragraphs": [
+        "A SYN scan sends the first packet of a TCP handshake and never completes it. A connect scan completes the handshake. A UDP scan sends UDP packets and waits for replies. Each produces many short connections or attempts, mostly to closed or filtered ports.",
+        "In VPC Flow Logs, each record is a summary of traffic between two addresses and ports in a time window, with ACCEPT or REJECT. Scans show as many records from one source to many ports or hosts, each with very few packets and bytes."
+      ]
+    },
+    {
+      "heading": "Concepts: horizontal and vertical",
+      "paragraphs": [
+        "Horizontal: one port across many hosts, such as port 445 on the whole subnet. This is looking for a specific service everywhere. Vertical: many ports on one host. This is profiling one machine. Many tools do both: discover live hosts, then scan each.",
+        "Normal admin traffic touches a few known ports on known hosts. Monitoring systems may poll many hosts on one port, which looks horizontal; know their IPs."
+      ],
+      "tip": "Count distinct target.port per target.ip and distinct target.ip per target.port for one source in 10-minute windows. Those two numbers classify almost any scan."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, and the Kali IP.",
+        "Following the documentation for T1046, run a host discovery and service scan from Kali against your lab subnet only.",
+        "Write the end time.",
+        "Wait about 10 minutes for firewall and flow logs to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: shape of the scan",
+      "queries": [
+        {
+          "label": "Everything from the scanner",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND principal.ip = \"10.0.0.50\"",
+          "explain": [
+            {
+              "part": "principal.ip",
+              "meaning": "Replace with the Kali IP."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Group by target.ip and count distinct target.port (vertical), then group by target.port and count distinct target.ip (horizontal)."
+            }
+          ]
+        },
+        {
+          "label": "Allowed connections",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND principal.ip = \"10.0.0.50\" AND security_result.action = \"ALLOW\"",
+          "explain": [
+            {
+              "part": "security_result.action = \"ALLOW\"",
+              "meaning": "Connections the firewall or security group let through: these are the reachable services."
+            },
+            {
+              "part": "What to read",
+              "meaning": "Stack by target.ip and target.port."
+            }
+          ]
+        },
+        {
+          "label": "Blocked-connection bursts lab-wide",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND security_result.action = \"BLOCK\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Group by principal.ip and count per 10 minutes. A source with hundreds of blocks in a window is scanning."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record ports per host, hosts per port, the classification (horizontal, vertical or both) and the allowed ports.",
+        "Describe how to separate a scan from normal admin traffic: source identity, number of distinct ports and hosts, share of rejected or one-packet flows, and timing.",
+        "Add T1046 and T1595.001 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "How many ports did the scanner touch per host?",
+      "answer": "Depends on the scan options. A default service scan touches about 1000 TCP ports per live host. Your count of distinct target.port per target.ip shows it."
+    },
+    {
+      "question": "Was the scan horizontal, vertical or both?",
+      "answer": "Both: host discovery reaches every address in the subnet (horizontal), then each live host is probed on many ports (vertical)."
+    },
+    {
+      "question": "Which ports were allowed?",
+      "answer": "The ALLOW records for the Kali IP: typically SSH, RDP, HTTP or HTTPS and SMB on hosts where your security groups or firewall allow them from Kali's subnet."
+    }
+  ]
+}
