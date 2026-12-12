@@ -1,0 +1,103 @@
+{
+  "module": "E08",
+  "minutes": 85,
+  "objective": "By the end of this module you can find new local accounts on Windows and Linux, tell who created them and when, spot one being added to an admin group, check whether it was then used to log on, and respond to an unexpected new admin account.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "A new account is persistence that looks like a person. If an attacker creates a local account and adds it to Administrators (T1136.001 then T1098), they can come back even if their malware is removed and the original password is changed.",
+        "You need: Atomic Red Team access to the Windows workstation and a Linux box, your SIEM and your notes. Plan on 20 minutes of reading, 15 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: Windows account events",
+      "paragraphs": [
+        "Security event 4720 means a user account was created, 4722 enabled, 4724 a password reset, 4726 deleted. Event 4732 means a member was added to a security-enabled local group, such as Administrators. 4728 and 4756 are the domain equivalents, covered in the Active Directory tier.",
+        "In UDM, 4720 becomes USER_CREATION and 4732 GROUP_MODIFICATION. The new account is target.user.userid and the account that did it is principal.user.userid."
+      ]
+    },
+    {
+      "heading": "Concepts: Linux account changes",
+      "paragraphs": [
+        "On Linux, useradd or adduser creates the account, writing to /etc/passwd and /etc/shadow. usermod -aG adds it to a group such as sudo or wheel. The auth log records lines such as new user: name=... and add to group.",
+        "With Sysmon for Linux, you also see the useradd process launch and the file writes. auditd, if configured to watch /etc/passwd, records every change to it."
+      ],
+      "tip": "A new admin account created outside a change window, by an account that does not normally manage users, is one of the strongest leads in endpoint hunting."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Run the Atomic Red Team tests for T1136.001 on Windows and on Linux to create a test account. Write down the account names and times.",
+        "Log on once with the Windows test account if the test gives it a password, so there is a logon to find.",
+        "Run each test's cleanup to delete the accounts. Wait about 5 minutes before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: new accounts",
+      "queries": [
+        {
+          "label": "Accounts created",
+          "query": "metadata.event_type = \"USER_CREATION\"",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"USER_CREATION\"",
+              "meaning": "Windows 4720 and Linux useradd, if your Linux parser maps it. If Linux is missing, search the auth log for target.process.command_line containing useradd."
+            },
+            {
+              "part": "What to read",
+              "meaning": "target.user.userid (new account), principal.user.userid (who created it), principal.hostname and the time."
+            }
+          ]
+        },
+        {
+          "label": "Added to an admin group",
+          "query": "metadata.event_type = \"GROUP_MODIFICATION\" AND target.group.group_display_name = /admin|sudo|wheel/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"GROUP_MODIFICATION\"",
+              "meaning": "A group membership changed (Windows 4732 and similar)."
+            },
+            {
+              "part": "target.group.group_display_name = /admin|sudo|wheel/",
+              "meaning": "The group name contains admin, sudo or wheel. Your parser may store the group elsewhere; open one event to check."
+            }
+          ]
+        },
+        {
+          "label": "Did it log on?",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND target.user.userid = \"testaccount\"",
+          "explain": [
+            {
+              "part": "target.user.userid = \"testaccount\"",
+              "meaning": "Replace with the new account's name. Any ALLOW after creation means it was used."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record each account, creator, time and group change from your tests.",
+        "Write a response checklist for an unexpected new admin account: confirm with the owner, disable (do not delete yet, to keep evidence), find every logon by it, find what it did, then find how its creator got the rights to make it.",
+        "Add T1136.001 and T1098 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which accounts were created, by whom, and when?",
+      "answer": "USER_CREATION events for each test account: target.user.userid is the new account, principal.user.userid the account you ran the test as, with the host and time of each test."
+    },
+    {
+      "question": "Was any new account added to an admin group?",
+      "answer": "Depends on the test. If it added the account to Administrators (Windows) or sudo (Linux), you see a GROUP_MODIFICATION or 4732 naming the group and the new account right after the creation."
+    },
+    {
+      "question": "Did the new account log on afterwards?",
+      "answer": "Only if you logged on with it. A USER_LOGIN with action ALLOW for the new account after its creation time is your answer. No logon is also a valid answer."
+    }
+  ]
+}
