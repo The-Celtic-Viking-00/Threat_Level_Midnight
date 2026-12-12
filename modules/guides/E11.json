@@ -1,0 +1,102 @@
+{
+  "module": "E11",
+  "minutes": 85,
+  "objective": "By the end of this module you can find commands that search a host for passwords, spot unexpected processes touching the browser credential store, explain what file access auditing adds and costs, and clean up credentials left on disk in your lab.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Before stealing passwords from memory, attackers check the easy places: files with password in the name, scripts with hard-coded credentials, saved configs and the browser's saved logins (T1552.001 Credentials In Files, T1555.003 Credentials from Web Browsers).",
+        "You need: a few planted test credential files with fake passwords, Atomic Red Team access to the Windows workstation, your SIEM and your notes. Plan on 20 minutes of reading, 15 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: where credentials hide",
+      "paragraphs": [
+        "Scripts and config files: .ps1, .bat, .xml, .config, .ini and unattend.xml files left from setup. Plain text notes named passwords.txt. Cloud CLI credential files in a user profile.",
+        "Browsers keep saved logins in a small database file in the user profile, for example Login Data under Chrome or Edge's User Data folder. It is encrypted for the user, but any process running as that user can usually decrypt it.",
+        "Searches leave command lines: findstr or Select-String looking for the word password, dir or Get-ChildItem with -Recurse and patterns such as *pass* or *.config."
+      ]
+    },
+    {
+      "heading": "Concepts: file access auditing",
+      "paragraphs": [
+        "Sysmon records file creation but not reads. To see a process read a file, you need Windows object access auditing (Security 4663) with an audit rule (a SACL) on the file or folder, or an EDR. That is why reads of the browser store are often invisible.",
+        "Turning on 4663 everywhere is very noisy. Set it only on high-value files, such as the browser credential databases, and expect a lot of events from the browser itself."
+      ],
+      "tip": "If you cannot see reads, the command line of the search is often your best evidence. That is why this module starts with process events."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Plant two fake credential files on the workstation: for example a passwords.txt in Documents and a .config file with a fake connection string. Use obviously fake values.",
+        "Optionally enable a 4663 audit rule on your browser's Login Data file.",
+        "Write the time, then run the Atomic Red Team tests for T1552.001 that search for credential files. Write down the test numbers and times.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: the search and the store",
+      "queries": [
+        {
+          "label": "Commands searching for passwords",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(findstr|select-string|dir|get-childitem|gci|ls).*(pass|cred|secret)/ nocase",
+          "explain": [
+            {
+              "part": "(findstr|select-string|dir|get-childitem|gci|ls)",
+              "meaning": "A search or listing command. gci and ls are PowerShell's short names."
+            },
+            {
+              "part": ".*",
+              "meaning": "Any characters in between, such as switches and folder paths."
+            },
+            {
+              "part": "(pass|cred|secret)",
+              "meaning": "A word that suggests looking for credentials. This also matches password and credentials."
+            }
+          ]
+        },
+        {
+          "label": "Processes touching the browser store",
+          "query": "metadata.product_event_type = \"4663\" AND target.file.full_path = /\\\\login data$/ nocase AND NOT principal.process.file.full_path = /\\\\(chrome|msedge)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = \"4663\"",
+              "meaning": "Object access: a process opened a file with an audit rule on it."
+            },
+            {
+              "part": "target.file.full_path = /\\\\login data$/",
+              "meaning": "The browser's saved logins database."
+            },
+            {
+              "part": "NOT principal.process.file.full_path",
+              "meaning": "Removes the browsers themselves. Anything left is a process reading saved logins that is not the browser."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the search commands and any file access events from your tests.",
+        "List three places credentials hide in your lab and how to clean them up, for example by moving secrets to a vault, deleting setup files and turning off browser password saving for admin accounts.",
+        "Remove your planted files and add T1552.001 and T1555.003 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which commands searched for passwords or credential files?",
+      "answer": "PROCESS_LAUNCH events for findstr, Select-String or recursive directory listings with pass, cred or similar words in target.process.command_line, from the Atomic test's PowerShell or cmd."
+    },
+    {
+      "question": "Which process touched the browser credential store?",
+      "answer": "Only visible if 4663 auditing was set on the browser store. Then the test's process appears as principal.process reading Login Data. Without auditing, there is no event, which is itself the answer to the next question."
+    },
+    {
+      "question": "Is object access auditing on? What are you missing without it?",
+      "answer": "If off, you cannot see which processes read sensitive files, only which created or changed them. You miss credential-store reads, document theft and staging that only reads files."
+    }
+  ]
+}
