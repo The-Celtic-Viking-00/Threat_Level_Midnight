@@ -1,0 +1,110 @@
+{
+  "module": "E04",
+  "minutes": 85,
+  "objective": "By the end of this module you can find a new Registry Run key in Sysmon registry events, read what program it launches and which process wrote it, list every Run key value in your lab, and remove a malicious one and prove it is gone.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Persistence is how an attacker survives a reboot or a log-off. The oldest Windows method is the Run key: a registry value that tells Windows to start a program every time a user logs on (T1547.001).",
+        "You need: Atomic Red Team access to the Windows workstation, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: Run and RunOnce",
+      "paragraphs": [
+        "The registry is Windows' settings database, arranged like folders (keys) holding named values. The Run keys live at Software\\Microsoft\\Windows\\CurrentVersion\\Run under two roots: HKCU (this user only, no admin rights needed) and HKLM (every user, needs admin). RunOnce works the same way but deletes the value after one run.",
+        "Each value has a name, which can be anything, and data, which is the command to run. The name is chosen by the attacker to look harmless, such as OneDriveUpdate. The data is the real signal: it says which program runs and from where."
+      ]
+    },
+    {
+      "heading": "Concepts: Sysmon registry events",
+      "paragraphs": [
+        "Sysmon event 12 records a key or value being created or deleted, event 13 records a value being set (this is the one that holds the data) and event 14 records a rename. In UDM these become REGISTRY_CREATION, REGISTRY_MODIFICATION and similar event types.",
+        "target.registry.registry_key holds the key path, target.registry.registry_value_name the value name and target.registry.registry_value_data the command. principal.process is the process that made the change."
+      ],
+      "tip": "Sysmon writes HKCU as HKU followed by the user's SID, a long ID beginning S-1-5-21. Search for the part of the path after the root, such as CurrentVersion\\Run, so both forms match."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Run the Atomic Red Team test for T1547.001 that adds a Run key pointing to a benign program. Write down the test number and time.",
+        "Do not run the cleanup yet: you will remove the key yourself in the write-up.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: find the Run key",
+      "queries": [
+        {
+          "label": "Run key values set",
+          "query": "metadata.event_type = \"REGISTRY_MODIFICATION\" AND target.registry.registry_key = /\\\\CurrentVersion\\\\Run(Once)?\\\\/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"REGISTRY_MODIFICATION\"",
+              "meaning": "A registry value was set (Sysmon 13). If your parser uses a different event type, search metadata.product_event_type = \"13\" instead."
+            },
+            {
+              "part": "target.registry.registry_key",
+              "meaning": "The full key path where the value was written."
+            },
+            {
+              "part": "\\\\CurrentVersion\\\\Run(Once)?\\\\",
+              "meaning": "Each doubled backslash matches one real backslash in the path. (Once)? makes RunOnce match too."
+            },
+            {
+              "part": "What to read",
+              "meaning": "target.registry.registry_value_name, target.registry.registry_value_data and principal.process.file.full_path."
+            }
+          ]
+        },
+        {
+          "label": "Run keys pointing to user-writable folders",
+          "query": "metadata.event_type = \"REGISTRY_MODIFICATION\" AND target.registry.registry_key = /\\\\CurrentVersion\\\\Run/ nocase AND target.registry.registry_value_data = /\\\\(temp|appdata|public|downloads)\\\\/ nocase",
+          "explain": [
+            {
+              "part": "target.registry.registry_value_data",
+              "meaning": "The command the Run value will launch."
+            },
+            {
+              "part": "\\\\(temp|appdata|public|downloads)\\\\",
+              "meaning": "The program lives in a folder any user can write to, which is where attacker files usually land. Some real software, such as per-user updaters, also lives in AppData, so check each one."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: list every Run key",
+      "steps": [
+        "Run the first search over 30 days without a host condition. Stack by target.registry.registry_value_data.",
+        "Most values are installers and updaters you recognise. Write each one down with its host.",
+        "Flag any that point to user-writable folders, use a script host or PowerShell, or have a name that does not match the program.",
+        "SIEM search only shows changes made since logging began. To list values that already existed, query the registry on each host, for example with reg query, and compare."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the key, value name, data and writing process from your test.",
+        "Write the removal steps: delete the value with the Atomic cleanup or by hand, then search the SIEM for the deletion event (Sysmon 12) to confirm removal.",
+        "Run the removal, confirm the deletion event appears, and add T1547.001 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which Run key was written, and what does it launch?",
+      "answer": "A REGISTRY_MODIFICATION under ...\\CurrentVersion\\Run with the value name and data from the Atomic test. The data is the benign program's path, which runs at next logon."
+    },
+    {
+      "question": "Which process wrote it?",
+      "answer": "principal.process.file.full_path on the event: usually reg.exe or powershell.exe, started by the Atomic test. In a real attack, a malware file in a temp folder writing its own Run key is common."
+    },
+    {
+      "question": "List every Run key value in your lab and flag any that point to user-writable folders",
+      "answer": "Unique to your lab. Expect entries such as OneDrive, security software and vendor updaters. Any value pointing to Temp, Public or Downloads, or running a script host or PowerShell, should be flagged and explained."
+    }
+  ]
+}
