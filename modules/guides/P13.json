@@ -1,0 +1,95 @@
+{
+  "module": "P13",
+  "minutes": 120,
+  "objective": "By the end of this module you can run a subset of a second published emulation plan, hunt its steps, compare a financially motivated group's tradecraft with an espionage group's, and choose the detections that cover both.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "FIN6 is a financially motivated group known for targeting payment card data and, later, for deploying ransomware in partnership with other groups. CTID's public FIN6 emulation plan lets you compare their tradecraft with the APT29 plan you ran in P12.",
+        "You need: the FIN6 emulation plan from CTID's public adversary emulation library, your lab, your SIEM, your P12 coverage report, a fresh case log and your notes. Plan on 30 minutes of reading, setup on an earlier day, 60 minutes of hunting and 30 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: motivation shapes tradecraft",
+      "paragraphs": [
+        "Espionage groups such as APT29 value stealth and long-term access: careful persistence, slow movement, custom tooling. Financially motivated groups value speed and scale: quick discovery of the whole domain, credential dumping, and broad deployment through admin tools.",
+        "That means different detections pay off. Long-window and rare-behaviour hunts (P08) suit espionage; burst detections (A05, A13, P03) suit financial crime."
+      ]
+    },
+    {
+      "heading": "Concepts: prioritising by threat",
+      "paragraphs": [
+        "No team can build every detection at once. Prioritise by the threats that matter to you and by coverage: a detection that catches steps in both plans is worth more than one that catches a single step in one.",
+        "Your coverage sheet from F13 is where this decision lives."
+      ],
+      "tip": "Discovery and credential access steps appear in almost every intrusion. Detections there usually cover the most steps across groups."
+    },
+    {
+      "heading": "Lab: set the scenario (an earlier day)",
+      "steps": [
+        "Download the FIN6 plan from CTID's public library and read its overview.",
+        "Choose a subset of steps that fit your lab and set up what they need, following the plan's instructions.",
+        "Run the chosen steps in order. Write down only which steps you ran.",
+        "Clean up per the plan. Hunt on a later day with a fresh case log."
+      ]
+    },
+    {
+      "heading": "Hunt: find the steps",
+      "steps": [
+        "For each step, write the technique ID and the search from earlier modules.",
+        "Run each search and record found or missed with evidence.",
+        "Note which steps are similar to APT29 steps from P12 and which are different."
+      ]
+    },
+    {
+      "heading": "Hunt: a first sweep",
+      "queries": [
+        {
+          "label": "Fast-moving intrusion leads",
+          "query": "(metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /net1?(\\.exe)?\\s+group.*\\/domain|nltest|adfind/ nocase) OR (metadata.event_type = \"PROCESS_OPEN\" AND target.process.file.full_path = /\\\\lsass\\.exe$/ nocase) OR metadata.product_event_type = \"7045\"",
+          "explain": [
+            {
+              "part": "First group",
+              "meaning": "Domain discovery, including AdFind, a third-party AD query tool often used by financially motivated groups."
+            },
+            {
+              "part": "Second group",
+              "meaning": "LSASS access."
+            },
+            {
+              "part": "7045",
+              "meaning": "New services, as used by remote execution tools."
+            },
+            {
+              "part": "Use",
+              "meaning": "A starting sweep. Each step in your subset needs its own focused search."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Compare your coverage of P12 and P13 side by side: steps run, found, missed, by tactic.",
+        "Describe how FIN6's tradecraft differs from APT29's in your results.",
+        "Name the single detection that would cover the most steps of both, and add it to your next improvements list."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which emulated steps did you find, and which did you miss?",
+      "answer": "Unique to your run. List every step with found or missed and evidence."
+    },
+    {
+      "question": "How does this tradecraft differ from P12's?",
+      "answer": "Typically FIN6 steps are faster and broader: domain-wide discovery, credential dumping and mass deployment through admin tools. APT29 steps favour stealthy persistence and careful movement."
+    },
+    {
+      "question": "Which detection would cover the most steps of both?",
+      "answer": "Often a discovery or credential access detection, such as domain recon bursts from a normal workstation (A04) or LSASS access by unexpected processes (A09), because both groups need those steps."
+    }
+  ]
+}
