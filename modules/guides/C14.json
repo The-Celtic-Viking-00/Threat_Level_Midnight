@@ -1,0 +1,108 @@
+{
+  "module": "C14",
+  "minutes": 105,
+  "objective": "By the end of this module you can spot beaconing by its regular intervals, measure average interval and jitter, use byte ratios to tell command and control from normal browsing, and recognise DNS tunnelling by long, random-looking subdomains and query volume.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "After compromise, malware needs to talk to its operator: check for instructions, send results. This command and control (C2) channel usually hides inside common protocols, HTTPS (T1071.001) and DNS (T1071.004), and is encrypted (T1573). You cannot read it, so you measure its rhythm and shape.",
+        "You need: the Kali box set up as a C2 server for an open-source framework such as Sliver, following its own documentation, a lab host, Sysmon 3 and 22, firewall and flow logs, your SIEM and your notes. Plan on 30 minutes of reading, 15 minutes in the lab, 45 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: beaconing",
+      "paragraphs": [
+        "An implant checks in on a schedule, for example every 60 seconds. Jitter adds randomness, for example plus or minus 20 percent, so check-ins fall between 48 and 72 seconds. Even with jitter, the pattern is far more regular than a human browsing.",
+        "To measure it, take all connections from one process (or host) to one destination, sort by time, and compute the gaps between them. A low spread of gaps compared with their average means regular. Long runs of near-identical gaps over hours are the strongest sign.",
+        "Byte ratios help too: check-ins are small and similar in size, with small requests and small replies. Browsing has large, variable downloads."
+      ]
+    },
+    {
+      "heading": "Concepts: DNS tunnelling",
+      "paragraphs": [
+        "DNS can carry data by encoding it in the subdomain part of queries, such as a long random-looking string followed by the attacker's domain, and in the replies. Sysmon 22 and DNS logs record each query name.",
+        "Signs: query names much longer than normal (over 50 characters is unusual), many unique subdomains under one parent domain, high query volume from one host to that domain, and TXT or NULL record types."
+      ],
+      "tip": "Allowlist the big, known domains before measuring: content networks and update services generate regular traffic that can look like beaconing."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, the Kali IP and the domain you use for DNS.",
+        "Following the framework's documentation, run an implant on a lab host that calls back to Kali over HTTPS. Let it beacon for at least 30 minutes.",
+        "Switch to, or start, a DNS channel and let it run for another 15 minutes.",
+        "Stop the implant and remove it from the host. Wait about 10 minutes before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: rhythm and shape",
+      "queries": [
+        {
+          "label": "Connections from the host to one destination",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND principal.hostname = /labhost/ nocase AND target.port = 443",
+          "explain": [
+            {
+              "part": "principal.hostname",
+              "meaning": "Replace labhost with part of the lab host's name."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Group by principal.process.file.full_path and target.ip. For the busiest pair, export the timestamps and compute the gaps between them in a spreadsheet: average, standard deviation, minimum and maximum."
+            }
+          ]
+        },
+        {
+          "label": "Byte totals",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND target.ip = \"198.51.100.20\"",
+          "explain": [
+            {
+              "part": "target.ip",
+              "meaning": "Replace with the destination from the first search."
+            },
+            {
+              "part": "What to read",
+              "meaning": "network.sent_bytes and network.received_bytes per connection. Small, consistent values fit a beacon."
+            }
+          ]
+        },
+        {
+          "label": "Long DNS query names",
+          "query": "metadata.event_type = \"NETWORK_DNS\" AND network.dns.questions.name = /^[a-z0-9-]{30,}\\./ nocase",
+          "explain": [
+            {
+              "part": "^[a-z0-9-]{30,}\\.",
+              "meaning": "The first label of the name is 30 or more letters, digits or dashes before the first dot. {30,} means 30 or more. Normal first labels are short, like www or mail."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Group by the parent domain and count unique names per hour."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the process, destination, average interval, jitter (as standard deviation or min to max) and byte sizes for the HTTPS channel, and the parent domain and query counts for the DNS channel.",
+        "Explain the statistics you used in plain words so you can reuse them on real traffic.",
+        "Add T1071.001, T1071.004 and T1573 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which process talks to one destination at a regular interval?",
+      "answer": "The implant process on the lab host, connecting to the Kali IP on 443 many times at a steady pace. Background services may also connect regularly, but to well-known destinations."
+    },
+    {
+      "question": "What are the average interval and jitter?",
+      "answer": "Close to the configured sleep. For example, a 60 second sleep with 20 percent jitter gives an average near 60 seconds and gaps between about 48 and 72 seconds."
+    },
+    {
+      "question": "Which domain received unusually long or random subdomain queries?",
+      "answer": "Your DNS C2 domain: many unique, long, random-looking first labels in a short time from the lab host, far above any normal domain."
+    }
+  ]
+}
