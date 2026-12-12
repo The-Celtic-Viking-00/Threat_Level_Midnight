@@ -1,0 +1,93 @@
+{
+  "module": "R10",
+  "minutes": 120,
+  "objective": "By the end of this module you have run the whole incident lifecycle on your own and on a clock: detected, triaged and scoped a fresh multi-tier campaign, contained it, collected evidence, eradicated and recovered, measured time to detect and time to contain, and written a full report and self-assessment.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "This is the final capstone of the range. You design a new campaign you have not used before, run it, and respond to it from first alert to lessons learned under a time limit you set. Everything from the first log in F01 to the recovery sign-off in R08 is in play.",
+        "You need: the whole lab and AWS account, your SIEM, every earlier guide and playbook, a fresh case log, a timer and your notes. This module will take more than one session. Plan at least two hours for the response and an hour for the report."
+      ]
+    },
+    {
+      "heading": "Rules of the capstone",
+      "paragraphs": [
+        "Design a campaign of at least eight techniques from at least four tiers, different from P15. Seal the design. Run it over several days at irregular times. Wait at least a few days.",
+        "Set a time limit before you start, for example four hours from your first alert to containment verified. Start the clock when you begin hunting or when one of your alerts fires.",
+        "Respond without opening your design. Use your playbooks from R01, R04 and R05, your triage checklist from R02 and your recovery checklist from R08."
+      ],
+      "tip": "Write the time next to every step in your case log. Your time to detect and time to contain come straight from it."
+    },
+    {
+      "heading": "Lab: design and run (earlier days)",
+      "steps": [
+        "Write a new campaign design and seal it.",
+        "Snapshot hosts you may need to restore.",
+        "Run the steps over several days at irregular times.",
+        "Wait at least a few days before starting the response."
+      ]
+    },
+    {
+      "heading": "Respond: detect, triage, scope",
+      "steps": [
+        "Start the clock. Run your saved searches and cross-tier sweep, and triage what fires using your R02 checklist.",
+        "Declare the incident when you have a true positive, and open the case log.",
+        "Scope with indicator and behaviour sweeps until no new items appear (R03)."
+      ]
+    },
+    {
+      "heading": "Respond: contain, collect, eradicate, recover",
+      "steps": [
+        "Collect volatile evidence from the most important host before you isolate it, if you can do so quickly (R06).",
+        "Contain hosts, accounts and cloud identities with your playbooks, and verify each (R04, R05). Note the time containment was verified.",
+        "Analyse memory if useful (R07), then eradicate and recover with your sign-off checklist (R08), including the 48-hour watch."
+      ]
+    },
+    {
+      "heading": "Measure",
+      "queries": [
+        {
+          "label": "First malicious event",
+          "query": "principal.hostname != \"\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "After the response, open your design and find the first step's event in the SIEM. Its time is the start for time to detect."
+            },
+            {
+              "part": "Time to detect",
+              "meaning": "From that first event to the time your first alert fired or your hunt found it."
+            },
+            {
+              "part": "Time to contain",
+              "meaning": "From your first alert or finding to the time containment was verified."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write the full incident report: executive summary and technical report as in R09, with time to detect and time to contain.",
+        "Write a self-assessment against the range's goals: where you are strong as a threat hunter and responder, where you were slow, what you missed and what you will practise next.",
+        "Compare with your P15 results and record how much you improved."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Detect, triage and scope the campaign",
+      "answer": "Your first alert or finding, the triage result, and a scope table of every host, account and cloud resource with evidence, completed before containment."
+    },
+    {
+      "question": "Contain, collect evidence, eradicate and recover",
+      "answer": "A case log with every action and time: evidence collected with hashes, each containment verified in the SIEM, persistence removed, credentials reset and verified, and the 48-hour watch."
+    },
+    {
+      "question": "Measure time to detect and time to contain",
+      "answer": "Two numbers from your case log and the SIEM: time to detect (first malicious event to first detection) and time to contain (first detection to verified containment). Compare them with your time limit."
+    }
+  ]
+}
