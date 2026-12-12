@@ -1,0 +1,132 @@
+{
+  "module": "E23",
+  "minutes": 95,
+  "objective": "By the end of this module you can turn a hunt into a tested detection: you write a rule for a certutil download, prove it catches the technique even when the command changes, then tune it against legitimate use so it is specific without being brittle.",
+  "attack": {
+    "goal": "Run a LOLBin download and then deliberately vary it, so you can test your detection against the real technique and its evasions.",
+    "steps": [
+      "Note the time.",
+      "Run the Atomic test for T1105 that uses certutil to download a file (the -urlcache -f form).",
+      "Then run the technique again with the flags reordered, the casing changed, and using the certutil decode form (T1140), to mimic small evasions.",
+      "If you have it, run a legitimate certutil command too (for example dumping a certificate) so you have a real false positive to tune against.",
+      "Wait about 5 minutes for the events to arrive."
+    ],
+    "tooling": "T1105, T1140"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Hunting finds a thing once. Detection engineering turns that into a rule that finds it every time, for everyone, without drowning the analyst in false alarms. In your UDM-based SIEM a detection is a saved search that you run on a schedule, so the engineering is all in the query: it has to be broad enough to survive small changes and narrow enough to stay quiet.",
+        "You will build a detection for certutil being used to download a file -- a classic living-off-the-land move -- and harden it in four passes."
+      ]
+    },
+    {
+      "heading": "Concepts: a detection is a hypothesis you test",
+      "paragraphs": [
+        "Treat the rule like code. It has true positives it must catch, evasions it should survive, and false positives it must not fire on. You write it, then you test all three and measure. A rule you have not tested against evasions and false positives is a guess, not a detection."
+      ]
+    },
+    {
+      "heading": "Pass 1: the first rule",
+      "paragraphs": [
+        "Start specific: match the exact Atomic command so you know the rule fires at all."
+      ],
+      "queries": [
+        {
+          "label": "certutil download, first attempt",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /certutil.*-urlcache.*-f.*http/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"PROCESS_LAUNCH\"",
+              "meaning": "New-process events."
+            },
+            {
+              "part": "certutil.*-urlcache.*-f.*http",
+              "meaning": "Matches certutil, the urlcache and f flags in order, then an http URL -- the exact shape of the Atomic test."
+            },
+            {
+              "part": "nocase",
+              "meaning": "Ignore capitalisation so CertUtil and certutil both match."
+            }
+          ]
+        }
+      ],
+      "tip": "Run it. If it does not return your test, the rule is wrong before you worry about evasions."
+    },
+    {
+      "heading": "Pass 2: survive the evasions",
+      "paragraphs": [
+        "Your first rule is brittle: it assumes the flags appear in that order and spelled that way. Attackers reorder flags, change case and use short forms. Broaden the rule to match the intent -- certutil fetching a URL -- not one spelling."
+      ],
+      "queries": [
+        {
+          "label": "certutil download, hardened",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /certutil\\.exe$/ nocase AND target.process.command_line = /(urlcache|verifyctl|-f\\b).*http/ nocase",
+          "explain": [
+            {
+              "part": "target.process.file.full_path = /certutil\\.exe$/ nocase",
+              "meaning": "Anchor on the real binary name, so renaming the arguments cannot hide it and a program that merely mentions certutil in its arguments does not match."
+            },
+            {
+              "part": "(urlcache|verifyctl|-f\\b).*http",
+              "meaning": "Match any of the known download flags, in any order before an http URL. verifyctl is another certutil download form."
+            },
+            {
+              "part": "\\b",
+              "meaning": "A word boundary, so -f matches the flag and not the f inside another word."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Pass 3: find the false positives",
+      "paragraphs": [
+        "Admins and software use certutil legitimately. Run your hardened rule across a week of data and look at what else it catches. Decoding a local file, dumping a certificate or an internal update script may all appear. Each is a false positive you must handle without losing the attack."
+      ],
+      "steps": [
+        "Run the rule over historical data, not just your test window.",
+        "Group the hits by parent process and by the URL or host in the command line.",
+        "Separate the real downloads from outside from the legitimate internal or local uses."
+      ]
+    },
+    {
+      "heading": "Pass 4: tune and save",
+      "paragraphs": [
+        "Narrow on what makes the attack different, not on the specific false positives, so new benign cases do not reopen the hole. Here, the attack fetches from an external host and is often launched by a shell or an Office app rather than a software updater."
+      ],
+      "queries": [
+        {
+          "label": "certutil download, tuned detection",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /certutil\\.exe$/ nocase AND target.process.command_line = /(urlcache|verifyctl|-f\\b).*http/ nocase AND principal.process.parent_process.file.full_path = /(cmd|powershell|wscript|cscript|winword|excel|outlook)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "principal.process.parent_process.file.full_path = /(cmd|powershell|...)/ nocase",
+              "meaning": "Keep only certutil launched by a shell or an Office app -- the way an attacker arrives -- which drops the software-updater false positives."
+            },
+            {
+              "part": "the whole rule",
+              "meaning": "Save this as a scheduled UDM search with a clear name and description. It is now a detection: tested against the technique, its evasions and its known false positives."
+            }
+          ]
+        }
+      ],
+      "tip": "Record, next to the saved rule, the evasions it survives and the false positives you accepted. The next engineer needs to know what you already tested."
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Does pass 1 catch the plain download",
+      "answer": "Yes -- the first rule matches the exact Atomic command (certutil with urlcache and f and an http URL). But it only proves the rule fires; it says nothing yet about evasions or noise."
+    },
+    {
+      "question": "Does it survive the variations",
+      "answer": "The first rule misses reordered flags, the verifyctl form and odd casing. The pass-2 rule anchors on certutil.exe and matches any known download flag before an http URL in any order, so it survives the small evasions while still requiring the real binary."
+    },
+    {
+      "question": "Does it fire on legitimate use, and how to narrow it",
+      "answer": "Plain certutil is used legitimately (decoding files, dumping certificates, internal scripts). The pass-4 rule narrows on intent: an external http fetch launched by a shell or Office app. That keeps the attack and drops most benign use. The final detection is the saved pass-4 search, documented with its evasions and accepted false positives."
+    }
+  ]
+}

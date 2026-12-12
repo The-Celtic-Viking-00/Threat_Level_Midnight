@@ -525,6 +525,60 @@
         "What was scheduled to keep the access, and where is it written?"
       ],
       "write_up": "Write the chain as three linked steps -- download, execute, persist -- naming the file, the parent process and the cron entry."
+    },
+    {
+      "id": "E22",
+      "title": "Variation: persistence three ways",
+      "attack": "T1547.001, T1053.005, T1543.003",
+      "host": "Atomic Red Team on the Windows workstation",
+      "learn": [
+        "One goal, three mechanisms: Run key, scheduled task and service",
+        "Why one hunt for the outcome beats three narrow signatures",
+        "Filtering installer and admin noise from attacker persistence"
+      ],
+      "red_objective": "Establish persistence three different ways on the workstation, then hunt all three and the noise around them.",
+      "telemetry": "Sysmon 13, Security 4698 and 7045",
+      "udm_fields": [
+        "metadata.event_type = \"REGISTRY_MODIFICATION\"",
+        "target.registry.registry_key",
+        "target.registry.registry_value_data",
+        "target.process.command_line",
+        "principal.process.file.full_path",
+        "target.process.file.full_path"
+      ],
+      "hunt": [
+        "Which Run key value was added, and does its target look like installed software or a loose script?",
+        "Which scheduled task was created, and is its action a signed program or something in a user folder?",
+        "Which new service points at a binary outside the normal system folders?",
+        "Across all the autostarts created on this host today, which are installers and which are suspicious?"
+      ],
+      "write_up": "Explain why hunting the outcome (a new autostart pointing at an odd path) catches more than three separate signatures, and list the fields that make an autostart look suspicious."
+    },
+    {
+      "id": "E23",
+      "title": "Detection engineering: write and test an endpoint rule",
+      "attack": "T1105, T1140",
+      "host": "Atomic Red Team on the Windows workstation",
+      "learn": [
+        "Turning a one-off hunt into a repeatable detection",
+        "Testing a rule against true positives, evasions and false positives",
+        "Tuning so the rule fires on intent, not one exact command"
+      ],
+      "red_objective": "Download a file with certutil, then run variations of the same technique to test and harden your detection.",
+      "telemetry": "Sysmon 1, Security 4688",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "target.process.file.full_path",
+        "principal.process.parent_process.file.full_path",
+        "principal.user.userid"
+      ],
+      "hunt": [
+        "Does your first rule catch the plain certutil download?",
+        "Does it still catch the technique when the flags, casing or argument order change?",
+        "Does it fire on an admin's legitimate certutil use, and how do you narrow it without missing the attack?"
+      ],
+      "write_up": "Write the final detection as a saved UDM search with a one-line description, the evasions it survives, and its known false positives."
     }
   ]
 }

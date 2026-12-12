@@ -1,0 +1,157 @@
+{
+  "module": "E22",
+  "minutes": 100,
+  "objective": "By the end of this module you can hunt persistence by its outcome rather than its mechanism: you will create a Run key, a scheduled task and a service, find all three, and then separate real attacker persistence from the constant noise of installers and admin tasks.",
+  "attack": {
+    "goal": "Create persistence three different ways on the workstation so you can compare how each looks in telemetry and hunt the shared outcome.",
+    "steps": [
+      "Note the time before you start.",
+      "Run the Atomic test for T1547.001 that adds a Registry Run key.",
+      "Run the Atomic test for T1053.005 that creates a scheduled task.",
+      "Run the Atomic test for T1543.003 that creates a Windows service.",
+      "Run each test's cleanup, and wait about 5 minutes for the events to arrive."
+    ],
+    "tooling": "T1547.001, T1053.005, T1543.003"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Attackers have dozens of ways to survive a reboot, and chasing each one with its own signature is a losing game. The smarter move is to hunt the shared outcome: a new autostart that points at something that should not be there. This module has you build three kinds of persistence so you can see both the differences and what they have in common.",
+        "The catch is noise. Windows creates scheduled tasks and services all day for legitimate software. A good persistence hunt is mostly about filtering that noise, which is the real skill here."
+      ]
+    },
+    {
+      "heading": "Concepts: autostart extensibility points",
+      "paragraphs": [
+        "An autostart extensibility point, or ASEP, is any place the OS will automatically run something: Run keys, scheduled tasks, services, startup folders and more. Each maps to a technique under the Persistence tactic (TA0003) and a different log.",
+        "Run keys appear as registry writes (Sysmon 13, parsed to REGISTRY_MODIFICATION). Scheduled tasks appear as Security 4698 (parsed to SCHEDULED_TASK_CREATION). New services appear as Security 7045 (parsed to SERVICE_CREATION). Different events, one idea: something new will run on its own."
+      ]
+    },
+    {
+      "heading": "Hunt: the Run key",
+      "paragraphs": [
+        "Start with the registry write. The value data is the program that will run at logon -- that is what you judge."
+      ],
+      "queries": [
+        {
+          "label": "New Run key value on the workstation",
+          "query": "metadata.event_type = \"REGISTRY_MODIFICATION\" AND principal.hostname = /workstation/ nocase AND target.registry.registry_key = /CurrentVersion\\\\Run/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"REGISTRY_MODIFICATION\"",
+              "meaning": "Registry change events (Sysmon 13 after parsing)."
+            },
+            {
+              "part": "target.registry.registry_key = /CurrentVersion\\\\Run/ nocase",
+              "meaning": "The key path contains CurrentVersion then Run; the doubled backslash is one real backslash in the path."
+            },
+            {
+              "part": "target.registry.registry_value_data",
+              "meaning": "Read this on each hit: it is the command that will run at logon. A path under a user profile or a temp folder, or a script engine with a loose file, is suspicious."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: the scheduled task",
+      "paragraphs": [
+        "A scheduled task hides the action inside the task definition. Judge the program it runs and where that program lives."
+      ],
+      "queries": [
+        {
+          "label": "New scheduled task on the workstation",
+          "query": "metadata.event_type = \"SCHEDULED_TASK_CREATION\" AND principal.hostname = /workstation/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"SCHEDULED_TASK_CREATION\"",
+              "meaning": "Task-creation events (Security 4698 after parsing)."
+            },
+            {
+              "part": "principal.hostname = /workstation/ nocase",
+              "meaning": "Scope to the host under test."
+            },
+            {
+              "part": "target.process.command_line",
+              "meaning": "The task's action. A signed program in Program Files is probably software; a script or binary in a user or temp folder is worth a closer look."
+            }
+          ]
+        },
+        {
+          "label": "Scheduled tasks created from the command line",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /schtasks.*\\/create/ nocase",
+          "explain": [
+            {
+              "part": "target.process.command_line = /schtasks.*/create/ nocase",
+              "meaning": "Catches the task being made with schtasks, which is how many attackers do it, even if you miss the 4698 event."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: the new service",
+      "paragraphs": [
+        "A new service is the heaviest persistence and the loudest signal when its binary is in the wrong place."
+      ],
+      "queries": [
+        {
+          "label": "New service on the workstation",
+          "query": "metadata.event_type = \"SERVICE_CREATION\" AND principal.hostname = /workstation/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"SERVICE_CREATION\"",
+              "meaning": "Service-install events (Security 7045 after parsing)."
+            },
+            {
+              "part": "target.process.file.full_path",
+              "meaning": "The service binary. Legitimate services live under Windows or Program Files; a binary in a user profile, temp or a download folder is a strong lead."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Noise: telling installers from attackers",
+      "paragraphs": [
+        "Most of what these queries return is legitimate. The filter that matters is the path and the parent. Installers run their autostarts from Program Files with a signed binary, launched by a known installer process. Attacker persistence tends to point at a loose script or a binary in a writable user path, often launched from a shell or an Office app.",
+        "Judge every hit on three questions: where does the program live, is it a script engine pointed at a loose file, and what launched the thing that created the autostart."
+      ],
+      "tip": "Build an allowlist of the paths your own software legitimately uses, so a known installer path stops being noise and anything new stands out."
+    },
+    {
+      "heading": "Generalising: one hunt for the outcome",
+      "paragraphs": [
+        "Now combine the lesson. Rather than three signatures, you watch for the outcome across all three ASEPs: a new autostart whose target lives in a user-writable path. One broad hunt, tuned with your allowlist, catches the Run key, the task and the service at once, and it will also catch the fourth and fifth mechanism you have not studied yet."
+      ],
+      "steps": [
+        "List every autostart created today (Run keys, tasks, services).",
+        "Keep only those whose target program sits in a user, temp or download path.",
+        "Drop the paths on your installer allowlist; what remains is your hunt set."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The Run key answer",
+      "answer": "The Atomic Run key write shows in REGISTRY_MODIFICATION with target.registry.registry_key containing CurrentVersion\\Run. The target.registry.registry_value_data is the giveaway: the test points it at a loose program, not installed software in Program Files, which is why it reads as suspicious."
+    },
+    {
+      "question": "The scheduled task answer",
+      "answer": "The task appears as SCHEDULED_TASK_CREATION (or as a schtasks /create process). Its action -- target.process.command_line -- runs a program from a non-standard path rather than a signed application, and no installer process is its parent."
+    },
+    {
+      "question": "The service answer",
+      "answer": "The new service shows as SERVICE_CREATION with a target.process.file.full_path outside Windows and Program Files. A service binary in a user or temp folder almost never belongs."
+    },
+    {
+      "question": "Installers versus attackers",
+      "answer": "Group the day's autostarts by target path and parent. Entries in Program Files from a signed installer are noise; entries whose target is a script engine with a loose file, or a binary in a writable user path, are the attacker's. The outcome-based hunt plus a path allowlist is what separates them."
+    },
+    {
+      "question": "Why the outcome hunt wins",
+      "answer": "Three signatures each break when the attacker switches mechanism. One hunt for 'a new autostart pointing at a user-writable path' survives the switch, because every persistence method shares that outcome. The fields that make an autostart suspicious: the target path (user/temp/download), a script engine with a loose file, and the parent that created it."
+    }
+  ]
+}
