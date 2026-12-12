@@ -1,0 +1,97 @@
+{
+  "module": "A06",
+  "minutes": 85,
+  "objective": "By the end of this module you can tell password spraying from brute force, count unique failed accounts per source, check whether any account succeeded, read Windows failure codes, and write a spraying search with every part explained.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Password spraying (T1110.003) tries one or two common passwords against many accounts, slowly enough to stay under the lockout threshold. Each account sees only one failure, so per-account alerts miss it. Per-source counts catch it.",
+        "You need: several test accounts you created for this, one with a weak password, the Kali box, the DC's Security log in your SIEM and your notes. Plan on 20 minutes of reading, 15 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: failure codes",
+      "paragraphs": [
+        "On the DC, a failed Kerberos pre-authentication writes 4771 with a failure code: 0x18 means wrong password, 0x6 means the user does not exist, 0x12 means the account is disabled or locked. A failed NTLM check writes 4776 with codes such as 0xC000006A (wrong password) and 0xC0000064 (no such user).",
+        "On a server that received a network logon, failures write 4625 with a Status and Sub Status, for example 0xC000006D with 0xC000006A for a bad password.",
+        "A spray shows many different accounts with wrong-password codes from one source. Many no-such-user codes mean the attacker guessed user names, which tells you how much they know."
+      ],
+      "tip": "Your parser may put the failure reason in security_result.description or keep the raw code in additional fields. Find one failure and note where it lives."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Create five to ten test accounts. Give one a weak password; give the others strong ones. Note your domain's lockout threshold and stay well under it.",
+        "Write the current local and UTC time in your notes, and the Kali IP.",
+        "Following the Atomic Red Team documentation for T1110.003, spray one weak test password across the test accounts from Kali.",
+        "Disable or delete the test accounts afterwards. Wait about 5 minutes before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: count by source",
+      "queries": [
+        {
+          "label": "Failed logons from one source",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"BLOCK\" AND principal.ip = \"10.0.0.50\"",
+          "explain": [
+            {
+              "part": "principal.ip = \"10.0.0.50\"",
+              "meaning": "Replace with the Kali IP."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Count distinct target.user.userid in 10-minute windows. Many accounts with one failure each is spraying."
+            }
+          ]
+        },
+        {
+          "label": "Any success from that source",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"ALLOW\" AND principal.ip = \"10.0.0.50\"",
+          "explain": [
+            {
+              "part": "security_result.action = \"ALLOW\"",
+              "meaning": "A successful logon. Here it should be the test account with the weak password."
+            }
+          ]
+        },
+        {
+          "label": "Lab-wide spray finder",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"BLOCK\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Group by principal.ip and count distinct target.user.userid per hour. Any source above your threshold, such as 5 different accounts in an hour, is a spray candidate."
+            },
+            {
+              "part": "Why per source",
+              "meaning": "Per account, a spray looks like one typo. Per source, it looks like what it is."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the source, the accounts tried, the failure codes and the success.",
+        "Write a UDM search that finds spraying, and explain each part in your own words, including the threshold you chose and why.",
+        "Add T1110.003 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "How many unique accounts failed from one source in ten minutes?",
+      "answer": "All the test accounts you sprayed, one failure each, from the Kali IP, within your spray window. The count equals the number of accounts minus the one that succeeded."
+    },
+    {
+      "question": "Did any account succeed?",
+      "answer": "Yes, the account with the weak password: a USER_LOGIN ALLOW (4768 success or 4624) from the Kali IP right after its turn in the spray."
+    },
+    {
+      "question": "Which failure reasons appear, and what does each tell you?",
+      "answer": "Expect 0x18 (4771) or 0xC000006A (4776 or 4625) for wrong passwords. 0x6 or 0xC0000064 means the name does not exist, 0x12 or 0xC0000234 means disabled or locked. Wrong-password codes on real names mean the attacker has a valid user list."
+    }
+  ]
+}
