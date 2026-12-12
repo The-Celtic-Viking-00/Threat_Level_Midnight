@@ -1,0 +1,104 @@
+{
+  "module": "C04",
+  "minutes": 85,
+  "objective": "By the end of this module you can find a burst of cloud enumeration calls from one identity, count distinct API calls and AccessDenied failures in a window, name the services probed, and write an enumeration search with every part explained.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "With a fresh set of stolen credentials, the attacker's first question is: what can I see and what can I do? They answer it with read calls across many services (T1580 Cloud Infrastructure Discovery, T1526 Cloud Service Discovery, T1087.004 Cloud Account Discovery). Probing permissions they lack produces AccessDenied errors.",
+        "You need: a low-privilege lab access key, the Kali box with the AWS CLI, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the enumeration pattern",
+      "paragraphs": [
+        "Read calls start with List, Describe or Get: ListUsers, ListBuckets, DescribeInstances, GetAccountAuthorizationDetails. One person doing their job usually touches one or two services. Enumeration touches many in minutes.",
+        "When a call is not allowed, CloudTrail records errorCode AccessDenied (or UnauthorizedOperation for EC2). Normal users rarely hit many of these. A key producing dozens in a few minutes is testing its limits.",
+        "eventSource names the service, such as iam.amazonaws.com or ec2.amazonaws.com. Counting distinct eventSource values per identity per 10 minutes is a strong enumeration measure."
+      ]
+    },
+    {
+      "heading": "Concepts: fields in UDM",
+      "paragraphs": [
+        "The API call is metadata.product_event_type. Failures often map to security_result.action BLOCK, with the error code in security_result.description or additional fields. The service may be in target.resource.name, target.application or additional fields; check one event.",
+        "Some automated tools, such as security scanners and infrastructure as code, also enumerate. Know their identities so you can exclude them."
+      ],
+      "tip": "GetAccountAuthorizationDetails returns every IAM user, group, role and policy in one call. It is rare in normal work and valuable to an attacker."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, and the Kali IP.",
+        "From Kali, with the lab key, list IAM users, S3 buckets and EC2 instances (aws iam list-users, aws s3 ls, aws ec2 describe-instances). Some will fail if the key lacks rights; that is the point.",
+        "Rotate the key afterwards.",
+        "Wait about 10 minutes for CloudTrail delivery."
+      ]
+    },
+    {
+      "heading": "Hunt: the burst",
+      "queries": [
+        {
+          "label": "Read calls by the identity",
+          "query": "principal.user.userid = /lab-user-name/ AND metadata.product_event_type = /^(List|Describe|Get)/",
+          "explain": [
+            {
+              "part": "principal.user.userid = /lab-user-name/",
+              "meaning": "Replace with the lab user's name. A regex matches it whether the parser stores the name or the full ARN."
+            },
+            {
+              "part": "metadata.product_event_type = /^(List|Describe|Get)/",
+              "meaning": "The call name starts with List, Describe or Get. ^ anchors to the start. No nocase, because API names are case-sensitive."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Count distinct product_event_type values in 10-minute windows."
+            }
+          ]
+        },
+        {
+          "label": "AccessDenied failures",
+          "query": "principal.user.userid = /lab-user-name/ AND security_result.action = \"BLOCK\"",
+          "explain": [
+            {
+              "part": "security_result.action = \"BLOCK\"",
+              "meaning": "Calls that failed. Check the error code in the description or additional fields for AccessDenied or UnauthorizedOperation."
+            }
+          ]
+        },
+        {
+          "label": "Account-wide enumeration finder",
+          "query": "metadata.product_event_type = /^(List|Describe|Get)/ AND security_result.action = \"BLOCK\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Group by principal.user.userid and count per hour. Any identity above your threshold, such as 10 denied reads in 10 minutes, is a lead."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the number of distinct calls, the number of failures and the services touched.",
+        "Write a UDM search that finds enumeration bursts, explain each part, and state your threshold and the identities you exclude.",
+        "Add T1580, T1526 and T1087.004 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "How many distinct API calls did the key make in ten minutes?",
+      "answer": "Your test's handful of calls, such as ListUsers, ListBuckets and DescribeInstances, plus any the CLI makes automatically. A real enumeration tool can make dozens or hundreds."
+    },
+    {
+      "question": "How many failed with AccessDenied?",
+      "answer": "Depends on the key's rights. A low-privilege key commonly fails ListUsers and DescribeInstances with AccessDenied or UnauthorizedOperation."
+    },
+    {
+      "question": "Which services were enumerated?",
+      "answer": "From eventSource: iam, s3 and ec2 in your test. Real enumeration often adds lambda, rds, secretsmanager, ssm and others."
+    }
+  ]
+}
