@@ -1,0 +1,112 @@
+{
+  "module": "A10",
+  "minutes": 90,
+  "objective": "By the end of this module you can explain what the SAM hive and NTDS.dit hold, find commands that copy them through reg save or volume shadow copies, locate the copies on disk, check whether they left the host, and plan the response to an NTDS.dit theft.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "The SAM registry hive holds the password hashes of a machine's local accounts (T1003.002). NTDS.dit, on every domain controller, holds the hash of every account in the domain (T1003.003). Both are locked while Windows runs, so attackers copy them indirectly.",
+        "You need: Atomic Red Team access to the server and the DC, your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: how copies are made",
+      "paragraphs": [
+        "reg save HKLM\\SAM and reg save HKLM\\SYSTEM write copies of the hives to files. The SYSTEM hive is needed too, because it holds the key that decrypts the hashes.",
+        "For NTDS.dit, attackers create a volume shadow copy (a point-in-time snapshot of the disk) with vssadmin create shadow or wmic shadowcopy, then copy ntds.dit out of the snapshot. ntdsutil with the ifm option does the same in one step.",
+        "Each method leaves a process launch with a telling command line, a file creation for the copy, and on shadow copies, System log events from the Volume Shadow Copy service."
+      ]
+    },
+    {
+      "heading": "Concepts: why it is so serious",
+      "paragraphs": [
+        "With NTDS.dit and the SYSTEM hive, an attacker has every domain password hash, including krbtgt, which lets them forge tickets. They no longer need to be in your network to pass the hash or crack passwords.",
+        "That is why any confirmed NTDS.dit copy means resetting every password in the domain, and the krbtgt password twice."
+      ],
+      "tip": "Backup software also makes shadow copies. Know which accounts and processes create them in your lab before you alert on vssadmin."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Run the Atomic Red Team test for T1003.002 on the server and for T1003.003 on the DC. Write down the test numbers and times.",
+        "Run each test's cleanup to delete the copies and any shadow copy it created.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: copies and their path",
+      "queries": [
+        {
+          "label": "Hive saves and shadow copy commands",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /reg(\\.exe)?\\s+save\\s+hklm\\\\(sam|system|security)|vssadmin.*create\\s+shadow|shadowcopy\\s+call\\s+create|ntdsutil.*ifm/ nocase",
+          "explain": [
+            {
+              "part": "reg(\\.exe)?\\s+save\\s+hklm\\\\(sam|system|security)",
+              "meaning": "reg save of the SAM, SYSTEM or SECURITY hive. Four backslashes in the source become one literal backslash in the regex."
+            },
+            {
+              "part": "vssadmin.*create\\s+shadow",
+              "meaning": "Creating a shadow copy with vssadmin."
+            },
+            {
+              "part": "shadowcopy\\s+call\\s+create",
+              "meaning": "Creating one with wmic."
+            },
+            {
+              "part": "ntdsutil.*ifm",
+              "meaning": "ntdsutil's install-from-media option, which copies NTDS.dit."
+            }
+          ]
+        },
+        {
+          "label": "Where the copies landed",
+          "query": "metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /(ntds\\.dit|\\\\sam(\\.save|\\.hiv)?|\\\\system(\\.save|\\.hiv)?)$/ nocase",
+          "explain": [
+            {
+              "part": "ntds\\.dit",
+              "meaning": "A file named ntds.dit outside its normal folder."
+            },
+            {
+              "part": "\\\\sam(\\.save|\\.hiv)?",
+              "meaning": "A file named sam, sam.save or sam.hiv. Attackers choose names, so also check the reg save command line for the real output path."
+            }
+          ]
+        },
+        {
+          "label": "Did anything leave?",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND principal.hostname = /dc|server/ nocase AND NOT target.port = 53",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Look at the 30 minutes after the copy for outbound connections or SMB writes to other hosts. Removing DNS (53) cuts noise. Large sent_bytes values are the strongest sign."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the commands, copies and any outbound transfer.",
+        "Write the response plan if NTDS.dit was copied: isolate the source, find where the copy went, reset every account password, reset krbtgt twice with replication time in between, rotate service account and trust passwords, and hunt for forged ticket use.",
+        "Add T1003.002 and T1003.003 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which commands touched the SAM hive or created a shadow copy?",
+      "answer": "On the server: reg save HKLM\\SAM and HKLM\\SYSTEM. On the DC: vssadmin create shadow or ntdsutil ifm, as defined in the test, run by the account you used."
+    },
+    {
+      "question": "Where were copies written?",
+      "answer": "FILE_CREATION events at the output paths in the commands, usually a temp or test folder, for the hive files and ntds.dit."
+    },
+    {
+      "question": "Did any copy leave the host? Check network events afterwards",
+      "answer": "In the lab test, no: the copies stay local. Your search of network events in the following 30 minutes should show only normal traffic. In a real case, an SMB copy or an upload is how they leave."
+    }
+  ]
+}
