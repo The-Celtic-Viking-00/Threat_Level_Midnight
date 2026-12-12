@@ -1,0 +1,80 @@
+{
+  "module": "P14",
+  "minutes": 90,
+  "objective": "By the end of this module you can run a purple team loop: re-run tests you missed, check whether improved searches now catch them, measure time to detect, separate search gaps from telemetry gaps, and turn hunts into saved searches and alerts.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Purple teaming means red and blue working together in a loop: run a test, try to detect it, tune, run it again. You have been doing both sides yourself since F14. This module makes the loop explicit and measurable.",
+        "No new attack: re-run five tests you missed or only half found in earlier modules. You need: your coverage sheet, your case logs and checkpoint reports, your SIEM and your notes. Plan on 20 minutes of reading, 50 minutes running the loop and 20 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the loop",
+      "paragraphs": [
+        "Run: execute the test and note the time. Detect: run your saved search or wait for your alert. Tune: if missed, fix the search, parser or telemetry. Re-run: repeat until it is caught or you have recorded why it cannot be.",
+        "Each turn of the loop should change one thing, so you know what made the difference."
+      ]
+    },
+    {
+      "heading": "Concepts: measuring",
+      "paragraphs": [
+        "Coverage is the share of techniques you can detect. Time to detect is the gap between the test and the moment your search or alert shows it. For a hunt you run by hand, it is the time from running the search to recognising the result; for an alert, the time from the event to the alert.",
+        "A miss that needs new telemetry, such as a log source or Sysmon event type you do not collect, cannot be fixed by a better search. Separate those, because they need a different kind of work."
+      ],
+      "tip": "Every hunt that finds something reliably should become a saved search or an alert. That is how hunting makes the whole SIEM better over time."
+    },
+    {
+      "heading": "Loop: five tests",
+      "steps": [
+        "From your coverage sheet and reports, pick five techniques you missed or rated partial.",
+        "For each, improve the search using what you learned in later modules, and save it.",
+        "Re-run the Atomic test or lab step for each, and note the time.",
+        "Run your saved search and record caught or missed and the time to detect.",
+        "For anything still missed, write whether the gap is the search, the parser or missing telemetry."
+      ]
+    },
+    {
+      "heading": "Loop: make it stick",
+      "queries": [
+        {
+          "label": "Example saved search to promote",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\(winword|excel|powerpnt|outlook)\\.exe$/ nocase AND target.process.file.full_path = /\\\\(powershell|cmd|wscript|cscript|mshta)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "Why this one",
+              "meaning": "From E03: low noise and high value, a good first alert."
+            },
+            {
+              "part": "How to promote",
+              "meaning": "Save it, schedule it to run every few minutes, and send results to wherever you will see them. In your own SIEM, that may be a scheduled query that writes to an alerts table."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Update your coverage sheet with the new results and time to detect for each of the five.",
+        "List which saved searches you promoted to alerts.",
+        "Write the next three improvements, each with whether it is a search, parser or telemetry change."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which of the five are now detected?",
+      "answer": "Unique to your lab. A good answer lists each test with caught or missed after tuning, and what changed."
+    },
+    {
+      "question": "What is your time to detect for each?",
+      "answer": "Per test: the minutes between running the test and your search or alert showing it. Include ingestion delay, which you measured in F01."
+    },
+    {
+      "question": "Which still need new telemetry rather than a new search?",
+      "answer": "Typical examples: file reads without 4663 auditing (E11), PowerShell content without 4104, process access without Sysmon event 10 rules, and S3 reads without data events (C07)."
+    }
+  ]
+}
