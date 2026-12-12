@@ -1,0 +1,124 @@
+{
+  "module": "E15",
+  "minutes": 85,
+  "objective": "By the end of this module you can follow a Linux process tree from download to execution, find curl or wget fetching a script and a shell running it, spot a download piped straight into a shell, and compare Linux and Windows process ancestry.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "On Linux, the shell is the attacker's main tool (T1059.004 Unix Shell). The most common pattern is fetching a script with curl or wget and running it, sometimes in one line with no file on disk (T1105 Ingress Tool Transfer).",
+        "You need: Atomic Red Team access to a Linux box with Sysmon for Linux, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: Linux processes",
+      "paragraphs": [
+        "Every Linux process has a parent, just like Windows. A user's SSH session starts sshd, which starts a shell such as bash, which starts the user's commands. Sysmon for Linux event 1 records each process with its command line and parent; event 3 records network connections.",
+        "Paths look different: /usr/bin/curl, /bin/bash, /tmp/script.sh. Linux has no file extensions that matter, so a script can be named anything, and folders such as /tmp, /var/tmp and /dev/shm are writable by everyone.",
+        "The same UDM fields apply: target.process.command_line for the command, principal.process.file.full_path for the parent, target.ip for where a connection went."
+      ]
+    },
+    {
+      "heading": "Concepts: download and run",
+      "paragraphs": [
+        "Two-step: curl -o /tmp/x.sh URL, then bash /tmp/x.sh. You see a curl process, a file creation in /tmp and a bash process with the file as argument.",
+        "One-step: curl URL piped into bash or sh. You see curl and bash start at the same moment with the same parent, and no script file on disk. The command line of the parent shell may hold the whole pipe."
+      ],
+      "tip": "Downloads into /tmp or /dev/shm followed by chmod +x are a classic Linux attacker pattern. /dev/shm is held in memory, so files there vanish on reboot."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "On the Linux box, run the Atomic Red Team tests for T1059.004 and T1105 that fetch and run a harmless script. Write down the test numbers and times.",
+        "Run each test's cleanup.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: download and execution",
+      "queries": [
+        {
+          "label": "curl or wget fetching something",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\/(curl|wget)$/ AND principal.hostname = /linux/ nocase",
+          "explain": [
+            {
+              "part": "target.process.file.full_path = /\\/(curl|wget)$/",
+              "meaning": "The program is curl or wget. On Linux the folder separator is a forward slash, escaped here because slashes mark the edges of a regex."
+            },
+            {
+              "part": "principal.hostname = /linux/ nocase",
+              "meaning": "Replace linux with part of your Linux box's name."
+            },
+            {
+              "part": "What to read",
+              "meaning": "The URL and output file in target.process.command_line, and the parent."
+            }
+          ]
+        },
+        {
+          "label": "Download piped into a shell",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(curl|wget)[^|]*\\|\\s*(ba|z)?sh/",
+          "explain": [
+            {
+              "part": "(curl|wget)",
+              "meaning": "The command line contains curl or wget."
+            },
+            {
+              "part": "[^|]*",
+              "meaning": "Any characters that are not a pipe. Square brackets with ^ mean anything except the listed characters."
+            },
+            {
+              "part": "\\|\\s*",
+              "meaning": "A literal pipe, escaped, then optional spaces."
+            },
+            {
+              "part": "(ba|z)?sh",
+              "meaning": "sh, bash or zsh."
+            }
+          ]
+        },
+        {
+          "label": "Where it connected",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND principal.process.file.full_path = /\\/(curl|wget)$/",
+          "explain": [
+            {
+              "part": "What to read",
+              "meaning": "target.ip and target.port: where the script came from."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: who uses curl and wget?",
+      "steps": [
+        "Run the first search over 7 days without the host condition and stack by principal.user.userid.",
+        "Package managers and update scripts use curl and wget legitimately, often as root from cron. Note each user, parent and destination.",
+        "Flag downloads into /tmp, /var/tmp or /dev/shm and any piped into a shell."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the download command, the destination, the shell that ran the script and times.",
+        "Compare this Linux process tree with the Windows discovery tree from F14: what is the same (parent and child, burst timing) and what is different (paths, no extensions, piping).",
+        "Add T1059.004 and T1105 (Linux) to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which process downloaded the script, and from where?",
+      "answer": "curl or wget, from the Atomic test's shell, fetching the test script from the URL in its command line. The NETWORK_CONNECTION shows the destination IP and port."
+    },
+    {
+      "question": "What ran the script?",
+      "answer": "bash or sh, either with the downloaded file as its argument or receiving it through a pipe. Its parent is the same shell that ran curl."
+    },
+    {
+      "question": "Which users ran curl or wget this week?",
+      "answer": "Unique to your lab. Expect root from package updates and your own account from the test. Any service account running curl, or downloads to temp folders, needs an explanation."
+    }
+  ]
+}
