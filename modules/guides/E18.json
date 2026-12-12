@@ -1,0 +1,111 @@
+{
+  "module": "E18",
+  "minutes": 85,
+  "objective": "By the end of this module you can find sudo use and the user it ran as, spot a file gaining the SUID bit, list and judge every SUID binary in your lab, and recommend sudo and SUID hardening using GTFOBins as a reference.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Privilege escalation on Linux means going from a normal user to root. Two of the most common routes abuse features meant to allow controlled elevation: sudo rules (T1548.003) and SUID binaries (T1548.001).",
+        "You need: Atomic Red Team access to a Linux box with Sysmon for Linux and auth logs, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: sudo",
+      "paragraphs": [
+        "sudo runs a command as another user, root by default, if the rules in /etc/sudoers and /etc/sudoers.d/ allow it. Every use is logged to the auth log with the user, the working directory, the target user and the full command.",
+        "Rules that allow a user to run powerful programs without a password, or programs that can start a shell (editors, pagers, interpreters), are effectively full root access.",
+        "In UDM, sudo events may appear as USER_LOGIN or PROCESS_LAUNCH depending on your parser. principal.user.userid is the user who ran sudo and target.user.userid the user it became."
+      ]
+    },
+    {
+      "heading": "Concepts: SUID and GTFOBins",
+      "paragraphs": [
+        "A file with the SUID bit set runs as its owner, not as the person who started it. passwd is SUID root so users can change their own password. If a program that can start a shell or write files is SUID root, any user can become root.",
+        "The bit is set with chmod u+s or chmod 4755. Find all SUID files with: find / -perm -4000 -type f. Errors about folders you cannot read are normal and can be ignored.",
+        "GTFOBins (gtfobins.github.io) lists Unix programs that can be abused when allowed by sudo or set SUID. Use it to judge whether a sudo rule or SUID file is dangerous."
+      ],
+      "tip": "A chmod with u+s or a 4 in the first of four digits is rare in normal admin work. It makes a low-noise saved search."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Run the Atomic Red Team tests for T1548.001 and T1548.003 that set a SUID bit and use sudo on test files. Write down the test numbers and times.",
+        "Run each test's cleanup to remove the SUID bit.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: sudo and SUID",
+      "queries": [
+        {
+          "label": "sudo commands",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\/sudo$/",
+          "explain": [
+            {
+              "part": "principal.process.file.full_path = /\\/sudo$/",
+              "meaning": "The parent is sudo, so the child ran with elevated rights."
+            },
+            {
+              "part": "What to read",
+              "meaning": "target.process.command_line, principal.user.userid and the user the child ran as. The auth log line for sudo also lists the target user."
+            }
+          ]
+        },
+        {
+          "label": "SUID bit set",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /chmod\\s+(u\\+s|[0-7]*4[0-7]{3})\\s/",
+          "explain": [
+            {
+              "part": "chmod\\s+",
+              "meaning": "chmod followed by one or more spaces."
+            },
+            {
+              "part": "u\\+s",
+              "meaning": "The symbolic form. The plus is escaped because + means one or more in a regex."
+            },
+            {
+              "part": "[0-7]*4[0-7]{3}",
+              "meaning": "The number form: a 4 followed by exactly three octal digits, such as 4755. {3} means exactly three of the previous item."
+            },
+            {
+              "part": "\\s",
+              "meaning": "Followed by a space before the file name."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: SUID inventory",
+      "steps": [
+        "On each Linux host run the find command from the concepts section and save the list.",
+        "Compare each file against what your distribution normally ships (passwd, sudo, mount, su, ping and similar).",
+        "Look up anything unusual on GTFOBins and flag any that can start a shell or read and write files."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the sudo commands and SUID change from your tests.",
+        "Recommend hardening: remove NOPASSWD rules, avoid sudo rules for programs on GTFOBins, remove unneeded SUID bits, and keep sudo logging on.",
+        "Add T1548.001 and T1548.003 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which sudo commands ran, and as which user?",
+      "answer": "Processes with sudo as parent, from the test, running as root. The auth log shows the user who ran sudo, TTY, working directory, USER=root and the command."
+    },
+    {
+      "question": "Which file gained the SUID bit?",
+      "answer": "The test file named in a chmod u+s or chmod 4755 command line from the test's shell."
+    },
+    {
+      "question": "List the SUID binaries in your lab and flag any unusual ones",
+      "answer": "Unique to your distribution. Expect passwd, sudo, su, mount, umount, chsh, newgrp and similar. Anything in /tmp, a home folder or that GTFOBins lists as a SUID escape is flagged."
+    }
+  ]
+}
