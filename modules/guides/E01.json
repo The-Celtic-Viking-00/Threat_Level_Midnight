@@ -1,0 +1,126 @@
+{
+  "module": "E01",
+  "minutes": 90,
+  "objective": "By the end of this module you can explain what a LOLBin is, find a built-in Windows binary that downloaded a file, follow it from process launch to network connection to file on disk, and judge whether a given use of certutil or bitsadmin is admin work or attacker work.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Attackers prefer tools that are already on the machine. Signed Microsoft binaries are trusted by antivirus, present on every host and look normal in a process list. Using them is called living off the land, and the binaries are called LOLBins.",
+        "This module opens the Endpoint tier, so it assumes everything from Foundations: process events, parent and child, pivoting and baselining. You need: Atomic Red Team access to the Windows workstation, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 45 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: LOLBins and the LOLBAS project",
+      "paragraphs": [
+        "certutil.exe manages certificates, but it can also download a file from a URL and decode Base64. bitsadmin.exe manages the Background Intelligent Transfer Service and can download files quietly. rundll32.exe runs a function inside a DLL. Each has a real admin purpose and an abuse.",
+        "T1105 Ingress Tool Transfer covers bringing files onto a host. T1218 System Binary Proxy Execution covers running code through a trusted binary so the trusted name, not the attacker's file, appears to be doing the work.",
+        "The LOLBAS project (lolbas-project.github.io) lists every known Windows LOLBin with its legitimate use, its abuse and detection notes. Keep it bookmarked: when you see an unfamiliar Microsoft binary in a hunt, look it up there."
+      ]
+    },
+    {
+      "heading": "Concepts: the name is not enough",
+      "paragraphs": [
+        "certutil.exe runs on many machines for legitimate certificate work, so alerting on its name alone floods you. The arguments carry the signal: -urlcache with -f or -split and a URL means download, and -decode means turning Base64 back into a file.",
+        "The parent matters too. certutil launched by an admin's shell during certificate work is expected. certutil launched by a script host, an Office app or a PowerShell one-liner is not.",
+        "One action leaves three traces with Sysmon: event 1 (the process and its command line), event 3 (the network connection it made) and event 11 (the file it created). Joining them by host, process ID and time tells the whole story."
+      ],
+      "tip": "Sysmon event 3 is often filtered heavily by config to reduce noise. If you find the process and the file but no connection, check whether your Sysmon config logs network events for certutil."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "On the Windows workstation, run the Atomic Red Team tests for T1105 that use certutil and bitsadmin to fetch a harmless file. Write down each test number and time.",
+        "Run each test's cleanup to remove the downloaded file.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: process, connection, file",
+      "queries": [
+        {
+          "label": "certutil or bitsadmin with a URL",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\(certutil|bitsadmin)\\.exe$/ nocase AND target.process.command_line = /https?:\\/\\// nocase",
+          "explain": [
+            {
+              "part": "target.process.file.full_path = /\\\\(certutil|bitsadmin)\\.exe$/ nocase",
+              "meaning": "The new process is certutil.exe or bitsadmin.exe. The doubled backslash matches the folder separator before the name."
+            },
+            {
+              "part": "target.process.command_line = /https?:\\/\\// nocase",
+              "meaning": "The command line contains a web address. s? makes the s optional so both http and https match, and each slash is escaped with a backslash because slashes mark the edges of a regex."
+            },
+            {
+              "part": "What to read",
+              "meaning": "Note principal.process.file.full_path (the parent), principal.user.userid and the process ID of the new process for the next pivots."
+            }
+          ]
+        },
+        {
+          "label": "The connection it made",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND principal.process.file.full_path = /\\\\(certutil|bitsadmin|svchost)\\.exe$/ nocase AND principal.hostname = /workstation/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"NETWORK_CONNECTION\"",
+              "meaning": "Sysmon event 3 after parsing."
+            },
+            {
+              "part": "principal.process.file.full_path",
+              "meaning": "In a network event, the process that opened the connection is the principal. svchost.exe is included because BITS downloads are made by the BITS service inside svchost, not by bitsadmin itself."
+            },
+            {
+              "part": "What to read",
+              "meaning": "target.ip and target.port give where it connected. Compare the time with the process launch."
+            }
+          ]
+        },
+        {
+          "label": "Where the file landed",
+          "query": "metadata.event_type = \"FILE_CREATION\" AND principal.process.file.full_path = /\\\\(certutil|svchost)\\.exe$/ nocase AND principal.hostname = /workstation/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"FILE_CREATION\"",
+              "meaning": "Sysmon event 11: a file was created."
+            },
+            {
+              "part": "target.file.full_path",
+              "meaning": "In the results, this is the path of the new file. Downloads to user-writable folders such as Temp, Downloads or Public are the classic attacker pattern."
+            }
+          ]
+        }
+      ],
+      "tip": "certutil also writes a copy of what it downloads into its own cache folder under the user profile. If you see two file creations for one download, that is why."
+    },
+    {
+      "heading": "Hunt: what does normal look like?",
+      "steps": [
+        "Search PROCESS_LAUNCH for certutil.exe over the last 30 days without the URL condition, and stack by target.process.command_line.",
+        "Write down each distinct argument pattern and whether you can explain it.",
+        "Repeat for bitsadmin.exe and rundll32.exe. rundll32 will be noisy: stack by the DLL name in the command line and look at the rare ones."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the process, connection and file events for each test, with the times.",
+        "Write a short note on how to tell admin use of these tools from attacker use: arguments, parent, user, destination and file location.",
+        "Add T1105 and T1218 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which built-in binary made an outbound connection, and to where?",
+      "answer": "certutil.exe (and, for the BITS test, svchost.exe running the BITS service) connected to the test file's host, shown in target.ip and target.port on the NETWORK_CONNECTION event. The URL is in the certutil or bitsadmin command line."
+    },
+    {
+      "question": "Where did the downloaded file land on disk?",
+      "answer": "In target.file.full_path of a FILE_CREATION event, at the path given in the Atomic test, usually under a Temp or user folder. certutil may also leave a cached copy in its CryptnetUrlCache folder."
+    },
+    {
+      "question": "How often does certutil run in your lab normally, and with which arguments?",
+      "answer": "In most small labs, almost never. Any certutil run with -urlcache, -decode or a URL needs an explanation. Certificate tasks show arguments such as -store or -verify."
+    }
+  ]
+}
