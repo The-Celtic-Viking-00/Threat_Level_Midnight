@@ -1,0 +1,104 @@
+{
+  "module": "A17",
+  "minutes": 80,
+  "objective": "By the end of this module you can find additions to and removals from privileged AD groups, name who changed what and when, measure how long an account held privileges, review what it did while privileged, and write a rule for every Tier 0 group change.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "The quickest way for an attacker with some admin rights to gain full control is to add an account they own to Domain Admins or a similar group (T1098 Account Manipulation). Some add, act and remove within minutes to avoid notice.",
+        "You need: a test account, a privileged lab group, the DC's Security log, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: group change events",
+      "paragraphs": [
+        "On the DC: 4728 means a member was added to a global security group (Domain Admins is one) and 4729 removed. 4732 and 4733 are the same for domain local groups (such as Administrators on the DC), and 4756 and 4757 for universal groups (such as Enterprise Admins).",
+        "Each event names the member added, the group and the account that made the change. In UDM these are GROUP_MODIFICATION, with the member in target.user.userid, the changer in principal.user.userid and the group often in target.group or target.resource.name.",
+        "Security Group Management auditing must be on for these events."
+      ]
+    },
+    {
+      "heading": "Concepts: protected groups",
+      "paragraphs": [
+        "Domain Admins, Enterprise Admins, Schema Admins, Administrators, Account Operators, Backup Operators and a few others are protected. AD regularly resets their permissions from a template object called AdminSDHolder, so a change to AdminSDHolder itself is also a Tier 0 event.",
+        "Legitimate changes to these groups are rare and should follow a change request. A change outside a change window, by an unexpected account, is a strong lead."
+      ],
+      "tip": "Pair each add (4728, 4732, 4756) with the matching remove (4729, 4733, 4757) to measure how long the membership lasted. Minutes-long memberships are suspicious."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "On the DC, add the test account to a privileged lab group, such as Domain Admins. Write the time.",
+        "Log on once with the test account and do something small, such as opening a share, so there is activity to find.",
+        "Remove the account from the group. Write the time and wait about 5 minutes before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: the change and the window",
+      "queries": [
+        {
+          "label": "Members added to security groups",
+          "query": "metadata.product_event_type = \"4728\" OR metadata.product_event_type = \"4732\" OR metadata.product_event_type = \"4756\"",
+          "explain": [
+            {
+              "part": "4728, 4732, 4756",
+              "meaning": "Member added to a global, domain local or universal security group."
+            },
+            {
+              "part": "What to read",
+              "meaning": "target.user.userid (who was added), principal.user.userid (who added them), the group and the time."
+            }
+          ]
+        },
+        {
+          "label": "Members removed",
+          "query": "metadata.product_event_type = \"4729\" OR metadata.product_event_type = \"4733\" OR metadata.product_event_type = \"4757\"",
+          "explain": [
+            {
+              "part": "Pairing",
+              "meaning": "Match each removal to its add by member and group, then subtract the times."
+            }
+          ]
+        },
+        {
+          "label": "What the account did while privileged",
+          "query": "target.user.userid = \"testaccount\" OR principal.user.userid = \"testaccount\"",
+          "explain": [
+            {
+              "part": "OR",
+              "meaning": "The account may appear as either the actor or the target, depending on the event."
+            },
+            {
+              "part": "Time range",
+              "meaning": "Set the search window from the add to the remove."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record who added whom to which group, the times and the duration.",
+        "Write a rule for any change to Tier 0 groups: alert on every add or remove for the protected groups listed above, and on any change to AdminSDHolder (5136 on its object).",
+        "Add T1098 (domain groups) to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Who added whom to which group, and when?",
+      "answer": "A 4728 (or 4732 or 4756, depending on the group type) naming your test account as member, your admin account as the changer, the group name and the time."
+    },
+    {
+      "question": "How long was the account a member?",
+      "answer": "The time between the add event and the matching 4729, 4733 or 4757 remove event. In your test, the few minutes you waited."
+    },
+    {
+      "question": "What did the account do while it was privileged?",
+      "answer": "Everything for the test account between the add and the remove: its logon (4768, 4624) and the share access. In a real case this window is where the attacker used their new rights."
+    }
+  ]
+}
