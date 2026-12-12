@@ -1,0 +1,103 @@
+{
+  "module": "P04",
+  "minutes": 95,
+  "objective": "By the end of this module you can investigate an insider data theft: find files a user accessed for the first time, the archive they built and where it went, measure how much data left and when, and write a facts-only report fit for HR and legal.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "An insider already has valid access (T1078), so there is no exploit to find. The signals are behaviour: touching files they never use, gathering and compressing them (T1560.001 Archive via Utility), and uploading them somewhere outside (T1567.002 Exfiltration to Cloud Storage).",
+        "You need: a test user, a file share with fake sensitive files and 5145 auditing, a lab S3 bucket, your SIEM, a fresh case log and your notes. Plan on 15 minutes of reading, 20 minutes of setup on an earlier day, 50 minutes of hunting and 20 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: behaviour, not access",
+      "paragraphs": [
+        "Every file the insider opens, they are allowed to open. What is unusual is the pattern: many files in a short time, from folders they never visit, often outside working hours or just before leaving.",
+        "5145 events on the file server record each file accessed through the share, by account. Comparing a user's recent file access with their 30-day history shows what is new."
+      ]
+    },
+    {
+      "heading": "Concepts: staging and transfer",
+      "paragraphs": [
+        "Collected files are usually compressed into one archive with 7-Zip, WinRAR, tar or PowerShell's Compress-Archive, often in a temp folder. Sysmon 1 shows the command and Sysmon 11 the archive.",
+        "Transfer to cloud storage shows as a process connecting to a storage endpoint with large network.sent_bytes, and, if the bucket is in your account, PutObject events in CloudTrail."
+      ],
+      "tip": "Insider cases can end up in front of HR, lawyers or a court. Record only facts with evidence, keep exact timestamps and event IDs, and do not guess at motive."
+    },
+    {
+      "heading": "Lab: set the scenario (an earlier day)",
+      "steps": [
+        "Put a folder of fake sensitive files on the share that the test user has never opened, and enable S3 data events on the lab bucket.",
+        "As the test user, copy many of the files to the workstation, compress them into one archive and upload it to the lab bucket with the AWS CLI.",
+        "Delete the local copies and the archive. Keep the uploaded object for evidence.",
+        "Hunt on a later day, starting a fresh case log."
+      ]
+    },
+    {
+      "heading": "Hunt: access, archive, upload",
+      "queries": [
+        {
+          "label": "Files the user accessed on the share",
+          "query": "metadata.product_event_type = \"5145\" AND principal.user.userid = /testuser/ nocase",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Compare target.file.full_path over the last day with the previous 30 days. Paths seen only recently are new to this user."
+            },
+            {
+              "part": "principal.user.userid",
+              "meaning": "Your parser may store the share user as target.user.userid; check one event."
+            }
+          ]
+        },
+        {
+          "label": "Archives created",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(7z|7za|rar|winrar|tar|compress-archive|zip)\\b/ nocase",
+          "explain": [
+            {
+              "part": "\\b",
+              "meaning": "A word boundary: the tool name must end there, so zip matches but zipper does not."
+            },
+            {
+              "part": "What to read",
+              "meaning": "The archive path and the source folder in the command line."
+            }
+          ]
+        },
+        {
+          "label": "Upload to S3",
+          "query": "metadata.product_event_type = \"PutObject\" AND target.resource.name = /lab-bucket-name/",
+          "explain": [
+            {
+              "part": "What to read",
+              "meaning": "principal.user.userid, principal.ip, the object key and the size."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write the report for HR and legal: facts only, each with its evidence (time, host, event ID, field values). Sections: summary, timeline, files accessed, archive, transfer, volume.",
+        "State clearly what the logs cannot show, such as the content of files.",
+        "Add T1560.001 and T1567.002 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which files were accessed that the user had never opened before?",
+      "answer": "The files in the fake sensitive folder, accessed by the test user in 5145 events for the first time in your search window, all within a few minutes."
+    },
+    {
+      "question": "What archive was created, and where did it go?",
+      "answer": "The archive from the compression command line, created in a temp or user folder, then uploaded to the lab bucket by the AWS CLI."
+    },
+    {
+      "question": "How much data left, and when?",
+      "answer": "The archive's size, from network.sent_bytes on the upload connection and the PutObject size in CloudTrail, at the time of the upload."
+    }
+  ]
+}
