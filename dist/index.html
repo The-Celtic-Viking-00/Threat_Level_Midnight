@@ -78,19 +78,18 @@ summary::-webkit-details-marker{display:none}
 .task .tag.r{color:var(--red)}.task .tag.b{color:var(--blue)}.task .tag.g{color:var(--gold)}
 .task em{font-style:normal;font-weight:600;color:var(--mute);font-size:14px;white-space:nowrap}
 .task.on span{text-decoration:line-through;color:var(--mute)}
-.guide{grid-column:1/-1;border:2px solid var(--blue);border-radius:10px;padding:0 16px}
-.guide>summary,.key>summary{display:block;padding:12px 0;font-weight:600;color:var(--blue);min-height:44px}
-.guide section{margin:14px 0}.guide h4{font-size:17px}.guide ol{padding-left:22px}.guide li{margin:4px 0}
-.guide .obj{font-weight:600}.guide .tip{border-left:4px solid var(--gold);padding:6px 10px;background:var(--bg)}
-.guide pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:6px 0}
-.guide dl{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:6px 14px;margin:8px 0}
-.guide dt{font-weight:600}.guide dd{margin:0}.guide .q{margin:14px 0}
+.key>summary{display:block;padding:12px 0;font-weight:600;color:var(--blue);min-height:44px}
+.phase section{margin:14px 0}.phase section h4{font-size:17px}.phase ol{padding-left:22px}.phase li{margin:4px 0}
+.phase .obj{font-weight:600}.phase .tip{border-left:4px solid var(--gold);padding:6px 10px;background:var(--bg)}
+.phase pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:6px 0;overflow-x:auto}
+.phase dl{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:6px 14px;margin:8px 0}
+.phase dt{font-weight:600}.phase dd{margin:0}.phase .q{margin:14px 0}
 .phase{border-radius:8px;padding:2px 14px;margin:14px 0}.phase.atk{border:1px solid var(--red);background:var(--bg)}.phase.def{border:1px solid var(--blue)}
 .phase>h4{display:flex;align-items:center;gap:8px}.phase.atk>h4{color:var(--red)}.phase.def>h4{color:var(--blue)}
 .phase .ph{font-family:ui-monospace,monospace;font-size:13px;font-weight:700;color:#fff;border-radius:5px;padding:1px 7px}.phase.atk .ph{background:var(--red)}.phase.def .ph{background:var(--blue)}
 .phase .tool{font-weight:600;color:var(--mute)}.phase .goal{font-weight:600}
 .key{border-top:1px solid var(--line);margin-top:10px}.key dl{grid-template-columns:1fr}.key dd{margin-bottom:10px;color:var(--mute)}
-@media(max-width:600px){.guide dl{grid-template-columns:1fr}.guide dd{margin-bottom:6px}}
+@media(max-width:600px){.phase dl{grid-template-columns:1fr}.phase dd{margin-bottom:6px}}
 .notes{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:12px}
 .notes label{font-size:14px;font-weight:600;display:grid;gap:4px}
 textarea{min-height:96px;resize:vertical;width:100%}
@@ -100,6 +99,24 @@ footer.band{color:var(--mute);font-size:14px}
 footer p{max-width:80ch;margin:0 0 8px}
 @media(max-width:720px){.lane{grid-template-columns:1fr}.body{grid-template-columns:1fr}.notes{grid-template-columns:1fr}summary{grid-template-columns:auto minmax(0,1fr)}.prog{grid-column:2;text-align:left}}
 @media(prefers-reduced-motion:no-preference){.node,.rankbar i,.prog .bar i{transition:all .25s}}
+/* Each map dot is a link to its own module page, so the browser Back button returns here. */
+a.node{text-decoration:none}
+.maphint,.hint{color:var(--mute);font-size:14px;margin:4px 0 0}.maphint{margin-bottom:10px}
+.rows{display:grid;gap:8px;margin-bottom:4px}
+a.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;text-decoration:none;color:inherit;min-height:44px}
+a.row:hover{border-color:var(--blue)}
+a.row .rid{font:700 14px "Chakra Petch",sans-serif;width:44px;height:44px;border-radius:9px;display:grid;place-items:center;background:var(--bg);border:2px solid var(--line)}
+a.row.done .rid{background:var(--blue);border-color:var(--blue);color:#fff}
+a.row .rt{font-weight:600}a.row .rtier{display:block;color:var(--mute);font-size:13px;font-weight:400}
+a.row .rp{font-size:13px;color:var(--mute);white-space:nowrap}
+.mpage .back{display:inline-block;color:var(--blue);text-decoration:none;font-weight:600;margin-bottom:16px}
+.mpage .back:hover{text-decoration:underline}
+.mhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;margin-bottom:8px}
+.mhead .num{width:56px;height:56px;font-size:17px}
+.mhead small{color:var(--mute);font-size:14px}
+.mpage .body{padding:18px 0 0}
+.mpage .phase{grid-column:1/-1}
+@media(max-width:720px){.mhead{grid-template-columns:auto minmax(0,1fr)}.mhead .prog{grid-column:2;text-align:left}}
 </style>
 </head>
 <body>
@@ -120,23 +137,31 @@ footer p{max-width:80ch;margin:0 0 8px}
 </div></header>
 
 <main>
+<!-- The dashboard: campaign map + search. Shown when the URL has no module in it. -->
+<div id="dash">
 <section class="band"><div class="wrap">
   <h2>Campaign map</h2>
+  <p class="maphint">Click any module to open its own page: the attack to run, then the hunt to catch it.</p>
   <div class="legend"><span><i></i>Not started</span><span><i class="lg-go"></i>In progress</span><span><i class="lg-done"></i>Cleared</span><span><i class="lg-next"></i>Up next</span></div>
   <div class="map" id="map"></div>
 </div></section>
 
 <section class="band flush"><div class="wrap">
   <div class="toolbar">
-    <h2>Modules</h2>
+    <h2>Find a module</h2>
     <label for="tf" class="sr">Filter by tier</label>
     <select id="tf"><option value="all">All tiers</option></select>
     <label for="q" class="sr">Search modules</label>
     <input type="search" id="q" placeholder="Search technique, field, tool">
   </div>
-  <div class="mods" id="mods"></div>
+  <div class="rows" id="results"></div>
+  <p class="hint" id="hint">Pick a tier or search to list modules here, or click any dot on the map above.</p>
   <p class="save" id="saveState">Progress saves on this device.</p>
 </div></section>
+</div>
+
+<!-- One module's own page. Built on demand when the URL names a module, so there is nothing else to scroll past. -->
+<section class="band" id="modpage" hidden><div class="wrap" id="modpageInner"></div></section>
 </main>
 
 <footer class="band"><div class="wrap">
@@ -192,54 +217,84 @@ function drawMap(){
   const nx=nextId();
   // eslint-disable-next-line no-unsanitized/property -- built only from the fixed module data, every string passed through esc()
   $("map").innerHTML=TIERS.map(t=>`<div class="lane"><div><h3>${esc(t.name)}</h3><small>${esc(t.sub)} · ${t.pts} pts a task · ${M.filter(m=>m.tier===t.n).length} of ${t.plan} built</small></div><div class="nodes">${
-    M.filter(m=>m.tier===t.n).map(m=>{const r=ratio(m);const c=r>=1?"done":r>0?"go":"";return `<button class="node ${c} ${m.id===nx?"next":""}" data-go="${m.id}" title="${esc(m.t)}" aria-label="Module ${m.id}: ${esc(m.t)}">${+m.id.slice(1)}</button>`}).join("")
+    M.filter(m=>m.tier===t.n).map(m=>{const r=ratio(m);const c=r>=1?"done":r>0?"go":"";return `<a class="node ${c} ${m.id===nx?"next":""}" href="#${m.id}" title="${esc(m.t)}" aria-label="Module ${m.id}: ${esc(m.t)}">${+m.id.slice(1)}</a>`}).join("")
   }${Array.from({length:Math.max(0,t.plan-M.filter(m=>m.tier===t.n).length)},()=>'<span class="node soon" aria-hidden="true"></span>').join("")}</div></div>`).join("");
 }
-// Full guide: every string from the data passes through esc(); nothing is parsed as markup.
-function guideHTML(g){
+// The full guide, rendered straight onto the module's own page (no collapsing): attack first, then the hunt.
+// Every string from the data passes through esc(); nothing is parsed as markup.
+function guidePhases(g){
   const q=x=>`<div class="q"><b>${esc(x.label)}</b><pre><code>${esc(x.query)}</code></pre><dl>${x.explain.map(e=>`<dt><code>${esc(e.part)}</code></dt><dd>${esc(e.meaning)}</dd>`).join("")}</dl></div>`;
   const sec=s=>`<section><h4>${esc(s.heading)}</h4>${(s.paragraphs||[]).map(p=>`<p>${esc(p)}</p>`).join("")}${(s.steps||[]).length?`<ol>${s.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:""}${(s.queries||[]).map(q).join("")}${s.tip?`<p class="tip">${esc(s.tip)}</p>`:""}</section>`;
   const id=esc(g.module);
   const atk=g.attack?`<section class="phase atk"><h4><span class="ph">${id}-A</span> Attack — run this first</h4>${g.attack.tooling?`<p class="tool">Technique or tool: ${esc(g.attack.tooling)}</p>`:""}<p class="goal">${esc(g.attack.goal)}</p><ol>${g.attack.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></section>`:"";
-  return `<details class="guide"><summary>Open the full module · attack then hunt · about ${Number(g.minutes)||0} minutes</summary>
-   ${atk}
+  return `${atk}
    <section class="phase def"><h4><span class="ph">${id}-D</span> Defend — hunt what you just did</h4>
    <p class="obj">${esc(g.objective)}</p>${g.sections.map(sec).join("")}
-   <details class="key"><summary>Answer key (try the hunt first)</summary><dl>${g.answer_key.map(a=>`<dt>${esc(a.question)}</dt><dd>${esc(a.answer)}</dd>`).join("")}</dl></details></section></details>`;
+   <details class="key"><summary>Answer key (try the hunt first)</summary><dl>${g.answer_key.map(a=>`<dt>${esc(a.question)}</dt><dd>${esc(a.answer)}</dd>`).join("")}</dl></details></section>`;
 }
-function modHTML(m){
+// --- Dashboard: a compact, searchable list of module rows (each row links to its own page). ---
+function progText(m){return st(m.id).done.length+"/"+tasksOf(m).length+" tasks"}
+function rowHTML(m){
+  return `<a class="row ${isDone(m)?"done":""}" href="#${m.id}"><span class="rid">${m.id}</span>`+
+    `<span><span class="rt">${esc(m.t)}</span><span class="rtier">${esc(m.att)} · ${esc(m.host)}</span></span>`+
+    `<span class="rp">${progText(m)}</span></a>`;
+}
+function drawResults(){
+  const tf=$("tf").value,q=$("q").value.trim().toLowerCase();
+  const show=tf!=="all"||!!q;
+  const list=!show?[]:M.filter(m=>{
+    if(tf!=="all"&&String(m.tier)!==tf)return false;
+    if(!q)return true;
+    return [m.id,m.guide?"guide":"",...m.learn,m.t,m.att,m.host,m.red,m.logs,...m.udm,m.note,...m.hunt].join(" ").toLowerCase().includes(q);
+  });
+  // eslint-disable-next-line no-unsanitized/property -- rows built only from fixed module data, every string via esc()
+  $("results").innerHTML=list.map(rowHTML).join("");
+  $("hint").textContent=!show?"Pick a tier or search to list modules here, or click any dot on the map above."
+    :list.length?"":"No module matches that search.";
+}
+// --- One module's own page. ---
+function modPageHTML(m){
   const ts=tasksOf(m),s=st(m.id),n=s.done.length;
-  return `<details class="mod ${isDone(m)?"done":""}" id="${m.id}" data-tier="${m.tier}">
-  <summary><div class="num">${m.id}</div><div class="sum"><h3>${esc(m.t)}</h3><small>${esc(m.att)} · ${esc(m.host)} · 1 to 1.5 h</small></div>
-  <div class="prog">${n}/${ts.length} tasks<div class="bar"><i style="width:${n/ts.length*100}%"></i></div></div></summary>
+  return `<div class="mpage"><a class="back" href="#">&larr; Back to campaign map</a>
+  <div class="mhead"><div class="num">${m.id}</div>
+   <div><h2>${esc(m.t)}</h2><small>${esc(m.att)} · ${esc(m.host)} · 1 to 1.5 h</small></div>
+   <div class="prog">${n}/${ts.length} tasks<div class="bar"><i style="width:${n/ts.length*100}%"></i></div></div></div>
   <div class="body">
    <section class="learn"><h4>What you'll learn</h4><ul>${m.learn.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></section>
    <section class="red"><h4>Red objective</h4><p>${esc(m.red)}</p><h4 class="tel">Telemetry it leaves</h4><p>${esc(m.logs)}</p></section>
    <section class="blue"><h4>UDM fields to hunt in</h4>${m.udm.length?`<ul class="fields">${m.udm.map(f=>`<li><code>${esc(f)}</code></li>`).join("")}</ul>`:`<p>${esc(m.note)}</p>`}</section>
-   ${m.guide?guideHTML(m.guide):""}
+   ${m.guide?guidePhases(m.guide):""}
    <div class="tasks">${ts.map((t,i)=>`<label class="task ${s.done.includes(i)?"on":""}"><input type="checkbox" data-m="${m.id}" data-i="${i}" id="${m.id}-t${i}" ${s.done.includes(i)?"checked":""}><span><span class="tag ${t.k}">${t.tag}</span>${esc(t.txt)}</span><em>+${t.p}</em></label>`).join("")}</div>
    <div class="notes"><label for="${m.id}-n">Field notes<textarea id="${m.id}-n" data-n="${m.id}" maxlength="20000" placeholder="Queries you ran, timestamps, what surprised you"></textarea></label>
    <label for="${m.id}-h">Hours<input type="number" min="0" max="1000" step="0.5" id="${m.id}-h" data-h="${m.id}"></label></div>
-  </div></details>`;
+  </div></div>`;
 }
-function drawMods(){
-  const open=[...document.querySelectorAll("details.mod[open]")].map(d=>d.id);
+let CUR=null; // the module id whose page is open, or null on the dashboard
+function openMod(m){
+  CUR=m.id;
   // eslint-disable-next-line no-unsanitized/property -- fixed module data via esc(); saved notes and hours are set with .value, never markup
-  $("mods").innerHTML=M.map(modHTML).join("");
-  for(const m of M){$(m.id+"-n").value=st(m.id).notes||"";$(m.id+"-h").value=st(m.id).hours||"";if(open.includes(m.id))$(m.id).open=true}
-  filter();
+  $("modpageInner").innerHTML=modPageHTML(m);
+  $(m.id+"-n").value=st(m.id).notes||"";$(m.id+"-h").value=st(m.id).hours||"";
+  $("dash").hidden=true;$("modpage").hidden=false;
+  window.scrollTo(0,0);
 }
-function filter(){
-  const tf=$("tf").value,q=$("q").value.trim().toLowerCase();
-  for(const m of M){const hay=[m.id,m.guide?"guide":"",...m.learn,m.t,m.att,m.host,m.red,m.logs,...m.udm,m.note,...m.hunt].join(" ").toLowerCase();
-    $(m.id).hidden=!((tf==="all"||String(m.tier)===tf)&&(!q||hay.includes(q)))}
+function showDash(){
+  CUR=null;
+  $("modpage").hidden=true;$("dash").hidden=false;$("modpageInner").textContent="";
+  drawMap();drawResults();
 }
-function refreshMod(id){
-  const m=M.find(x=>x.id===id),el=$(id),ts=tasksOf(m),n=st(id).done.length;
-  el.classList.toggle("done",isDone(m));
-  el.querySelector(".prog").firstChild.textContent=n+"/"+ts.length+" tasks";
-  el.querySelector(".prog .bar i").style.width=(n/ts.length*100)+"%";
-  el.querySelectorAll(".task").forEach((l,i)=>l.classList.toggle("on",st(id).done.includes(i)));
+// The URL's hash is the whole view state, so the page is bookmarkable and the Back button just works.
+function route(){
+  const id=decodeURIComponent((window.location.hash||"").replace(/^#/,""));
+  const m=IDS.has(id)?M.find(x=>x.id===id):null;
+  if(m)openMod(m);else showDash();
+}
+function refreshModPage(id){
+  if(CUR!==id)return;
+  const m=M.find(x=>x.id===id),ts=tasksOf(m),n=st(id).done.length;
+  $("modpageInner").querySelector(".prog").firstChild.textContent=n+"/"+ts.length+" tasks";
+  $("modpageInner").querySelector(".prog .bar i").style.width=(n/ts.length*100)+"%";
+  $("modpageInner").querySelectorAll(".task").forEach((l,i)=>l.classList.toggle("on",st(id).done.includes(i)));
 }
 
 let db=null;const timers={};
@@ -254,17 +309,18 @@ function persist(id){
 
 // eslint-disable-next-line no-unsanitized/property -- tier names from fixed data via esc()
 $("tf").innerHTML+=TIERS.map(t=>`<option value="${t.n}">${esc(t.name)}</option>`).join("");
-$("tf").addEventListener("change",filter);
-$("q").addEventListener("input",filter);
-$("map").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;$("tf").value="all";$("q").value="";filter();const d=$(b.dataset.go);d.open=true;d.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})});
-$("mods").addEventListener("change",e=>{
+$("tf").addEventListener("change",drawResults);
+$("q").addEventListener("input",drawResults);
+// Task, hours and notes edits all happen on the open module page.
+$("modpage").addEventListener("change",e=>{
   const c=e.target;
-  if(c.dataset.m){const s=st(c.dataset.m),i=+c.dataset.i;s.done=c.checked?[...new Set([...s.done,i])].sort((a,b)=>a-b):s.done.filter(x=>x!==i);refreshMod(c.dataset.m);drawMap();stats();persist(c.dataset.m)}
+  if(c.dataset.m){const s=st(c.dataset.m),i=+c.dataset.i;s.done=c.checked?[...new Set([...s.done,i])].sort((a,b)=>a-b):s.done.filter(x=>x!==i);refreshModPage(c.dataset.m);stats();persist(c.dataset.m)}
   if(c.dataset.h){const h=Number(c.value);st(c.dataset.h).hours=Number.isFinite(h)?Math.min(1000,Math.max(0,h)):0;stats();persist(c.dataset.h)}
 });
-$("mods").addEventListener("input",e=>{const c=e.target;if(c.dataset.n){st(c.dataset.n).notes=c.value.slice(0,NOTES_MAX);persist(c.dataset.n)}});
+$("modpage").addEventListener("input",e=>{const c=e.target;if(c.dataset.n){st(c.dataset.n).notes=c.value.slice(0,NOTES_MAX);persist(c.dataset.n)}});
+window.addEventListener("hashchange",route);
 
-function render(){drawMap();drawMods();stats()}
+function render(){drawMap();drawResults();stats();route()}
 function start(data){
   if(data&&data.S)S=load(data.S);else{try{S=load(JSON.parse(localStorage.getItem(KEY)||"{}"))}catch{S=Object.create(null)}}
   render();
