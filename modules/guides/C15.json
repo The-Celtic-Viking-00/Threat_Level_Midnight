@@ -1,0 +1,92 @@
+{
+  "module": "C15",
+  "minutes": 120,
+  "objective": "By the end of this module you have proved you can link cloud identity activity to network evidence without hints: find the first malicious API call, trace every identity and resource involved, decide what data left the account, and write an incident report.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "This is the Cloud and network checkpoint. You chain four techniques from this tier into one intrusion: valid cloud credentials used from outside (C02 or C03), cloud discovery (C04), a backdoor access key (C05) and S3 data theft (C07). The order and timing are yours on setup day, and you hunt without notes.",
+        "You need: your SIEM with CloudTrail, GuardDuty, WAF, firewall and flow logs, your coverage sheet and a blank page. Plan on 10 minutes of reading, 80 minutes of hunting and 30 minutes of report writing."
+      ]
+    },
+    {
+      "heading": "Rules of the checkpoint",
+      "paragraphs": [
+        "Setup happens on an earlier day. Build a believable chain with test identities and a bucket of fake files: for example, use a lab key from Kali, enumerate, create a second key on an admin user, then read the bucket with the new key.",
+        "Wait at least a day. On hunt day, search the last 7 days. Use earlier guides for syntax but not your setup notes.",
+        "Timebox each step to 25 minutes and record what you searched if you get stuck."
+      ],
+      "tip": "Follow the access keys. Every CloudTrail event names the key ID, so a new key that appears mid-story is the thread that connects the stages."
+    },
+    {
+      "heading": "Lab: set the scenario (an earlier day)",
+      "steps": [
+        "Prepare the test identities, keys and bucket of fake files the chain needs, with S3 data events on.",
+        "Run the four techniques in the order you chose, following each module's lab steps.",
+        "Clean up: delete created keys and users, rotate the original key, and keep the bucket for evidence.",
+        "Do not record times. Wait at least one day."
+      ]
+    },
+    {
+      "heading": "Hunt: the chain",
+      "steps": [
+        "Find the first outside use of a lab credential: a new IP or user agent for a key or user (C02, C03).",
+        "From that identity, find the enumeration burst and its AccessDenied errors (C04).",
+        "Find the new key or identity it created (C05), and follow the new key.",
+        "Find the S3 reads (C07), count them and sum the bytes. Check firewall and flow logs for the outside IP throughout."
+      ]
+    },
+    {
+      "heading": "Hunt: a first sweep",
+      "queries": [
+        {
+          "label": "Cloud attack leads in one view",
+          "query": "(metadata.product_event_type = /^(List|Describe|Get)/ AND security_result.action = \"BLOCK\") OR metadata.product_event_type = \"CreateAccessKey\" OR metadata.product_event_type = \"CreateUser\" OR (metadata.product_event_type = \"GetObject\" AND target.resource.name = /lab-bucket-name/)",
+          "explain": [
+            {
+              "part": "First group",
+              "meaning": "Denied read calls: the trace of enumeration."
+            },
+            {
+              "part": "CreateAccessKey or CreateUser",
+              "meaning": "Persistence."
+            },
+            {
+              "part": "Last group",
+              "meaning": "Object reads from the lab bucket: the trace of theft. Replace lab-bucket-name."
+            },
+            {
+              "part": "Use",
+              "meaning": "Sort by time and group by access key ID to see how the stages connect."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write the incident report",
+      "steps": [
+        "Summary: what happened, in three or four sentences, including what data left.",
+        "Timeline: time (UTC), identity, access key, source IP, API call or request, and why it matters.",
+        "Scope: every identity, key, resource and IP involved, and which credentials must be treated as compromised.",
+        "Recommendations: at least one detection, one logging change and one hardening step per stage.",
+        "Self-check: compare with your setup and record what you missed."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find the first malicious API call or request",
+      "answer": "The first API call made with the lab credential from the outside IP, typically GetCallerIdentity or a List call, with an unusual user agent."
+    },
+    {
+      "question": "Trace every identity and resource involved",
+      "answer": "The original lab user and its key; the admin user that received a second key; the new key itself; the bucket read; the outside IP throughout; and any GuardDuty findings tied to them."
+    },
+    {
+      "question": "Decide what data, if any, left the account",
+      "answer": "The objects in the GetObject events made with the attacker's key, from the outside IP, with their total bytes. If data events were off, you can only say the bucket was reachable, not what was read."
+    }
+  ]
+}
