@@ -1,0 +1,107 @@
+{
+  "module": "C07",
+  "minutes": 90,
+  "objective": "By the end of this module you can tell S3 data events from management events, count object reads by identity and source, spot bucket policy or ACL changes that expose data, check GuardDuty S3 findings, and estimate what was taken.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "S3 buckets hold much of the data in a typical AWS account, which makes them a top target. Attackers either read the data with stolen credentials (T1530 Data from Cloud Storage) or make it reachable from outside, for example by making a bucket public or copying it to their own account (T1537 Transfer Data to Cloud Account).",
+        "You need: a lab bucket of fake files, S3 data events enabled for it, a lab access key, the Kali box, your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: management versus data events",
+      "paragraphs": [
+        "By default CloudTrail records management events: creating buckets, changing policies, listing buckets. Reading or writing objects (GetObject, PutObject) are data events, which are off by default because they can be very high volume. Without them, you cannot see what was read.",
+        "Data events cost money per event, so enable them on buckets that hold sensitive data. GuardDuty S3 Protection analyses data events and raises findings for anomalous access."
+      ]
+    },
+    {
+      "heading": "Concepts: exposure changes",
+      "paragraphs": [
+        "PutBucketPolicy can grant access to everyone (Principal *) or to another account. PutBucketAcl can grant read to AllUsers. DeletePublicAccessBlock or PutPublicAccessBlock with settings off removes the guard rail that stops public access. Each is a management event, so you see them even without data events.",
+        "Replication to another account (PutBucketReplication) quietly copies every new object out."
+      ],
+      "tip": "network.sent_bytes on GetObject data events, if your parser maps bytesTransferredOut, lets you estimate how much data left. Sum it per identity and source."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Create a lab bucket, upload 20 or more fake files and enable CloudTrail data events for read operations on it.",
+        "Write the current local and UTC time in your notes, and the Kali IP.",
+        "From Kali, with a lab key that can read the bucket, download many of the objects (for example with aws s3 sync to a local folder).",
+        "Delete the downloaded copies, rotate the key and wait about 10 minutes for CloudTrail delivery."
+      ]
+    },
+    {
+      "heading": "Hunt: reads and exposure",
+      "queries": [
+        {
+          "label": "Object reads from the bucket",
+          "query": "metadata.product_event_type = \"GetObject\" AND target.resource.name = /lab-bucket-name/",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = \"GetObject\"",
+              "meaning": "A data event: one object was read."
+            },
+            {
+              "part": "target.resource.name = /lab-bucket-name/",
+              "meaning": "Replace with your bucket name. Some parsers store the bucket in additional fields."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Count by principal.user.userid and principal.ip, and sum network.sent_bytes."
+            }
+          ]
+        },
+        {
+          "label": "Bucket exposure changes",
+          "query": "metadata.product_event_type = /^(PutBucketPolicy|PutBucketAcl|DeleteBucketPolicy|PutPublicAccessBlock|DeletePublicAccessBlock|PutBucketReplication)$/",
+          "explain": [
+            {
+              "part": "The list",
+              "meaning": "Calls that change who can reach a bucket or where its data goes."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.user.userid and the policy or ACL in the request parameters."
+            }
+          ]
+        },
+        {
+          "label": "GuardDuty S3 findings",
+          "query": "security_result.rule_name = /S3\\//",
+          "explain": [
+            {
+              "part": "S3\\/",
+              "meaning": "GuardDuty S3 finding types contain S3/ (for example Exfiltration:S3/AnomalousBehavior). The slash is escaped."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record how many objects were read, by whom, from where, and the total bytes.",
+        "Estimate what was taken and write how you would prove it from logs: the list of object keys from GetObject events, with sizes, is your evidence. Note that without data events this would be impossible.",
+        "Add T1530 and T1537 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "How many objects were read, by whom and from where?",
+      "answer": "One GetObject per file downloaded, from the Kali IP, by the lab user. The count matches the number of files synced."
+    },
+    {
+      "question": "Did any bucket policy or ACL change?",
+      "answer": "Not in your test, unless you changed one. Any PutBucketPolicy, PutBucketAcl or public access block change on the bucket would appear even without data events."
+    },
+    {
+      "question": "Does GuardDuty flag the access pattern?",
+      "answer": "Possibly an S3 anomalous behaviour finding if the volume and source are unusual for the identity. Small lab volumes may not trigger it, which is worth recording."
+    }
+  ]
+}
