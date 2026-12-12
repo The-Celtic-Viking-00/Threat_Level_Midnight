@@ -1,0 +1,115 @@
+{
+  "module": "C01",
+  "minutes": 90,
+  "objective": "By the end of this module you can explain IAM users, roles, groups and policies, tell long-lived access keys from temporary role credentials, find your own console, role and CLI activity in CloudTrail, read how each identity type appears in UDM, and check for root use.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "In the cloud tier, identity is the perimeter. There is no network edge an attacker must cross; whoever holds valid credentials can call the API from anywhere. So every cloud hunt starts with one question: which identity made this call?",
+        "This tier builds on F11. You need: console access to your lab AWS account, the AWS CLI with a lab access key, a lab role you can assume, your SIEM and your notes. Plan on 30 minutes of reading, 10 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: IAM building blocks",
+      "paragraphs": [
+        "An IAM user is a long-lived identity, usually for a person or an old application. A role is an identity with no password or keys of its own; something assumes it and gets temporary credentials. A group collects users so policies can be attached once. A policy is a JSON document listing allowed or denied actions on resources.",
+        "Access keys (an ID starting AKIA and a secret) belong to users and never expire unless rotated. AssumeRole returns temporary credentials (an ID starting ASIA, a secret and a session token) that expire, typically after one hour.",
+        "The root user is the account's owner identity. It can do anything, cannot be limited by IAM policies and should be locked away with MFA and almost never used."
+      ]
+    },
+    {
+      "heading": "Concepts: userIdentity in UDM",
+      "paragraphs": [
+        "Every CloudTrail event has a userIdentity block. Its type is IAMUser, AssumedRole, Root, AWSService or a federated type. The ARN says exactly who: for a user, arn:aws:iam::account:user/name; for a role session, arn:aws:sts::account:assumed-role/RoleName/SessionName.",
+        "Parsers usually map the ARN or user name into principal.user.userid, the access key ID into a field such as principal.user.product_object_id or additional fields, and the identity type into extensions.auth.type or additional fields. Find these in one of your events and write the mapping down.",
+        "The session name in an assumed-role ARN is often set by whoever assumed the role, so it can identify the person behind a shared role."
+      ],
+      "tip": "Search for the access key ID when you need to know exactly which credential was used. Two calls from the same user with different key IDs came from different credentials."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, and your public IP.",
+        "Sign in to the console as your lab IAM user.",
+        "Assume a lab role, either with Switch Role in the console or aws sts assume-role in the CLI.",
+        "Run one read-only CLI command with your access key, such as aws sts get-caller-identity. Wait about 10 minutes for CloudTrail delivery."
+      ]
+    },
+    {
+      "heading": "Hunt: three identities",
+      "queries": [
+        {
+          "label": "Your console sign-in",
+          "query": "metadata.product_event_type = \"ConsoleLogin\" AND principal.ip = \"203.0.113.10\"",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = \"ConsoleLogin\"",
+              "meaning": "The CloudTrail eventName for a console sign-in."
+            },
+            {
+              "part": "principal.ip",
+              "meaning": "Replace with your public IP."
+            }
+          ]
+        },
+        {
+          "label": "Your AssumeRole call",
+          "query": "metadata.product_event_type = \"AssumeRole\" AND principal.ip = \"203.0.113.10\"",
+          "explain": [
+            {
+              "part": "What to read",
+              "meaning": "Who assumed it (principal.user.userid) and the role in the request parameters or target.resource.name."
+            }
+          ]
+        },
+        {
+          "label": "Your CLI call",
+          "query": "metadata.product_event_type = \"GetCallerIdentity\"",
+          "explain": [
+            {
+              "part": "What to read",
+              "meaning": "network.http.user_agent should start with aws-cli, and the access key ID should start with AKIA."
+            }
+          ]
+        },
+        {
+          "label": "Root use in 90 days",
+          "query": "extensions.auth.type = \"Root\" OR principal.user.userid = /:root$/",
+          "explain": [
+            {
+              "part": "extensions.auth.type = \"Root\"",
+              "meaning": "The identity type, if your parser maps it here."
+            },
+            {
+              "part": "principal.user.userid = /:root$/",
+              "meaning": "The root ARN ends in :root. Set the time range to 90 days."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write an identity map of your AWS account: every IAM user, role and group, which policies each has, which have access keys and when each key was last used (the IAM credential report shows this).",
+        "Record how each identity type looks in principal.user.userid in your SIEM.",
+        "Record whether root was used in the last 90 days, and why if it was."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find your console sign-in, your AssumeRole call and your CLI call",
+      "answer": "A ConsoleLogin from your IP with your IAM user, an AssumeRole naming your role, and a GetCallerIdentity with an aws-cli user agent. The calls made under the role show an ASIA key ID and an assumed-role ARN."
+    },
+    {
+      "question": "How does each identity type appear in principal.user.userid?",
+      "answer": "IAM user: arn:aws:iam::account:user/name or just the name. Assumed role: arn:aws:sts::account:assumed-role/Role/Session. Root: arn:aws:iam::account:root. The exact form depends on your parser."
+    },
+    {
+      "question": "Has the root account been used in the last 90 days?",
+      "answer": "Ideally no. If yes, each use should have a reason such as billing changes or initial setup. Unexplained root use is a high-priority finding."
+    }
+  ]
+}
