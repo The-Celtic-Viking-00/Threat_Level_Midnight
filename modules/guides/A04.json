@@ -1,0 +1,109 @@
+{
+  "module": "A04",
+  "minutes": 85,
+  "objective": "By the end of this module you can find domain reconnaissance commands on a workstation, cluster them by user and time, tell which groups and trusts were queried, and separate attacker recon from a help desk admin's routine work.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Once inside a domain, an attacker needs a map: who the admins are, which groups exist, which other domains are trusted. Built-in tools answer all of this (T1087.002 Domain Account Discovery, T1069.002 Domain Groups, T1482 Domain Trust Discovery).",
+        "You need: Atomic Red Team access to the domain-joined workstation, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the recon toolkit",
+      "paragraphs": [
+        "net user /domain and net group \"Domain Admins\" /domain list accounts and group members. nltest /domain_trusts and nltest /dclist list trusts and DCs. PowerShell's Get-ADUser, Get-ADGroupMember and Get-ADTrust do the same, as do ADSI and LDAP queries from scripts.",
+        "These are the domain version of the F14 discovery commands, and they leave the same kind of trail: short-lived processes from one parent in a burst."
+      ]
+    },
+    {
+      "heading": "Concepts: why context matters",
+      "paragraphs": [
+        "Help desk staff and admins run these commands too, usually from admin workstations or servers, one or two at a time, during work hours. An ordinary user's workstation running a dozen in two minutes is very different.",
+        "On the DC, event 4661 (a handle to a SAM object was requested) can show remote enumeration of users and groups, but only if SAM auditing is configured, and it is noisy. The workstation's process events are usually the clearer signal."
+      ],
+      "tip": "net.exe often starts net1.exe to do the real work. Count them as one command, or you will double your numbers."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "On the domain-joined workstation, run the Atomic Red Team tests for T1087.002, T1069.002 and T1482. Write down the test numbers and times.",
+        "Run any cleanups.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: the recon burst",
+      "queries": [
+        {
+          "label": "Domain recon commands",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(net1?(\\.exe)?\\s+(user|group|accounts)\\s.*\\/domain|nltest.*(domain_trusts|dclist|dsgetdc)|get-ad(user|group|groupmember|trust|computer|domain))/ nocase",
+          "explain": [
+            {
+              "part": "net1?(\\.exe)?\\s+(user|group|accounts)\\s.*\\/domain",
+              "meaning": "net or net1, optionally with .exe, then user, group or accounts, then later /domain."
+            },
+            {
+              "part": "nltest.*(domain_trusts|dclist|dsgetdc)",
+              "meaning": "nltest with any of its trust or DC listing options."
+            },
+            {
+              "part": "get-ad(user|group|groupmember|trust|computer|domain)",
+              "meaning": "PowerShell Active Directory module commands."
+            },
+            {
+              "part": "|",
+              "meaning": "Each top-level alternative is separated by a pipe, inside one outer bracket."
+            }
+          ]
+        },
+        {
+          "label": "Everything that user ran in the window",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.user.userid = \"LAB\\\\user\" AND principal.hostname = /workstation/ nocase",
+          "explain": [
+            {
+              "part": "principal.user.userid",
+              "meaning": "Replace with the account from the first search, backslash doubled inside quotes."
+            },
+            {
+              "part": "Why",
+              "meaning": "Sorting by time shows the order of the recon and what came right before and after."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: admin or attacker?",
+      "steps": [
+        "Run the first search over 30 days without a host condition and stack by principal.user.userid and principal.hostname.",
+        "For each user and host pair, write whether it is an admin doing their job or something to explain.",
+        "Write down the features that separate them in your lab: host type, account type, time of day, number of commands in a burst."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the commands, their order, the user and the groups and trusts queried.",
+        "List the accounts and groups an attacker would have learned about, ranked by value: Domain Admins and Enterprise Admins first, then service and backup accounts, then the rest.",
+        "Add T1087.002, T1069.002 and T1482 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which recon commands ran, in what order and by whom?",
+      "answer": "A burst of net user /domain, net group ... /domain and nltest commands from the Atomic test's PowerShell or cmd, by the account you ran the test as, within a minute or two."
+    },
+    {
+      "question": "Which groups and trusts were queried?",
+      "answer": "From the command lines: usually Domain Admins, Enterprise Admins and Domain Users, plus a trust listing with nltest /domain_trusts. Your test definitions name the exact groups."
+    },
+    {
+      "question": "How would you tell this apart from a help desk admin's daily work?",
+      "answer": "Help desk work is usually one or two lookups at a time, from an admin host, about specific users. Recon is broad (all admins, all trusts), fast and from an ordinary workstation, often outside a ticket."
+    }
+  ]
+}
