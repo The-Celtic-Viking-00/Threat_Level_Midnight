@@ -1,0 +1,100 @@
+{
+  "module": "C05",
+  "minutes": 80,
+  "objective": "By the end of this module you can find new IAM users, access keys and console passwords in CloudTrail, name who created them and from where, spot users with two active keys, check whether new identities were used, and write a rule for identity creation outside your normal process.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Once an attacker has admin-level access, they make sure they can come back: a new IAM user (T1136.003 Create Cloud Account) or, more quietly, a second access key on an existing user (T1098.001 Additional Cloud Credentials). Rotating the stolen key does not remove either.",
+        "You need: a lab admin key, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the calls",
+      "paragraphs": [
+        "CreateUser makes a new IAM user. CreateAccessKey gives a user an access key; if the request names another user, it is a backdoor key on that user. CreateLoginProfile gives a user a console password. UpdateLoginProfile changes one.",
+        "IAM allows two access keys per user, so a second key on a user that normally has one is easy to miss in the console but plain in CloudTrail.",
+        "In UDM, the actor is principal.user.userid and the user acted on is often target.user.userid, taken from the request parameters."
+      ]
+    },
+    {
+      "heading": "Concepts: normal process",
+      "paragraphs": [
+        "In most accounts, IAM identities are created rarely, by a small set of admins or by infrastructure as code (with a known role and user agent such as Terraform). Anything else creating identities deserves a look.",
+        "CreateAccessKey for a different user, especially an admin or a service user, is a high-value signal."
+      ],
+      "tip": "The IAM credential report lists every user, how many keys each has and when each key was last used. Download it after the lab to check."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, and your IP.",
+        "With the lab admin key, create a test IAM user, and create a second access key on an existing lab user.",
+        "Use the new key once with a harmless call, such as aws sts get-caller-identity.",
+        "Delete the test user and the extra key. Wait about 10 minutes for CloudTrail delivery."
+      ]
+    },
+    {
+      "heading": "Hunt: new identities",
+      "queries": [
+        {
+          "label": "Identities and credentials created",
+          "query": "metadata.product_event_type = \"CreateUser\" OR metadata.product_event_type = \"CreateAccessKey\" OR metadata.product_event_type = \"CreateLoginProfile\"",
+          "explain": [
+            {
+              "part": "OR",
+              "meaning": "Any of the three calls."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.user.userid (who), target.user.userid (for whom), principal.ip and network.http.user_agent."
+            }
+          ]
+        },
+        {
+          "label": "Keys created for someone else",
+          "query": "metadata.product_event_type = \"CreateAccessKey\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Compare principal.user.userid and target.user.userid on each result. When they differ, the key was made for another user."
+            }
+          ]
+        },
+        {
+          "label": "Was the new key used?",
+          "query": "principal.user.product_object_id = \"AKIANEWKEYID\"",
+          "explain": [
+            {
+              "part": "principal.user.product_object_id",
+              "meaning": "Replace with the new key's ID from the CreateAccessKey response elements. Any result means it was used."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record each identity and key created, who created it, from where, and whether it was used before deletion.",
+        "Write a rule for IAM identity creation outside your normal process: alert on CreateUser, CreateLoginProfile and CreateAccessKey by any identity other than your approved admins and automation role, and always when CreateAccessKey targets another user.",
+        "Add T1136.003 and T1098.001 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which identities were created, by whom and from where?",
+      "answer": "A CreateUser for the test user and a CreateAccessKey naming the existing lab user, both by your admin identity from your IP."
+    },
+    {
+      "question": "Does any user now have two active keys?",
+      "answer": "During your test, the existing lab user had two keys until you deleted one. The credential report or two un-deleted CreateAccessKey events for one user shows this."
+    },
+    {
+      "question": "Were the new identities used before they were deleted?",
+      "answer": "Yes, once: a GetCallerIdentity with the new key's ID. Then a DeleteAccessKey and DeleteUser from your cleanup."
+    }
+  ]
+}
