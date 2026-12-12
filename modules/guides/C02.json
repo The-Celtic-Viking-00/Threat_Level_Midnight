@@ -1,0 +1,100 @@
+{
+  "module": "C02",
+  "minutes": 80,
+  "objective": "By the end of this module you can find every console sign-in without MFA, spot sign-ins from IPs or user agents new for that user, check for failed attempts before a success, and recommend MFA and sign-in policies.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "A stolen console password is one of the most common ways into a cloud account (T1078.004 Valid Accounts: Cloud Accounts). MFA stops most of these. Hunting sign-ins tells you who still signs in without it and whether anyone signed in from somewhere they never have.",
+        "You need: a lab IAM user without MFA, a second network such as a phone hotspot, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: ConsoleLogin",
+      "paragraphs": [
+        "Each console sign-in writes a ConsoleLogin event. responseElements shows ConsoleLogin Success or Failure, and additionalEventData includes MFAUsed (Yes or No) and the LoginTo URL.",
+        "In UDM, success or failure usually lands in security_result.action (ALLOW or BLOCK) and MFAUsed in additional.fields. principal.ip and network.http.user_agent show where and with what browser.",
+        "Failed sign-ins for IAM users record the user name only if it exists; failures for unknown names may show as HIDDEN_DUE_TO_SECURITY_REASONS."
+      ]
+    },
+    {
+      "heading": "Concepts: what is new",
+      "paragraphs": [
+        "A sign-in from an IP, country or user agent never seen for that user is the cloud version of the new host pairing from A11. Keep a per-user history of sign-in IPs and agents.",
+        "Several failures followed by a success from one IP is password guessing, as in F16. A success from a new IP without MFA is the highest-priority combination."
+      ],
+      "tip": "GuardDuty may flag unusual console sign-ins, but it uses its own baseline. Your own per-user history catches what it misses."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Connect to a different network, such as a phone hotspot, and note its public IP.",
+        "Sign in to the console as the lab user without MFA. Optionally type a wrong password once first.",
+        "Switch back to your normal network. Wait about 10 minutes for CloudTrail delivery."
+      ]
+    },
+    {
+      "heading": "Hunt: sign-ins",
+      "queries": [
+        {
+          "label": "Sign-ins without MFA",
+          "query": "metadata.product_event_type = \"ConsoleLogin\" AND additional.fields[\"MFAUsed\"] = \"No\"",
+          "explain": [
+            {
+              "part": "additional.fields[\"MFAUsed\"] = \"No\"",
+              "meaning": "The MFA flag from additionalEventData. The key name depends on your parser; check one event."
+            },
+            {
+              "part": "Time range",
+              "meaning": "Run over 90 days to find every user still signing in without MFA."
+            }
+          ]
+        },
+        {
+          "label": "Sign-ins by user and IP",
+          "query": "metadata.product_event_type = \"ConsoleLogin\" AND security_result.action = \"ALLOW\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Stack by principal.user.userid and principal.ip over 90 days. An IP that appears only once for a user is new."
+            }
+          ]
+        },
+        {
+          "label": "Failures before the success",
+          "query": "metadata.product_event_type = \"ConsoleLogin\" AND security_result.action = \"BLOCK\"",
+          "explain": [
+            {
+              "part": "What to read",
+              "meaning": "principal.ip and principal.user.userid, and the time compared with the next success."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record each sign-in from your test: IP, MFA, user agent, success or failure.",
+        "Recommend MFA and sign-in policies: MFA required for every human user, an IAM policy that denies actions without aws:MultiFactorAuthPresent, root MFA with hardware keys, and federated sign-in through an identity provider where possible.",
+        "Add T1078.004 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find every ConsoleLogin without MFA",
+      "answer": "Your test sign-in with MFAUsed No, plus any other lab users signing in without MFA in the last 90 days. Each is a gap to fix."
+    },
+    {
+      "question": "Which sign-ins came from an IP never seen before for that user?",
+      "answer": "Your hotspot IP for the lab user, if it never appeared before. Stacking sign-ins by user and IP shows it with a count of 1."
+    },
+    {
+      "question": "Were there failed sign-ins before the success?",
+      "answer": "Only if you typed a wrong password: a ConsoleLogin with Failure (BLOCK) from the hotspot IP just before the success."
+    }
+  ]
+}
