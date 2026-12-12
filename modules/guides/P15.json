@@ -1,0 +1,96 @@
+{
+  "module": "P15",
+  "minutes": 120,
+  "objective": "By the end of this module you have hunted a full multi-day intrusion across endpoint, Active Directory and cloud entirely on your own: found initial access and patient zero, reconstructed the campaign with timestamps, scoped every affected host, account and cloud resource, and written a full report.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "This is the grand campaign: the final exam of the hunting tiers. You design an intrusion of at least eight techniques drawn from every tier, run it over several days, wait a week, then hunt it from scratch. Its findings become the case you respond to in the Incident response tier.",
+        "You need: your whole lab and AWS account, your SIEM, every earlier guide for reference, a fresh case log and your notes. This module may take more than one session. Plan at least two hours of hunting and an hour for the report."
+      ]
+    },
+    {
+      "heading": "Rules of the campaign",
+      "paragraphs": [
+        "Design it like a real intrusion: initial access, execution, persistence, credential access, lateral movement, a move into the cloud and an objective such as data theft. Use at least eight techniques from at least four tiers.",
+        "Write your design in a sealed note you do not open until the self-check. Run the steps over several days at irregular times, then wait a full week.",
+        "Hunt without your design note. Use your case log, the P01 models and everything you have learned."
+      ],
+      "tip": "Start with the highest-confidence signals from across the tiers: Office spawning shells, LSASS access, new admin group members, CreateAccessKey for another user, web server spawning shells. Each is a door into the campaign."
+    },
+    {
+      "heading": "Lab: plan and run (earlier days)",
+      "steps": [
+        "Write the campaign design: each step, its technique, the host or account and the order. Seal it.",
+        "Prepare any test accounts, keys, buckets and files the steps need.",
+        "Run the steps over several days at irregular times, then clean up as each module describes.",
+        "Wait at least one week before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: the campaign",
+      "steps": [
+        "Run your highest-confidence searches from every tier over the last two weeks and log each lead.",
+        "Work forwards from the earliest suspicious event to find initial access and patient zero, and backwards from the latest to find the objective.",
+        "Pivot on every account, host, IP and access key, keeping your case log current.",
+        "Build one timeline across endpoint, AD, network and cloud, and a Diamond Model for the whole campaign."
+      ]
+    },
+    {
+      "heading": "Hunt: a cross-tier sweep",
+      "queries": [
+        {
+          "label": "High-confidence doors into the campaign",
+          "query": "(metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\(winword|excel|outlook|w3wp)\\.exe$/ nocase AND target.process.file.full_path = /\\\\(powershell|cmd)\\.exe$/ nocase) OR (metadata.event_type = \"PROCESS_OPEN\" AND target.process.file.full_path = /\\\\lsass\\.exe$/ nocase) OR metadata.product_event_type = \"4728\" OR metadata.product_event_type = \"CreateAccessKey\"",
+          "explain": [
+            {
+              "part": "First group",
+              "meaning": "Office or the IIS worker spawning shells: initial access or a web shell."
+            },
+            {
+              "part": "Second group",
+              "meaning": "LSASS access: credential theft."
+            },
+            {
+              "part": "4728",
+              "meaning": "A member added to a privileged global group."
+            },
+            {
+              "part": "CreateAccessKey",
+              "meaning": "Cloud persistence."
+            },
+            {
+              "part": "Use",
+              "meaning": "Each hit is a door. Follow each through your case log."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write the report",
+      "steps": [
+        "Executive summary: one page for a non-technical reader, with what happened, what was affected and what to do.",
+        "Technical timeline: every step with time (UTC), host or resource, identity, technique and evidence.",
+        "Scope: every affected host, account and cloud resource, and every credential to treat as stolen.",
+        "Recommendations by stage, and the gaps you found.",
+        "Self-check: open your design note, compare and record what you missed and why. Keep the report: the Incident response tier uses it."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find initial access and patient zero",
+      "answer": "The first step of your design: the host and account where it happened, found through its earliest suspicious event, such as an Office child process or a web shell request."
+    },
+    {
+      "question": "Reconstruct the full campaign with timestamps",
+      "answer": "A full timeline matching your design, step by step, with times from the logs. Steps you could not find should be listed with the reason."
+    },
+    {
+      "question": "Scope every affected host, account and cloud resource",
+      "answer": "Every host, account, access key and cloud resource your design touched, plus anything those credentials could reach. Your self-check confirms whether the scope was complete."
+    }
+  ]
+}
