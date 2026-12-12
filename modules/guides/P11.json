@@ -1,0 +1,95 @@
+{
+  "module": "P11",
+  "minutes": 95,
+  "objective": "By the end of this module you can explain golden and silver tickets, find service tickets used without a matching TGT, spot logons under a forged identity, recognise odd ticket properties, and explain why the krbtgt reset is done twice.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "With the krbtgt hash from a DCSync (P10), an attacker can forge their own TGTs for any account, with any group memberships, for years: a golden ticket (T1558.001). With a service account's hash, they can forge service tickets for that one service without asking the DC at all: a silver ticket (T1558.002).",
+        "You need: the krbtgt hash from P10's lab DCSync, the domain-joined workstation, the DC's Security log, your SIEM, a fresh case log and your notes. Plan on 25 minutes of reading, 15 minutes of setup, 45 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: what forgery skips",
+      "paragraphs": [
+        "A golden ticket is a TGT the DC never issued, so there is no 4768 for it. When it is used to get service tickets, the DC logs 4769 from a host with no preceding 4768 for that account, the same mismatch you hunted in A12.",
+        "A silver ticket is presented straight to the service, so the DC logs nothing at all. Only the target host's 4624 shows the logon. The account name in it may even be one that does not exist."
+      ]
+    },
+    {
+      "heading": "Concepts: odd properties",
+      "paragraphs": [
+        "Forged tickets often have unusual properties: very long lifetimes (default tools once used 10 years), account names that do not exist or do not match their SID, RC4 encryption in an AES-only domain, or group memberships the account does not really have.",
+        "Newer Windows updates add checks (PAC validation and the account's real SID) that make some forged tickets fail. Failures with result codes in 4769 can be a sign of attempts."
+      ],
+      "tip": "Reset krbtgt twice because the DC keeps the current and the previous krbtgt key. After one reset, tickets signed with the old key still validate; after the second, they do not. Wait at least the maximum ticket lifetime and full replication between resets."
+    },
+    {
+      "heading": "Lab: set the scenario",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Following the Atomic Red Team documentation for T1558.001, forge a golden ticket for a test account using the lab krbtgt hash from P10, and use it once to open a share.",
+        "Purge tickets with klist purge.",
+        "Reset krbtgt twice as described in the tip, then hunt with a fresh case log."
+      ]
+    },
+    {
+      "heading": "Hunt: tickets from nowhere",
+      "queries": [
+        {
+          "label": "Service tickets for the account",
+          "query": "metadata.product_event_type = \"4769\" AND target.user.userid = /testaccount/ nocase",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "List principal.ip for each 4769, then compare with the 4768 events for the account. A 4769 IP with no 4768 is the forged ticket's host."
+            }
+          ]
+        },
+        {
+          "label": "TGTs for the account",
+          "query": "metadata.product_event_type = \"4768\" AND target.user.userid = /testaccount/ nocase",
+          "explain": [
+            {
+              "part": "Why",
+              "meaning": "The comparison set for the first search."
+            }
+          ]
+        },
+        {
+          "label": "Logons under the forged identity",
+          "query": "metadata.product_event_type = \"4624\" AND target.user.userid = /testaccount/ nocase",
+          "explain": [
+            {
+              "part": "What to read",
+              "meaning": "The host, source IP and the security ID in the event. A name and SID that do not match the real account are a strong sign."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the mismatched 4769, the host and the logons that followed.",
+        "Explain why a krbtgt reset must be done twice, and when: after removing the attacker's access, with at least the maximum ticket lifetime and full replication between resets.",
+        "Add T1558.001 and T1558.002 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find 4769 events with no matching 4768 from that host",
+      "answer": "4769 events for the test account from the workstation's IP with no 4768 for that account from that IP: the golden ticket being used."
+    },
+    {
+      "question": "Which logons used the forged identity?",
+      "answer": "The 4624 on the server hosting the share, for the test account, from the workstation, right after the mismatched 4769. With a silver ticket, this would be the only event."
+    },
+    {
+      "question": "What would make this impossible to repeat after recovery?",
+      "answer": "Resetting krbtgt twice, with the waiting time between, invalidates every ticket signed with the stolen key. Removing replication rights and the attacker's other footholds stops them taking the new key."
+    }
+  ]
+}
