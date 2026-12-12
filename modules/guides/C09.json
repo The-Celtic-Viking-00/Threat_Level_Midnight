@@ -1,0 +1,103 @@
+{
+  "module": "C09",
+  "minutes": 90,
+  "objective": "By the end of this module you can explain the instance metadata service, find a process on an instance querying it for role credentials, detect those credentials used from outside the instance, read the GuardDuty finding, and recommend enforcing IMDSv2.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Every EC2 instance can ask a special local address, 169.254.169.254, for information about itself, including temporary credentials for its IAM role. An attacker with code execution on the instance, or a server-side request forgery bug in a web app, can read those credentials and use them from anywhere (T1552.005 Cloud Instance Metadata API).",
+        "You need: a lab EC2 instance with an IAM role and Sysmon for Linux, the Kali box, your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: IMDSv1 and IMDSv2",
+      "paragraphs": [
+        "IMDSv1 answers any simple GET request, which is why server-side request forgery bugs can steal credentials through it. IMDSv2 requires a session token obtained first with a PUT request and a special header, which most forgery bugs cannot send.",
+        "The role credentials live at /latest/meta-data/iam/security-credentials/RoleName. They are temporary (ASIA key IDs) and rotate automatically, but are valid for hours."
+      ]
+    },
+    {
+      "heading": "Concepts: credentials used elsewhere",
+      "paragraphs": [
+        "When the instance uses its own role, CloudTrail shows the assumed-role ARN with the instance ID as session name, and a source IP belonging to the instance or AWS. The same credentials used from Kali show the same role and session name but an outside IP.",
+        "GuardDuty raises UnauthorizedAccess:IAMUser/InstanceCredentialExfiltration.OutsideAWS (high severity) when instance credentials are used from outside AWS, and an InsideAWS variant when used from another AWS account."
+      ],
+      "tip": "On the instance, curl or wget to 169.254.169.254 by anything other than the AWS agents and SDKs is worth a look."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, and the Kali IP.",
+        "On the lab instance, read the role credentials from the metadata service, for example with curl to the security-credentials path.",
+        "Use them once from Kali with a harmless call such as aws sts get-caller-identity, setting the key, secret and session token as environment variables.",
+        "Stop using them; they expire on their own. Optionally restart the instance to rotate them. Wait about 10 minutes before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: from instance to outside",
+      "queries": [
+        {
+          "label": "Metadata queries on the instance",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /169\\.254\\.169\\.254/",
+          "explain": [
+            {
+              "part": "169\\.254\\.169\\.254",
+              "meaning": "The metadata address, with each dot escaped so it means a literal dot."
+            },
+            {
+              "part": "What to read",
+              "meaning": "target.process.file.full_path (curl, wget, python), principal.process (parent) and principal.user.userid."
+            }
+          ]
+        },
+        {
+          "label": "The role's calls by source",
+          "query": "principal.user.userid = /assumed-role\\/lab-role-name\\//",
+          "explain": [
+            {
+              "part": "principal.user.userid",
+              "meaning": "The assumed-role ARN for the instance's role. Replace lab-role-name."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Stack by principal.ip. The instance's own IP or AWS addresses are expected; the Kali IP is the theft."
+            }
+          ]
+        },
+        {
+          "label": "GuardDuty finding",
+          "query": "security_result.rule_name = /InstanceCredentialExfiltration/",
+          "explain": [
+            {
+              "part": "What to read",
+              "meaning": "security_result.severity and the remote IP in the finding details."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the process that queried the metadata service, the outside use and the GuardDuty finding.",
+        "Recommend enforcing IMDSv2: set HttpTokens to required on every instance (and in launch templates), set the hop limit to 1 where containers are not involved, and alert on IMDSv1 use with the MetadataNoToken CloudWatch metric.",
+        "Add T1552.005 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which process on the instance queried the metadata service?",
+      "answer": "curl (or whatever you used) with 169.254.169.254 in the command line, started from your shell on the instance, by your user."
+    },
+    {
+      "question": "Where were the role credentials used from?",
+      "answer": "The Kali IP, on GetCallerIdentity, under the instance role's assumed-role ARN. All other calls by that session come from the instance or AWS addresses."
+    },
+    {
+      "question": "Which GuardDuty finding fired, and at what severity?",
+      "answer": "UnauthorizedAccess:IAMUser/InstanceCredentialExfiltration.OutsideAWS at high severity, naming the role and the Kali IP. It can take some minutes to appear."
+    }
+  ]
+}
