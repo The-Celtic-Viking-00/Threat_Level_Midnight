@@ -1,0 +1,100 @@
+{
+  "module": "A12",
+  "minutes": 95,
+  "objective": "By the end of this module you can explain pass-the-ticket, find a service ticket request from a host that never requested the account's TGT, follow it to the logon on the target, and write correlation logic that pairs TGT and service ticket requests by host.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "A Kerberos ticket is a ticket: whoever holds it can use it. Attackers export tickets from memory on one machine and import them on another, then use them to reach services as the victim (T1550.003 Pass the Ticket). No password or hash is needed while the ticket is valid.",
+        "You need: a test account, the domain-joined workstation and a second session or host, the DC's Security log, your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 45 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the mismatch",
+      "paragraphs": [
+        "Normally, the host that requests an account's TGT (4768) is the same host that later requests service tickets with it (4769). Both events carry the client IP address.",
+        "When a TGT is stolen and reused elsewhere, the new host requests service tickets (4769) for the account without ever having requested its TGT (4768). That mismatch is the core signal.",
+        "Other signs: tickets used long after they should have been renewed, odd encryption types, or an account suddenly appearing on a host it never used."
+      ]
+    },
+    {
+      "heading": "Concepts: correlation logic",
+      "paragraphs": [
+        "Step 1: for each account, list the client IPs in its 4768 events over the last 10 hours (the default TGT lifetime). Step 2: list the client IPs in its 4769 events in the same period. Step 3: any 4769 IP not in the 4768 list is a lead.",
+        "DHCP changes and NAT can cause false positives, so check the hosts behind the IPs. VPN users who reconnect may also show this."
+      ],
+      "tip": "If your SIEM supports joins or rules, this pairing is an excellent first multi-event detection. If not, two searches and a comparison in a spreadsheet do the same job."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, and the IPs of both hosts.",
+        "Log on as the test account on the first host so it gets a TGT.",
+        "Following the Atomic Red Team documentation for T1550.003, export that ticket and reuse it from a second session or host to open a share.",
+        "Purge the tickets afterwards (klist purge) and reset the test account's password. Wait about 5 minutes before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: tickets without a TGT",
+      "queries": [
+        {
+          "label": "TGT requests for the account",
+          "query": "metadata.product_event_type = \"4768\" AND target.user.userid = \"testaccount\"",
+          "explain": [
+            {
+              "part": "What to read",
+              "meaning": "principal.ip for each 4768. These are the hosts that legitimately got a TGT."
+            }
+          ]
+        },
+        {
+          "label": "Service tickets for the account",
+          "query": "metadata.product_event_type = \"4769\" AND target.user.userid = \"testaccount\"",
+          "explain": [
+            {
+              "part": "What to read",
+              "meaning": "principal.ip for each 4769. Any IP that is not in the 4768 list is the reuse."
+            },
+            {
+              "part": "Note",
+              "meaning": "Depending on your parser, the requesting account may be in principal.user.userid for 4769. Check one event."
+            }
+          ]
+        },
+        {
+          "label": "The logon that followed",
+          "query": "metadata.product_event_type = \"4624\" AND target.user.userid = \"testaccount\" AND extensions.auth.mechanism = /kerberos/ nocase",
+          "explain": [
+            {
+              "part": "What to read",
+              "meaning": "The target host and time, which should follow the mismatched 4769 within seconds."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the 4768 host, the mismatched 4769 host and the logon that followed.",
+        "Describe your correlation logic step by step, including the time window and how you handled false positives.",
+        "Add T1550.003 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find a 4769 for the account from a host that never requested its 4768",
+      "answer": "A 4769 for the test account from the second host's IP, with no 4768 from that IP in the previous 10 hours. The 4768 exists only from the first host."
+    },
+    {
+      "question": "Which logon followed on the target?",
+      "answer": "A 4624 with Kerberos on the target server for the test account, from the second host, seconds after the mismatched 4769."
+    },
+    {
+      "question": "Write a search that pairs TGT and service ticket requests by host",
+      "answer": "For each account, take the set of client IPs from 4768 events in the last 10 hours and flag any 4769 whose client IP is not in that set. Exclude computer accounts and known NAT or VPN ranges."
+    }
+  ]
+}
