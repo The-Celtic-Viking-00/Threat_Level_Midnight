@@ -1,0 +1,99 @@
+{
+  "module": "P02",
+  "minutes": 100,
+  "objective": "By the end of this module you can hunt a commodity intrusion end to end: find patient zero and the first suspicious process, link it to its first network connection, find the C2 destination and start time, and scope whether any other host is involved.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Most real intrusions start the same way: a user opens something that runs code. The code runs PowerShell, looks around, and calls home. This is a commodity intrusion, the bread and butter of every SOC, chained from techniques you already know: E03, F15, F14 and C14.",
+        "You need: Atomic Red Team access to the workstation, a C2 framework on Kali set up per its documentation, your SIEM, your case log template from P01 and your notes. Plan on 15 minutes of reading, 20 minutes of setup on an earlier day, 50 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: patient zero",
+      "paragraphs": [
+        "Patient zero is the first host compromised. In a commodity intrusion it is usually a workstation, and the first suspicious process is the child of a document reader, browser or email client.",
+        "The link between the first process and its first network connection is the key join: same host, process ID and a time within seconds. That connection's destination is your first piece of attacker infrastructure."
+      ]
+    },
+    {
+      "heading": "Concepts: scoping",
+      "paragraphs": [
+        "Once you have the C2 destination, search every host for connections to it, and for DNS queries for its domain if there is one. One host is an incident; several hosts are a campaign.",
+        "Also search for the same file hash, process name or command line pattern on other hosts. Attackers reuse what works."
+      ],
+      "tip": "Write the C2 IP and domain at the top of your case log as indicators. Every scope search starts there."
+    },
+    {
+      "heading": "Lab: set the scenario (an earlier day)",
+      "steps": [
+        "Run, in order: the Atomic T1204.002 test that simulates a document opening a shell (E03), an encoded PowerShell test (F15), the discovery tests (F14), then start a C2 implant that calls back to Kali over HTTPS (C14).",
+        "Let the implant beacon for 30 minutes, then remove it.",
+        "Do not record the times.",
+        "Hunt on a later day, starting a fresh case log."
+      ]
+    },
+    {
+      "heading": "Hunt: from first process to C2",
+      "queries": [
+        {
+          "label": "Office children (start here)",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\(winword|excel|powerpnt|outlook)\\.exe$/ nocase AND target.process.file.full_path = /\\\\(powershell|cmd|wscript|cscript|mshta)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "Why start here",
+              "meaning": "The E03 pattern finds the first suspicious process: the moment the user's action became code execution."
+            }
+          ]
+        },
+        {
+          "label": "First outbound connections from that host",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND principal.hostname = /workstation/ nocase AND NOT target.ip = \"10.0.0.0/8\"",
+          "explain": [
+            {
+              "part": "NOT target.ip = \"10.0.0.0/8\"",
+              "meaning": "External destinations only. Adjust to your lab ranges."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Set the time window from the first suspicious process onward, and look for a new destination contacted repeatedly by the same process."
+            }
+          ]
+        },
+        {
+          "label": "Other hosts talking to the C2",
+          "query": "target.ip = \"198.51.100.20\"",
+          "explain": [
+            {
+              "part": "target.ip",
+              "meaning": "Replace with the C2 destination. Group by principal.hostname: every host listed is in scope."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write a campaign report: summary, timeline by ATT&CK tactic, patient zero, C2 destination and start time, and scope.",
+        "Fill in a Diamond Model for the campaign.",
+        "Close or explain every lead in your case log."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find patient zero and the first suspicious process",
+      "answer": "The workstation where the E03 test ran. The first suspicious process is the shell (cmd.exe or powershell.exe) with an Office process as parent."
+    },
+    {
+      "question": "Find the C2 destination and when it started",
+      "answer": "The Kali IP on 443, first contacted by the implant process shortly after the discovery commands, then repeatedly at the beacon interval."
+    },
+    {
+      "question": "Confirm whether any other host talked to it",
+      "answer": "Searching target.ip for the C2 address across all hosts should show only the workstation. Any other host listed would widen the scope."
+    }
+  ]
+}
