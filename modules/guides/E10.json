@@ -1,0 +1,107 @@
+{
+  "module": "E10",
+  "minutes": 90,
+  "objective": "By the end of this module you can explain how Windows finds DLLs, find a program loading a DLL from an unusual folder in Sysmon event 7, trace when and by what that DLL was written, compare it with the genuine file by hash and signature, and tune image-load logging.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Programs load helper libraries called DLLs. If an attacker places a malicious DLL where a trusted program looks first, the trusted program loads it and runs the attacker's code under its own name (T1574.001 DLL Search Order Hijacking).",
+        "You need: Atomic Red Team access to the Windows workstation, your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the search order",
+      "paragraphs": [
+        "When a program asks for a DLL by name without a full path, Windows checks a list of places in order. With the default safe search mode, the program's own folder comes first, then System32 and other system folders, then the current directory and folders on the PATH.",
+        "So if a program in a user-writable folder asks for version.dll, a version.dll placed next to it wins over the real one in System32. Attackers often copy a legitimate signed program into a temp folder alongside a malicious DLL, which is also called DLL side-loading (T1574.002)."
+      ]
+    },
+    {
+      "heading": "Concepts: Sysmon event 7",
+      "paragraphs": [
+        "Sysmon event 7 (Image loaded) records each DLL a process loads, with its path, hashes and whether it is signed and by whom. It is very noisy, so many configs only log selected DLLs or paths. In UDM the DLL path is often target.file.full_path and the loading process is principal.process.",
+        "The signal is a well-known system DLL name loaded from somewhere other than System32 or SysWOW64, or an unsigned DLL loaded by a signed Microsoft program."
+      ],
+      "tip": "Sysmon event 11 for the DLL's file creation gives you the when and the who, by the process that wrote it. Join it to event 7 by the DLL path."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Confirm your Sysmon config logs event 7 for at least the folder the test uses, or temporarily enable it on the workstation.",
+        "Write the current local and UTC time in your notes.",
+        "Run the Atomic Red Team test for T1574.001 that places a benign DLL next to a program. Write down the test number and time.",
+        "Run the test's cleanup. Wait about 5 minutes before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: unusual loads",
+      "queries": [
+        {
+          "label": "DLLs loaded from user-writable folders",
+          "query": "metadata.product_event_type = \"7\" AND target.file.full_path = /\\\\(temp|appdata|public|downloads|programdata)\\\\.*\\.dll$/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = \"7\"",
+              "meaning": "Sysmon image loaded. Check it is the Sysmon log, since other logs reuse low numbers."
+            },
+            {
+              "part": "target.file.full_path",
+              "meaning": "The path of the DLL that was loaded."
+            },
+            {
+              "part": "\\.dll$",
+              "meaning": "The path ends in .dll."
+            }
+          ]
+        },
+        {
+          "label": "When and by whom the DLL was written",
+          "query": "metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /\\\\name-of-the-dll\\.dll$/ nocase",
+          "explain": [
+            {
+              "part": "target.file.full_path",
+              "meaning": "Replace name-of-the-dll with the DLL from the first search."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.process.file.full_path is the process that wrote it, and the time tells you how long before the load it arrived."
+            }
+          ]
+        },
+        {
+          "label": "Same name, different hash",
+          "query": "target.file.full_path = /\\\\name-of-the-dll\\.dll$/ nocase AND metadata.product_event_type = \"7\"",
+          "explain": [
+            {
+              "part": "Comparing",
+              "meaning": "Stack the results by target.file.sha256. The genuine System32 copy has one hash; any other hash with the same name is a lead. Check the signature fields in each event."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the loading program, the DLL path, hash, signature status, writer and times from your test.",
+        "Note how many event 7s your lab produces per day and which processes generate most of them. Write how you would tune Sysmon: for example, log only unsigned DLLs, or only loads from user-writable folders.",
+        "Add T1574.001 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which process loaded a DLL from an unusual folder?",
+      "answer": "The test's host program loading the test DLL from the test folder, which sits outside System32. principal.process.file.full_path is the program and target.file.full_path the DLL."
+    },
+    {
+      "question": "When was that DLL written, and by which process?",
+      "answer": "A FILE_CREATION for the same path shortly before the load, with principal.process being the test's PowerShell or copy command."
+    },
+    {
+      "question": "Is the DLL signed? Compare its hash with the genuine one",
+      "answer": "The test DLL is usually unsigned and its hash differs from the System32 file of the same name. The genuine one is signed by Microsoft. A different hash and no signature is the classic hijack sign."
+    }
+  ]
+}
