@@ -1,0 +1,116 @@
+{
+  "module": "E16",
+  "minutes": 85,
+  "objective": "By the end of this module you can name the main cron and systemd persistence locations, find files written there in your SIEM, read what a new job or service runs, prove when it first ran, and build a persistence checklist for Linux responses.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "On Linux, the two classic ways to make something run again and again are cron (scheduled jobs, T1053.003) and systemd (services and timers, T1543.002). Both are just text files in known folders, so watching writes to those folders is a strong hunt.",
+        "You need: Atomic Red Team access to a Linux box with Sysmon for Linux, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: cron",
+      "paragraphs": [
+        "System-wide cron jobs live in /etc/crontab and files in /etc/cron.d/, plus scripts in /etc/cron.hourly, cron.daily, cron.weekly and cron.monthly. Each user's own crontab lives under /var/spool/cron/ and is edited with crontab -e.",
+        "A cron line has five time fields (minute, hour, day of month, month, day of week) then the command. An asterisk means every, so five asterisks means every minute. @reboot runs at boot.",
+        "Cron jobs run with cron (or crond) as the parent, so a process whose parent is cron and whose command is in /tmp is a lead."
+      ]
+    },
+    {
+      "heading": "Concepts: systemd units",
+      "paragraphs": [
+        "systemd services are .service files in /etc/systemd/system/ (admin-made), /lib/systemd/system/ or /usr/lib/systemd/system/ (package-made) and ~/.config/systemd/user/ (per user). ExecStart= says what runs. A .timer file next to it says when, like cron.",
+        "A new service is enabled with systemctl enable and started with systemctl start. Its processes have systemd (PID 1) as parent."
+      ],
+      "tip": "Packages install units under /lib or /usr/lib. A new unit in /etc/systemd/system/ that no package owns is worth a closer look."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Run the Atomic Red Team tests for T1053.003 and T1543.002 that add a benign cron job and service. Write down the test numbers and times.",
+        "Wait long enough for the cron job to run at least once, then run each test's cleanup.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: writes to persistence folders",
+      "queries": [
+        {
+          "label": "Files written under cron or systemd folders",
+          "query": "metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /^(\\/etc\\/cron|\\/var\\/spool\\/cron|\\/etc\\/systemd\\/system|\\/lib\\/systemd\\/system|\\/usr\\/lib\\/systemd\\/system)|\\/\\.config\\/systemd\\//",
+          "explain": [
+            {
+              "part": "^",
+              "meaning": "Anchors to the start of the path, so only these top folders match."
+            },
+            {
+              "part": "\\/etc\\/cron",
+              "meaning": "Every slash is escaped. This matches /etc/crontab, /etc/cron.d and the cron.daily-style folders."
+            },
+            {
+              "part": "|",
+              "meaning": "Separates each alternative folder."
+            },
+            {
+              "part": "\\/\\.config\\/systemd\\/",
+              "meaning": "Per-user units under a home folder. The dot is escaped so it means a literal dot."
+            },
+            {
+              "part": "What to read",
+              "meaning": "target.file.full_path, principal.process.file.full_path (who wrote it) and principal.user.userid."
+            }
+          ]
+        },
+        {
+          "label": "What cron ran",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\/(cron|crond)$/",
+          "explain": [
+            {
+              "part": "principal.process.file.full_path",
+              "meaning": "The parent is the cron daemon, so these are cron jobs running."
+            },
+            {
+              "part": "What to read",
+              "meaning": "target.process.command_line and the first time each one appears."
+            }
+          ]
+        },
+        {
+          "label": "Services being enabled",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /systemctl (enable|start|daemon-reload)/",
+          "explain": [
+            {
+              "part": "systemctl (enable|start|daemon-reload)",
+              "meaning": "Commands that enable, start or reload systemd units after a new file is written."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record each file written, what it runs and when it first ran.",
+        "Write a list of Linux persistence locations to check during a response: the cron paths, systemd paths, plus shell startup files (.bashrc, .profile, /etc/profile.d), SSH authorized_keys (E17), and /etc/rc.local.",
+        "Add T1053.003 and T1543.002 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which files were written under cron or systemd folders?",
+      "answer": "A FILE_CREATION in /etc/cron.d or a user crontab under /var/spool/cron, and a .service file in /etc/systemd/system or a user systemd folder, written by the test's shell."
+    },
+    {
+      "question": "What does each new job or service run?",
+      "answer": "The command in the cron line and the ExecStart= line of the service: the benign program from the Atomic test definition. Open the file content if your logs capture it, or read it from the test definition."
+    },
+    {
+      "question": "When did each first run?",
+      "answer": "The first PROCESS_LAUNCH with cron as parent for the job, at the next matching minute, and the first launch with systemd as parent for the service, right after systemctl start."
+    }
+  ]
+}
