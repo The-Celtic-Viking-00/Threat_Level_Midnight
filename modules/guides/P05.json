@@ -1,0 +1,95 @@
+{
+  "module": "P05",
+  "minutes": 100,
+  "objective": "By the end of this module you can follow a Linux server compromise from the web request that ran the first command, through the persistence added, to the other Linux hosts reached over SSH, and write an eradication plan for each.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Linux servers are often reached through the web app they host. The chain: a web request runs a command through a web shell (C12, T1505.003), the attacker adds persistence (E16, T1053.003), then moves to other Linux boxes with SSH (T1021.004) using keys or passwords found on the first.",
+        "You need: the lab web server and a second Linux box, a test web shell, a test SSH key, your SIEM, a fresh case log and your notes. Plan on 15 minutes of reading, 20 minutes of setup on an earlier day, 50 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: web log to process",
+      "paragraphs": [
+        "The join between the web log and the process events is the host and the time. A request to the web shell at 10:15:02 and a sh process with the web server as parent at 10:15:02 on the same host are the same action.",
+        "The source IP of that request is your first infrastructure indicator, and the URL is the web shell's location."
+      ]
+    },
+    {
+      "heading": "Concepts: SSH as lateral movement",
+      "paragraphs": [
+        "From the first server, an SSH connection to another Linux host shows as an outbound connection on port 22 (Sysmon for Linux 3) and an Accepted publickey or password line in the target's auth log (USER_LOGIN ALLOW with the first server as principal.ip).",
+        "Servers rarely SSH to each other unless they are part of automation. A new server-to-server SSH path is a lead, just like the RDP paths in A16."
+      ],
+      "tip": "Search for the web server's IP as principal.ip in USER_LOGIN events on every other host. Each hit is a host it logged on to."
+    },
+    {
+      "heading": "Lab: set the scenario (an earlier day)",
+      "steps": [
+        "Place the test web shell on the web server (C12) and request it to run a harmless command.",
+        "Through it, add a benign cron job (E16).",
+        "From the web server, SSH to the second Linux box with a test key you placed there.",
+        "Remove the web shell, cron job and key afterwards. Hunt on a later day with a fresh case log."
+      ]
+    },
+    {
+      "heading": "Hunt: request, persistence, movement",
+      "queries": [
+        {
+          "label": "Web server launching shells",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\/(apache2|httpd|nginx|php-fpm[0-9.]*)$/ AND target.process.file.full_path = /\\/(ba)?sh$/",
+          "explain": [
+            {
+              "part": "Why start here",
+              "meaning": "The first shell command from the web server process, as in C12. Its time leads you to the request."
+            }
+          ]
+        },
+        {
+          "label": "Cron writes on the web server",
+          "query": "metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /^(\\/etc\\/cron|\\/var\\/spool\\/cron)/ AND principal.hostname = /web/ nocase",
+          "explain": [
+            {
+              "part": "principal.hostname",
+              "meaning": "Replace web with part of your web server's name."
+            }
+          ]
+        },
+        {
+          "label": "Logons from the web server",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"ALLOW\" AND principal.ip = \"10.0.0.30\"",
+          "explain": [
+            {
+              "part": "principal.ip",
+              "meaning": "Replace with the web server's IP. Each result is a host the attacker reached from it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Build the timeline: the request, the first command, the persistence, each SSH hop.",
+        "Write the eradication plan for every affected Linux host: remove the web shell, cron jobs and added keys, check the E16 persistence list, rotate credentials and keys stored on the host, patch the web app, and rebuild from a clean image if in doubt.",
+        "Add T1021.004 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which request led to the first shell command?",
+      "answer": "The request to the web shell's URL in the web and WAF logs at the same second as the first sh or bash process with the web server as parent."
+    },
+    {
+      "question": "What persistence was added?",
+      "answer": "The benign cron job, seen as a file written under /etc/cron.d or /var/spool/cron, and later the job running with cron as parent."
+    },
+    {
+      "question": "Which other Linux hosts did the attacker reach?",
+      "answer": "The second Linux box: a USER_LOGIN ALLOW with publickey from the web server's IP, plus the web server's outbound connection on port 22."
+    }
+  ]
+}
