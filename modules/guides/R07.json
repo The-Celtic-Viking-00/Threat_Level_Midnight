@@ -1,0 +1,83 @@
+{
+  "module": "R07",
+  "minutes": 100,
+  "objective": "By the end of this module you can analyse a memory image with Volatility 3: list processes and spot suspicious ones, match network connections to your C2 findings, find injected code and command lines, and confirm or extend what the SIEM showed.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Memory holds what is running right now: every process, its command line, its network connections, its loaded code, including code injected into other processes (E14) that never touched disk. Memory analysis confirms your SIEM findings and finds what logs missed.",
+        "No new attack. You need: the memory image from R06, an analysis workstation with Volatility 3 installed from its official project, your SIEM, your case log and your notes. Plan on 25 minutes of reading, 55 minutes of analysis and 20 minutes of writing."
+      ]
+    },
+    {
+      "heading": "Concepts: Volatility 3",
+      "paragraphs": [
+        "Volatility 3 is an open-source memory analysis framework run from the command line: vol -f image.raw followed by a plugin name. It detects the operating system and loads the right symbols, which it may download the first time.",
+        "Core Windows plugins: windows.pslist (processes from the kernel's list), windows.pstree (the same as a parent and child tree), windows.psscan (processes found by scanning memory, including hidden or exited ones), windows.cmdline (each process's command line), windows.netscan (network connections and listening ports) and windows.malfind (memory regions that look like injected code). Linux equivalents start with linux., such as linux.pslist."
+      ]
+    },
+    {
+      "heading": "Concepts: what looks wrong",
+      "paragraphs": [
+        "A process in psscan but not in pslist may be hidden or recently exited. A system process name with the wrong parent or path, such as svchost.exe not started by services.exe, is suspicious. A process with network connections to your C2 address confirms the implant.",
+        "malfind flags memory that is both writable and executable and holds code, a classic sign of injection. It has false positives, such as some browsers and .NET programs, so check each hit against what you know."
+      ],
+      "tip": "Save every plugin's output to a text file in your case folder. Plugin output is your evidence, and re-running on a large image takes time."
+    },
+    {
+      "heading": "Analyse: processes and network",
+      "steps": [
+        "Run windows.pstree and save the output. Mark any process with an unexpected parent, path or name.",
+        "Run windows.psscan and compare with pslist. Note anything only in psscan.",
+        "Run windows.cmdline and read the command lines of the marked processes.",
+        "Run windows.netscan and find connections to the C2 address from your SIEM findings. Note the owning process ID."
+      ]
+    },
+    {
+      "heading": "Analyse: injection and comparison",
+      "steps": [
+        "Run windows.malfind, optionally limited with --pid to the processes you marked, and save the output.",
+        "For each hit, note the process, the memory protection and whether the start of the region looks like code or an executable header (MZ).",
+        "Compare every finding with the SIEM: which processes and connections did the SIEM record, and which appear only in memory?"
+      ]
+    },
+    {
+      "heading": "Confirm: back in the SIEM",
+      "queries": [
+        {
+          "label": "Processes the memory image shows",
+          "query": "principal.hostname = /compromised-host/ nocase AND metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.pid = 4321",
+          "explain": [
+            {
+              "part": "target.process.pid = 4321",
+              "meaning": "Replace with a process ID from pstree. If the SIEM has its launch event, you can match command line and parent. If not, the process started before logging or its launch was missed."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write memory analysis findings, each with the plugin output as evidence: suspicious processes, C2 connections, injected regions and command lines.",
+        "List what memory showed that the SIEM did not, and why the SIEM missed it.",
+        "Add any new indicators to your scope (R03) and case log."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "List processes and find the suspicious ones",
+      "answer": "The implant process and any process it injected into, marked for an unexpected path, parent or name. psscan may show exited helper processes as well."
+    },
+    {
+      "question": "Find network connections that match your C2 findings",
+      "answer": "In windows.netscan, connections from the implant's process ID to the C2 address and port your SIEM showed, in an established or closing state."
+    },
+    {
+      "question": "Find anything in memory the SIEM never showed",
+      "answer": "Commonly: injected code regions found by malfind, processes that exited before logging captured them, full command lines truncated in logs, and connections Sysmon did not log because of its config."
+    }
+  ]
+}
