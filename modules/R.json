@@ -6,12 +6,20 @@
       "title": "The incident response lifecycle",
       "attack": "NIST SP 800-61",
       "host": "Any",
-      "learn": ["Preparation, detection and analysis, containment, eradication, recovery, lessons learned", "Roles: incident lead, analysts, communications, decision makers", "What preparation means for a home lab: playbooks, access, backups"],
+      "learn": [
+        "Preparation, detection and analysis, containment, eradication, recovery, lessons learned",
+        "Roles: incident lead, analysts, communications, decision makers",
+        "What preparation means for a home lab: playbooks, access, backups"
+      ],
       "red_objective": "No attack. Review your lab's readiness: admin access, snapshots and logging.",
       "telemetry": "None",
       "udm_fields": [],
       "udm_note": "No fields: this is a planning module",
-      "hunt": ["Can you isolate each lab host quickly? How?", "Do you have snapshots or backups of every host?", "Which logs would you lose if a host were wiped?"],
+      "hunt": [
+        "Can you isolate each lab host quickly? How?",
+        "Do you have snapshots or backups of every host?",
+        "Which logs would you lose if a host were wiped?"
+      ],
       "write_up": "Write your lab's incident response plan on one page."
     },
     {
@@ -19,11 +27,24 @@
       "title": "Triage and severity",
       "attack": "Method",
       "host": "SIEM",
-      "learn": ["Turning an alert into a case: what, where, who, when", "Severity by impact and confidence", "True positive, false positive, benign true positive"],
+      "learn": [
+        "Turning an alert into a case: what, where, who, when",
+        "Severity by impact and confidence",
+        "True positive, false positive, benign true positive"
+      ],
       "red_objective": "No attack. Use alerts and findings from earlier modules as your queue.",
       "telemetry": "All sources",
-      "udm_fields": ["security_result.severity", "security_result.rule_name", "principal.hostname", "principal.user.userid"],
-      "hunt": ["Triage ten earlier alerts and classify each one", "Which needed escalation, and why?", "How long did each triage take?"],
+      "udm_fields": [
+        "security_result.severity",
+        "security_result.rule_name",
+        "principal.hostname",
+        "principal.user.userid"
+      ],
+      "hunt": [
+        "Triage ten earlier alerts and classify each one",
+        "Which needed escalation, and why?",
+        "How long did each triage take?"
+      ],
       "write_up": "Write a severity matrix and a triage checklist."
     },
     {
@@ -31,11 +52,25 @@
       "title": "Scoping across the estate",
       "attack": "Method",
       "host": "SIEM",
-      "learn": ["Sweeping for indicators: hashes, IPs, domains, accounts", "Behaviour sweeps for things indicators miss", "Scope creep: knowing when you've found everything"],
+      "learn": [
+        "Sweeping for indicators: hashes, IPs, domains, accounts",
+        "Behaviour sweeps for things indicators miss",
+        "Scope creep: knowing when you've found everything"
+      ],
       "red_objective": "No attack. Use the indicators from your P15 report.",
       "telemetry": "All sources",
-      "udm_fields": ["target.file.sha256", "target.ip", "network.dns.questions.name", "principal.user.userid", "principal.hostname"],
-      "hunt": ["Sweep every indicator across all data and list the hits", "Find one affected host the indicators missed, using behaviour", "Define the final scope: hosts, accounts, cloud resources"],
+      "udm_fields": [
+        "target.file.sha256",
+        "target.ip",
+        "network.dns.questions.name",
+        "principal.user.userid",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Sweep every indicator across all data and list the hits",
+        "Find one affected host the indicators missed, using behaviour",
+        "Define the final scope: hosts, accounts, cloud resources"
+      ],
       "write_up": "Write a scoping statement with the evidence for each item."
     },
     {
@@ -43,11 +78,24 @@
       "title": "Containing endpoints and accounts",
       "attack": "Method",
       "host": "Windows and Linux hosts, AD",
-      "learn": ["Network isolation, account disable, password reset, session revocation", "Containment order and tipping off the attacker", "Verifying containment in the SIEM"],
+      "learn": [
+        "Network isolation, account disable, password reset, session revocation",
+        "Containment order and tipping off the attacker",
+        "Verifying containment in the SIEM"
+      ],
       "red_objective": "Restart a C2 implant from C14 on one host so there is something to contain.",
       "telemetry": "Firewall, Sysmon 3, Windows Security",
-      "udm_fields": ["target.ip", "principal.hostname", "security_result.action", "target.user.userid"],
-      "hunt": ["Isolate the host, then confirm the C2 traffic stopped", "Disable the account used, then confirm no new logons", "What did the host try to do after isolation?"],
+      "udm_fields": [
+        "target.ip",
+        "principal.hostname",
+        "security_result.action",
+        "target.user.userid"
+      ],
+      "hunt": [
+        "Isolate the host, then confirm the C2 traffic stopped",
+        "Disable the account used, then confirm no new logons",
+        "What did the host try to do after isolation?"
+      ],
       "write_up": "Write a containment playbook for one host and one account."
     },
     {
@@ -55,11 +103,24 @@
       "title": "Containing a cloud incident",
       "attack": "Method",
       "host": "AWS account",
-      "learn": ["Deactivating access keys and revoking role sessions", "Quarantine security groups for instances", "Snapshots before changes, for evidence"],
+      "learn": [
+        "Deactivating access keys and revoking role sessions",
+        "Quarantine security groups for instances",
+        "Snapshots before changes, for evidence"
+      ],
       "red_objective": "Use a lab access key from Kali again so there is activity to contain.",
       "telemetry": "CloudTrail, GuardDuty, VPC Flow Logs",
-      "udm_fields": ["metadata.product_event_type", "principal.user.userid", "principal.ip", "security_result.action"],
-      "hunt": ["Deactivate the key, then confirm calls with it now fail", "Snapshot and quarantine the instance, then confirm no outbound traffic", "List any other identities that need action"],
+      "udm_fields": [
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "principal.ip",
+        "security_result.action"
+      ],
+      "hunt": [
+        "Deactivate the key, then confirm calls with it now fail",
+        "Snapshot and quarantine the instance, then confirm no outbound traffic",
+        "List any other identities that need action"
+      ],
       "write_up": "Write a cloud containment playbook."
     },
     {
@@ -67,12 +128,20 @@
       "title": "Collecting evidence",
       "attack": "Method",
       "host": "One compromised lab host",
-      "learn": ["Order of volatility: memory first, then disk", "Tools such as Velociraptor, KAPE and AVML", "Hashing evidence and chain of custody"],
+      "learn": [
+        "Order of volatility: memory first, then disk",
+        "Tools such as Velociraptor, KAPE and AVML",
+        "Hashing evidence and chain of custody"
+      ],
       "red_objective": "No new attack. Use a host still holding activity from an earlier campaign module.",
       "telemetry": "Host artifacts",
       "udm_fields": [],
       "udm_note": "No fields: evidence comes from the host itself",
-      "hunt": ["Capture memory and a triage collection from the host", "Hash every evidence file and log it", "Compare host artifacts with what the SIEM showed: what's new?"],
+      "hunt": [
+        "Capture memory and a triage collection from the host",
+        "Hash every evidence file and log it",
+        "Compare host artifacts with what the SIEM showed: what's new?"
+      ],
       "write_up": "Write a chain of custody record and an evidence summary."
     },
     {
@@ -80,12 +149,20 @@
       "title": "Memory analysis basics",
       "attack": "Method",
       "host": "Analysis workstation",
-      "learn": ["Volatility 3 and its core plugins: process lists, network, command lines", "Finding injected code and hidden processes", "Confirming SIEM findings from memory"],
+      "learn": [
+        "Volatility 3 and its core plugins: process lists, network, command lines",
+        "Finding injected code and hidden processes",
+        "Confirming SIEM findings from memory"
+      ],
       "red_objective": "No new attack. Use the memory image from R06.",
       "telemetry": "Memory image",
       "udm_fields": [],
       "udm_note": "No fields: analysis happens on the memory image",
-      "hunt": ["List processes and find the suspicious ones", "Find network connections that match your C2 findings", "Find anything in memory the SIEM never showed"],
+      "hunt": [
+        "List processes and find the suspicious ones",
+        "Find network connections that match your C2 findings",
+        "Find anything in memory the SIEM never showed"
+      ],
       "write_up": "Write memory analysis findings with plugin output as evidence."
     },
     {
@@ -93,11 +170,24 @@
       "title": "Eradication and recovery",
       "attack": "Method",
       "host": "Whole lab",
-      "learn": ["Removing every persistence item, or rebuilding", "Credential resets in the right order, including krbtgt", "Monitoring for re-entry after recovery"],
+      "learn": [
+        "Removing every persistence item, or rebuilding",
+        "Credential resets in the right order, including krbtgt",
+        "Monitoring for re-entry after recovery"
+      ],
       "red_objective": "No new attack. Work from your P15 and R03 scope.",
       "telemetry": "All sources",
-      "udm_fields": ["target.registry.registry_key", "target.file.full_path", "target.user.userid", "metadata.event_type = \"SERVICE_CREATION\""],
-      "hunt": ["Sweep for every persistence type from the Endpoint tier and confirm all are gone", "Confirm every reset credential stopped working", "Watch for re-entry for 48 hours and record the result"],
+      "udm_fields": [
+        "target.registry.registry_key",
+        "target.file.full_path",
+        "target.user.userid",
+        "metadata.event_type = \"SERVICE_CREATION\""
+      ],
+      "hunt": [
+        "Sweep for every persistence type from the Endpoint tier and confirm all are gone",
+        "Confirm every reset credential stopped working",
+        "Watch for re-entry for 48 hours and record the result"
+      ],
       "write_up": "Write a recovery sign-off checklist."
     },
     {
@@ -105,12 +195,20 @@
       "title": "Reporting and lessons learned",
       "attack": "Method",
       "host": "Any",
-      "learn": ["Executive summary versus technical report", "Timelines, impact statements and recommendations", "Blameless lessons-learned reviews"],
+      "learn": [
+        "Executive summary versus technical report",
+        "Timelines, impact statements and recommendations",
+        "Blameless lessons-learned reviews"
+      ],
       "red_objective": "No attack. Use your P15 and R03 to R08 notes.",
       "telemetry": "None",
       "udm_fields": [],
       "udm_note": "No fields: this is a reporting module",
-      "hunt": ["Draft a one-page executive summary", "Draft the technical timeline with evidence references", "List the five detections that would have shortened the incident most"],
+      "hunt": [
+        "Draft a one-page executive summary",
+        "Draft the technical timeline with evidence references",
+        "List the five detections that would have shortened the incident most"
+      ],
       "write_up": "Hold a solo lessons-learned review and record the actions."
     },
     {
@@ -118,13 +216,46 @@
       "title": "Final capstone: full response",
       "attack": "All tiers",
       "host": "Whole lab and AWS account",
-      "learn": ["Running the whole lifecycle from alert to lessons learned", "Doing it on a clock"],
+      "learn": [
+        "Running the whole lifecycle from alert to lessons learned",
+        "Doing it on a clock"
+      ],
       "red_objective": "Run a fresh multi-tier campaign you have not used before, then respond to it under a self-set time limit.",
       "telemetry": "All sources and host artifacts",
       "udm_fields": [],
       "udm_note": "Any field from any tier",
-      "hunt": ["Detect, triage and scope the campaign", "Contain, collect evidence, eradicate and recover", "Measure time to detect and time to contain"],
+      "hunt": [
+        "Detect, triage and scope the campaign",
+        "Contain, collect evidence, eradicate and recover",
+        "Measure time to detect and time to contain"
+      ],
       "write_up": "Write the full incident report and a self-assessment against the range's goals."
+    },
+    {
+      "id": "R11",
+      "title": "Capstone: lead the response",
+      "attack": "Response to a prior campaign (no new attack)",
+      "host": "Your SIEM and the lab, acting as incident lead",
+      "learn": [
+        "Running an incident end to end from alerts with no guide",
+        "Turning a hunt timeline into scope, containment and eradication",
+        "Writing the incident report a manager and an analyst can both use"
+      ],
+      "red_objective": "No new attack: respond to the campaign telemetry already in your SIEM as the incident lead.",
+      "telemetry": "All sources already in the SIEM from the P-tier campaign",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "principal.hostname",
+        "target.user.userid",
+        "principal.ip",
+        "security_result.action"
+      ],
+      "hunt": [
+        "What is the full scope -- every host, account and credential the campaign touched?",
+        "What is the right order of containment so you do not tip off the attacker before you cut them off?",
+        "What must be eradicated and verified before you call it closed?"
+      ],
+      "write_up": "Write the incident report: summary, timeline, scope, containment, eradication, recovery and lessons, in plain language."
     }
   ]
 }

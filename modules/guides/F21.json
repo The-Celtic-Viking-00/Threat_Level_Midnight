@@ -1,0 +1,69 @@
+{
+  "module": "F21",
+  "minutes": 90,
+  "objective": "By the end of this capstone you can take a bare goal and a pile of process telemetry, with no step-by-step guide, and pull out a short burst of attacker-style activity: the account, the parent process, the time window, and the persistence it left, then write it up.",
+  "attack": {
+    "goal": "Run a small mixed set of Atomic tests on the workstation to create a short burst of suspicious activity, then hunt it cold.",
+    "steps": [
+      "Write down the exact local and UTC time before you start.",
+      "On the Windows workstation, run the Atomic tests for T1082 and T1033 (the discovery commands you met in F14), one after another.",
+      "Then run the Atomic test for T1547.001 that adds a Run key for persistence.",
+      "Run each test's cleanup if it has one, and note the finish time.",
+      "Wait about 5 minutes, then hunt only from the goal below -- do not re-read F14 or F-tier persistence modules first."
+    ],
+    "tooling": "T1082, T1033, T1547.001"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "This is a checkpoint, not a lesson. You have run everything in Foundations; now you find the activity yourself with no query handed to you. Treat it like a real shift: an alert says 'something odd ran on the workstation this hour', and you have to turn that into a who, what, when and where.",
+        "Give yourself about 10 minutes in the lab and 45 minutes hunting. Resist opening the earlier modules until you are stuck; the hints below are there for when you are."
+      ]
+    },
+    {
+      "heading": "What you have",
+      "paragraphs": [
+        "Process-creation events from the workstation (Sysmon event 1 and Security 4688, both parsed to the UDM PROCESS_LAUNCH event type), and registry events (Sysmon 13) parsed to REGISTRY_CREATION and REGISTRY_MODIFICATION.",
+        "You know the account you normally log in with and roughly when you ran the tests. Everything else you work out from the data."
+      ],
+      "steps": [
+        "The fields you will lean on: target.process.command_line, principal.process.file.full_path (the parent), principal.user.userid (the account), and target.registry.registry_key for the persistence."
+      ]
+    },
+    {
+      "heading": "How to approach it",
+      "paragraphs": [
+        "Do not start from a tool name. Start from time and shape. Narrow to the workstation and your test window, then look for a cluster: several short-lived commands from one parent inside a minute or two. That shape is the burst you created."
+      ],
+      "steps": [
+        "Scope to the host and the hour first, so you are reading dozens of events, not thousands.",
+        "Sort by time and scan for a run of discovery commands close together; note their shared parent and account.",
+        "Separately, look at what was written to a Run key around the same time: that is the persistence.",
+        "Only then write the story: account, parent, the burst with its start and end, and the persistence value."
+      ]
+    },
+    {
+      "heading": "Hints",
+      "steps": [
+        "Hint 1: the discovery commands are the same family from F14 -- whoami, systeminfo, ipconfig and friends. Match the executable name at the end of target.process.file.full_path.",
+        "Hint 2: for persistence, the Run key path contains CurrentVersion and Run. Search target.registry.registry_key for Run.",
+        "Hint 3: if too much matches, your admin shell ran some of these too -- use the shared parent and the tight time window to keep only the burst."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Full solution: find the discovery burst",
+      "answer": "Scope to the host and window, then match the discovery tools: metadata.event_type = \"PROCESS_LAUNCH\" AND principal.hostname = /workstation/ nocase AND target.process.file.full_path = /(whoami|systeminfo|ipconfig|hostname|net1?|nltest)\\.exe$/ nocase. Sort ascending by metadata.event_timestamp and read the cluster. The start time is the first hit, the end time the last; the account is principal.user.userid; the parent is principal.process.file.full_path, shared across the cluster."
+    },
+    {
+      "question": "Which account and parent",
+      "answer": "Every event in the burst carries the same principal.user.userid and the same principal.process.file.full_path. If the parent is a plain shell such as cmd.exe or powershell.exe launched by your own session that is expected; what makes it the burst is the number of discovery tools fired back to back in one window rather than one or two while troubleshooting."
+    },
+    {
+      "question": "The persistence it left",
+      "answer": "Find the Run key write around the same time: metadata.event_type = \"REGISTRY_MODIFICATION\" AND target.registry.registry_key = /CurrentVersion\\\\Run/ nocase. The registry value name and data name the program set to launch at logon. Note it, because an admin almost never edits a Run key by hand."
+    }
+  ]
+}

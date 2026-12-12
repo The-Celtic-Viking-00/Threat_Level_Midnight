@@ -6,11 +6,25 @@
       "title": "Active Directory for hunters",
       "attack": "No technique: concepts",
       "host": "Domain controller",
-      "learn": ["Domains, domain controllers, users, groups and computers", "Why the DC's Security log is the most valuable log in a Windows network", "Audit policy: which subcategories must be on to see AD attacks", "Tier 0 assets: DCs, Domain Admins and anything that controls them"],
+      "learn": [
+        "Domains, domain controllers, users, groups and computers",
+        "Why the DC's Security log is the most valuable log in a Windows network",
+        "Audit policy: which subcategories must be on to see AD attacks",
+        "Tier 0 assets: DCs, Domain Admins and anything that controls them"
+      ],
       "red_objective": "No attack. Log on to the workstation with a domain account and open a file share on the server.",
       "telemetry": "DC Security log, workstation Security log",
-      "udm_fields": ["metadata.product_event_type", "target.user.userid", "principal.hostname", "target.hostname"],
-      "hunt": ["Which event IDs did your logon create on the DC versus the workstation?", "Check your audit policy: which Kerberos, logon and directory service subcategories are enabled?", "List every account in Domain Admins and when each last logged on"],
+      "udm_fields": [
+        "metadata.product_event_type",
+        "target.user.userid",
+        "principal.hostname",
+        "target.hostname"
+      ],
+      "hunt": [
+        "Which event IDs did your logon create on the DC versus the workstation?",
+        "Check your audit policy: which Kerberos, logon and directory service subcategories are enabled?",
+        "List every account in Domain Admins and when each last logged on"
+      ],
       "write_up": "Write an audit policy gap list for your DC and the fix for each gap."
     },
     {
@@ -18,11 +32,26 @@
       "title": "Kerberos, step by step",
       "attack": "No technique: concepts",
       "host": "Domain controller",
-      "learn": ["The ticket flow: TGT request (4768), service ticket (4769), pre-auth failure (4771)", "Encryption types: AES (0x11, 0x12) versus RC4 (0x17)", "Service names (SPNs) and what they identify", "What normal Kerberos volume looks like per user"],
+      "learn": [
+        "The ticket flow: TGT request (4768), service ticket (4769), pre-auth failure (4771)",
+        "Encryption types: AES (0x11, 0x12) versus RC4 (0x17)",
+        "Service names (SPNs) and what they identify",
+        "What normal Kerberos volume looks like per user"
+      ],
       "red_objective": "No attack. Log on, open a share, browse an intranet page and log off, noting the times.",
       "telemetry": "DC Security 4768, 4769, 4771",
-      "udm_fields": ["metadata.product_event_type", "target.user.userid", "principal.ip", "target.resource.name", "additional.fields"],
-      "hunt": ["Match each of your actions to its 4768 or 4769 event", "Which encryption types appear in your domain, and is RC4 still used anywhere?", "How many service tickets does a normal user request per hour?"],
+      "udm_fields": [
+        "metadata.product_event_type",
+        "target.user.userid",
+        "principal.ip",
+        "target.resource.name",
+        "additional.fields"
+      ],
+      "hunt": [
+        "Match each of your actions to its 4768 or 4769 event",
+        "Which encryption types appear in your domain, and is RC4 still used anywhere?",
+        "How many service tickets does a normal user request per hour?"
+      ],
       "write_up": "Draw the Kerberos flow for your logon with the event ID at each step."
     },
     {
@@ -30,11 +59,26 @@
       "title": "NTLM and why it still matters",
       "attack": "No technique: concepts",
       "host": "Domain controller and server",
-      "learn": ["NTLM challenge and response at a high level", "Event 4776 on the DC and 4624 with NTLM on the target", "When Windows falls back to NTLM, such as access by IP address", "Why NTLM is the basis of pass-the-hash and relay attacks"],
+      "learn": [
+        "NTLM challenge and response at a high level",
+        "Event 4776 on the DC and 4624 with NTLM on the target",
+        "When Windows falls back to NTLM, such as access by IP address",
+        "Why NTLM is the basis of pass-the-hash and relay attacks"
+      ],
       "red_objective": "No attack. Open a share by IP address instead of by name to force NTLM.",
       "telemetry": "DC Security 4776, server Security 4624",
-      "udm_fields": ["metadata.product_event_type", "extensions.auth.mechanism", "extensions.auth.type", "target.user.userid", "principal.ip"],
-      "hunt": ["Find the NTLM logon and compare it with a Kerberos one", "Which hosts in your lab still use NTLM, and for what?", "Which accounts use NTLM most often?"],
+      "udm_fields": [
+        "metadata.product_event_type",
+        "extensions.auth.mechanism",
+        "extensions.auth.type",
+        "target.user.userid",
+        "principal.ip"
+      ],
+      "hunt": [
+        "Find the NTLM logon and compare it with a Kerberos one",
+        "Which hosts in your lab still use NTLM, and for what?",
+        "Which accounts use NTLM most often?"
+      ],
       "write_up": "Write an NTLM reduction plan for your lab."
     },
     {
@@ -42,11 +86,24 @@
       "title": "Domain recon with built-in tools",
       "attack": "T1087.002, T1069.002, T1482",
       "host": "Atomic Red Team on the domain-joined workstation",
-      "learn": ["net, nltest and PowerShell AD queries", "Why recon from a normal user's workstation is a lead", "Clustering recon commands by user and time"],
+      "learn": [
+        "net, nltest and PowerShell AD queries",
+        "Why recon from a normal user's workstation is a lead",
+        "Clustering recon commands by user and time"
+      ],
       "red_objective": "Run the Atomic tests for T1087.002, T1069.002 and T1482.",
       "telemetry": "Sysmon 1, Security 4688, DC 4661 if SAM auditing is on",
-      "udm_fields": ["metadata.event_type = \"PROCESS_LAUNCH\"", "target.process.command_line", "principal.user.userid", "principal.hostname"],
-      "hunt": ["Which recon commands ran, in what order and by whom?", "Which groups and trusts were queried?", "How would you tell this apart from a help desk admin's daily work?"],
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "principal.user.userid",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Which recon commands ran, in what order and by whom?",
+        "Which groups and trusts were queried?",
+        "How would you tell this apart from a help desk admin's daily work?"
+      ],
       "write_up": "List the accounts and groups an attacker learned about, ranked by value."
     },
     {
@@ -54,11 +111,24 @@
       "title": "Spotting AD collection tools",
       "attack": "T1087.002, T1069.002, T1018",
       "host": "Domain-joined workstation",
-      "learn": ["What graph collection tools like SharpHound gather", "Their footprint: bursts of LDAP and SMB to many hosts", "Sysmon 3 connections to port 389 and 445 from a workstation"],
+      "learn": [
+        "What graph collection tools like SharpHound gather",
+        "Their footprint: bursts of LDAP and SMB to many hosts",
+        "Sysmon 3 connections to port 389 and 445 from a workstation"
+      ],
       "red_objective": "Run a SharpHound collection from the workstation against your lab domain only.",
       "telemetry": "Sysmon 1 and 3, DC Security 4662 if directory auditing is on, firewall",
-      "udm_fields": ["metadata.event_type = \"NETWORK_CONNECTION\"", "target.port", "target.ip", "principal.process.file.full_path"],
-      "hunt": ["Which process opened LDAP connections to the DC, and how many?", "How many different hosts did the workstation reach on port 445 within ten minutes?", "Where did the collection output file land?"],
+      "udm_fields": [
+        "metadata.event_type = \"NETWORK_CONNECTION\"",
+        "target.port",
+        "target.ip",
+        "principal.process.file.full_path"
+      ],
+      "hunt": [
+        "Which process opened LDAP connections to the DC, and how many?",
+        "How many different hosts did the workstation reach on port 445 within ten minutes?",
+        "Where did the collection output file land?"
+      ],
       "write_up": "Describe the network and process pattern of collection, and a threshold that would catch it."
     },
     {
@@ -66,11 +136,25 @@
       "title": "Password spraying",
       "attack": "T1110.003",
       "host": "Kali against the domain controller",
-      "learn": ["Spraying versus brute force: one password, many accounts", "Failure codes in 4625 and 4771 and what each means", "Why per-source counts beat per-account counts here"],
+      "learn": [
+        "Spraying versus brute force: one password, many accounts",
+        "Failure codes in 4625 and 4771 and what each means",
+        "Why per-source counts beat per-account counts here"
+      ],
       "red_objective": "Spray one weak test password across test accounts you created, staying under the lockout threshold.",
       "telemetry": "DC Security 4625, 4771, 4776",
-      "udm_fields": ["metadata.event_type = \"USER_LOGIN\"", "security_result.action", "target.user.userid", "principal.ip", "security_result.description"],
-      "hunt": ["How many unique accounts failed from one source in ten minutes?", "Did any account succeed?", "Which failure reasons appear, and what does each tell you?"],
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "security_result.action",
+        "target.user.userid",
+        "principal.ip",
+        "security_result.description"
+      ],
+      "hunt": [
+        "How many unique accounts failed from one source in ten minutes?",
+        "Did any account succeed?",
+        "Which failure reasons appear, and what does each tell you?"
+      ],
       "write_up": "Write a UDM search that finds spraying, and explain each part."
     },
     {
@@ -78,11 +162,24 @@
       "title": "AS-REP roasting",
       "attack": "T1558.004",
       "host": "Kali against the domain controller",
-      "learn": ["Kerberos pre-authentication and why turning it off is risky", "4768 with pre-authentication type 0", "Finding accounts with pre-auth disabled before an attacker does"],
+      "learn": [
+        "Kerberos pre-authentication and why turning it off is risky",
+        "4768 with pre-authentication type 0",
+        "Finding accounts with pre-auth disabled before an attacker does"
+      ],
       "red_objective": "Disable pre-auth on one test account, then request its AS-REP from Kali using Impacket.",
       "telemetry": "DC Security 4768",
-      "udm_fields": ["metadata.product_event_type", "target.user.userid", "principal.ip", "additional.fields"],
-      "hunt": ["Find the 4768 events with pre-auth type 0", "Which source IP requested them?", "List every account in your domain with pre-auth disabled"],
+      "udm_fields": [
+        "metadata.product_event_type",
+        "target.user.userid",
+        "principal.ip",
+        "additional.fields"
+      ],
+      "hunt": [
+        "Find the 4768 events with pre-auth type 0",
+        "Which source IP requested them?",
+        "List every account in your domain with pre-auth disabled"
+      ],
       "write_up": "Explain the fix and how you'd audit for it every month."
     },
     {
@@ -90,11 +187,24 @@
       "title": "Kerberoasting",
       "attack": "T1558.003",
       "host": "Domain-joined workstation",
-      "learn": ["Service accounts and SPNs", "Why service tickets can be cracked offline", "RC4 tickets and many SPNs requested by one user as signals"],
+      "learn": [
+        "Service accounts and SPNs",
+        "Why service tickets can be cracked offline",
+        "RC4 tickets and many SPNs requested by one user as signals"
+      ],
       "red_objective": "Create a test service account with an SPN and a weak password, then request its ticket from the workstation.",
       "telemetry": "DC Security 4769",
-      "udm_fields": ["metadata.product_event_type", "principal.user.userid", "target.resource.name", "additional.fields"],
-      "hunt": ["Which 4769 events used RC4 encryption (0x17)?", "Which user requested tickets for several services in a short time?", "Which SPN was targeted?"],
+      "udm_fields": [
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "target.resource.name",
+        "additional.fields"
+      ],
+      "hunt": [
+        "Which 4769 events used RC4 encryption (0x17)?",
+        "Which user requested tickets for several services in a short time?",
+        "Which SPN was targeted?"
+      ],
       "write_up": "Recommend service account hardening: long passwords, AES only, managed service accounts."
     },
     {
@@ -102,11 +212,24 @@
       "title": "LSASS credential access",
       "attack": "T1003.001",
       "host": "Atomic Red Team on the workstation",
-      "learn": ["What LSASS holds and why attackers want it", "Sysmon 10 and the access masks that matter", "Credential Guard and LSA protection as defences"],
+      "learn": [
+        "What LSASS holds and why attackers want it",
+        "Sysmon 10 and the access masks that matter",
+        "Credential Guard and LSA protection as defences"
+      ],
       "red_objective": "Run the Atomic test for T1003.001 that dumps LSASS with comsvcs.dll.",
       "telemetry": "Sysmon 10 and 11, Defender alerts",
-      "udm_fields": ["metadata.event_type = \"PROCESS_OPEN\"", "target.process.file.full_path", "principal.process.file.full_path", "target.file.full_path"],
-      "hunt": ["Which process opened lsass.exe, and with what access rights?", "Where was the dump file written?", "Which processes normally open LSASS in your lab?"],
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_OPEN\"",
+        "target.process.file.full_path",
+        "principal.process.file.full_path",
+        "target.file.full_path"
+      ],
+      "hunt": [
+        "Which process opened lsass.exe, and with what access rights?",
+        "Where was the dump file written?",
+        "Which processes normally open LSASS in your lab?"
+      ],
       "write_up": "Assess which credentials were exposed and what to reset."
     },
     {
@@ -114,11 +237,24 @@
       "title": "SAM and NTDS.dit access",
       "attack": "T1003.002, T1003.003",
       "host": "Atomic Red Team on the server and DC",
-      "learn": ["The SAM hive holds local hashes; NTDS.dit holds every domain hash", "Volume shadow copies and reg save as access methods", "Why any NTDS.dit copy means a full domain password reset"],
+      "learn": [
+        "The SAM hive holds local hashes; NTDS.dit holds every domain hash",
+        "Volume shadow copies and reg save as access methods",
+        "Why any NTDS.dit copy means a full domain password reset"
+      ],
       "red_objective": "Run the Atomic tests for T1003.002 and T1003.003 in your lab.",
       "telemetry": "Sysmon 1 and 11, Security 4688, System VSS events",
-      "udm_fields": ["target.process.command_line", "target.file.full_path", "principal.user.userid", "principal.hostname"],
-      "hunt": ["Which commands touched the SAM hive or created a shadow copy?", "Where were copies written?", "Did any copy leave the host? Check network events afterwards"],
+      "udm_fields": [
+        "target.process.command_line",
+        "target.file.full_path",
+        "principal.user.userid",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Which commands touched the SAM hive or created a shadow copy?",
+        "Where were copies written?",
+        "Did any copy leave the host? Check network events afterwards"
+      ],
       "write_up": "Write the response plan if NTDS.dit was copied."
     },
     {
@@ -126,11 +262,25 @@
       "title": "Pass-the-hash",
       "attack": "T1550.002",
       "host": "Kali or workstation to the server",
-      "learn": ["Using an NTLM hash instead of a password", "4624 logon type 3 with NTLM from an unusual source", "Logon type 9 (NewCredentials) on the source host"],
+      "learn": [
+        "Using an NTLM hash instead of a password",
+        "4624 logon type 3 with NTLM from an unusual source",
+        "Logon type 9 (NewCredentials) on the source host"
+      ],
       "red_objective": "Use a test account's hash from an earlier module to authenticate to the server from Kali.",
       "telemetry": "Server Security 4624, DC 4776, source host 4624 type 9",
-      "udm_fields": ["metadata.event_type = \"USER_LOGIN\"", "extensions.auth.mechanism", "extensions.auth.type", "principal.ip", "target.user.userid"],
-      "hunt": ["Find the NTLM network logon and its source", "Has this account ever logged on from that source before?", "Are there type 9 logons on any workstation?"],
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "extensions.auth.mechanism",
+        "extensions.auth.type",
+        "principal.ip",
+        "target.user.userid"
+      ],
+      "hunt": [
+        "Find the NTLM network logon and its source",
+        "Has this account ever logged on from that source before?",
+        "Are there type 9 logons on any workstation?"
+      ],
       "write_up": "Explain why pass-the-hash looks like a normal logon, and which context gives it away."
     },
     {
@@ -138,11 +288,24 @@
       "title": "Pass-the-ticket",
       "attack": "T1550.003",
       "host": "Domain-joined workstation",
-      "learn": ["Reusing a stolen Kerberos ticket", "Service tickets with no matching TGT from that host", "Ticket lifetimes and odd encryption types"],
+      "learn": [
+        "Reusing a stolen Kerberos ticket",
+        "Service tickets with no matching TGT from that host",
+        "Ticket lifetimes and odd encryption types"
+      ],
       "red_objective": "Export a test account's ticket and reuse it from a second session in your lab.",
       "telemetry": "DC Security 4768 and 4769, target Security 4624",
-      "udm_fields": ["metadata.product_event_type", "target.user.userid", "principal.ip", "principal.hostname"],
-      "hunt": ["Find a 4769 for the account from a host that never requested its 4768", "Which logon followed on the target?", "Write a search that pairs TGT and service ticket requests by host"],
+      "udm_fields": [
+        "metadata.product_event_type",
+        "target.user.userid",
+        "principal.ip",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Find a 4769 for the account from a host that never requested its 4768",
+        "Which logon followed on the target?",
+        "Write a search that pairs TGT and service ticket requests by host"
+      ],
       "write_up": "Describe the correlation logic you used, step by step."
     },
     {
@@ -150,11 +313,25 @@
       "title": "Admin shares and SMB",
       "attack": "T1021.002",
       "host": "Workstation to the server",
-      "learn": ["C$, ADMIN$ and IPC$", "Share access events 5140 and 5145", "File copies to remote admin shares as staging"],
+      "learn": [
+        "C$, ADMIN$ and IPC$",
+        "Share access events 5140 and 5145",
+        "File copies to remote admin shares as staging"
+      ],
       "red_objective": "Copy a benign file to the server's ADMIN$ share with a test admin account.",
       "telemetry": "Server Security 5140 and 5145, 4624, Sysmon 11",
-      "udm_fields": ["metadata.product_event_type", "target.resource.name", "target.file.full_path", "principal.ip", "target.user.userid"],
-      "hunt": ["Which share was accessed, by whom and from where?", "Which file was written?", "Which accounts use admin shares normally in your lab?"],
+      "udm_fields": [
+        "metadata.product_event_type",
+        "target.resource.name",
+        "target.file.full_path",
+        "principal.ip",
+        "target.user.userid"
+      ],
+      "hunt": [
+        "Which share was accessed, by whom and from where?",
+        "Which file was written?",
+        "Which accounts use admin shares normally in your lab?"
+      ],
       "write_up": "Write a baseline of admin share use and a rule for outliers."
     },
     {
@@ -162,11 +339,24 @@
       "title": "Remote execution with services",
       "attack": "T1569.002, T1021.002",
       "host": "Workstation to the server",
-      "learn": ["How PsExec-style tools work: copy a binary, create a service, run it", "7045 with odd service names or paths", "Named pipes and Sysmon 17 and 18"],
+      "learn": [
+        "How PsExec-style tools work: copy a binary, create a service, run it",
+        "7045 with odd service names or paths",
+        "Named pipes and Sysmon 17 and 18"
+      ],
       "red_objective": "Run a benign command on the server with Sysinternals PsExec using a test admin account.",
       "telemetry": "Server System 7045, Security 4624 and 4697, Sysmon 1, 17 and 18",
-      "udm_fields": ["metadata.event_type = \"SERVICE_CREATION\"", "target.process.file.full_path", "principal.ip", "principal.process.file.full_path"],
-      "hunt": ["Which service was created, and what did it run?", "Which network logon preceded it, and from where?", "Which named pipes appeared on the server?"],
+      "udm_fields": [
+        "metadata.event_type = \"SERVICE_CREATION\"",
+        "target.process.file.full_path",
+        "principal.ip",
+        "principal.process.file.full_path"
+      ],
+      "hunt": [
+        "Which service was created, and what did it run?",
+        "Which network logon preceded it, and from where?",
+        "Which named pipes appeared on the server?"
+      ],
       "write_up": "Draw the full chain from source host to command, with timestamps."
     },
     {
@@ -174,11 +364,24 @@
       "title": "WMI and WinRM remote execution",
       "attack": "T1047, T1021.006",
       "host": "Atomic Red Team on the workstation targeting the server",
-      "learn": ["WmiPrvSE.exe and wsmprovhost.exe as parents of remote commands", "WinRM on ports 5985 and 5986", "PowerShell remoting logs"],
+      "learn": [
+        "WmiPrvSE.exe and wsmprovhost.exe as parents of remote commands",
+        "WinRM on ports 5985 and 5986",
+        "PowerShell remoting logs"
+      ],
       "red_objective": "Run the Atomic tests for T1047 and T1021.006 against the server.",
       "telemetry": "Sysmon 1 and 3, Security 4624, PowerShell 4104",
-      "udm_fields": ["principal.process.file.full_path", "target.process.command_line", "target.port", "principal.ip"],
-      "hunt": ["Which commands had WmiPrvSE.exe or wsmprovhost.exe as a parent?", "Which host connected on 5985 or 5986?", "Does the 4104 log show what ran?"],
+      "udm_fields": [
+        "principal.process.file.full_path",
+        "target.process.command_line",
+        "target.port",
+        "principal.ip"
+      ],
+      "hunt": [
+        "Which commands had WmiPrvSE.exe or wsmprovhost.exe as a parent?",
+        "Which host connected on 5985 or 5986?",
+        "Does the 4104 log show what ran?"
+      ],
       "write_up": "Compare the footprints of services, WMI and WinRM in a short table."
     },
     {
@@ -186,11 +389,25 @@
       "title": "RDP lateral movement",
       "attack": "T1021.001",
       "host": "Workstation to the server",
-      "learn": ["Logon type 10 and RDP-specific logs", "TerminalServices operational logs 1149, 21 and 24", "Unusual RDP paths, such as server to workstation"],
+      "learn": [
+        "Logon type 10 and RDP-specific logs",
+        "TerminalServices operational logs 1149, 21 and 24",
+        "Unusual RDP paths, such as server to workstation"
+      ],
       "red_objective": "RDP from the workstation to the server with a test account, then on to another lab host.",
       "telemetry": "Security 4624 type 10, TerminalServices logs, firewall",
-      "udm_fields": ["metadata.event_type = \"USER_LOGIN\"", "extensions.auth.mechanism", "principal.ip", "target.hostname", "target.port"],
-      "hunt": ["Map every RDP hop with source, target, account and time", "Is any hop new for that account?", "Which hosts accept RDP from where, according to the firewall?"],
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "extensions.auth.mechanism",
+        "principal.ip",
+        "target.hostname",
+        "target.port"
+      ],
+      "hunt": [
+        "Map every RDP hop with source, target, account and time",
+        "Is any hop new for that account?",
+        "Which hosts accept RDP from where, according to the firewall?"
+      ],
       "write_up": "Recommend RDP restrictions for your lab."
     },
     {
@@ -198,11 +415,24 @@
       "title": "Privileged group changes",
       "attack": "T1098",
       "host": "Domain controller",
-      "learn": ["4728, 4732 and 4756: members added to security groups", "Protected groups and AdminSDHolder", "Changes outside change windows as a lead"],
+      "learn": [
+        "4728, 4732 and 4756: members added to security groups",
+        "Protected groups and AdminSDHolder",
+        "Changes outside change windows as a lead"
+      ],
       "red_objective": "Add a test account to a privileged lab group, then remove it.",
       "telemetry": "DC Security 4728, 4729, 4732, 4756",
-      "udm_fields": ["metadata.event_type = \"GROUP_MODIFICATION\"", "target.user.userid", "principal.user.userid", "target.resource.name"],
-      "hunt": ["Who added whom to which group, and when?", "How long was the account a member?", "What did the account do while it was privileged?"],
+      "udm_fields": [
+        "metadata.event_type = \"GROUP_MODIFICATION\"",
+        "target.user.userid",
+        "principal.user.userid",
+        "target.resource.name"
+      ],
+      "hunt": [
+        "Who added whom to which group, and when?",
+        "How long was the account a member?",
+        "What did the account do while it was privileged?"
+      ],
       "write_up": "Write a rule for any change to Tier 0 groups."
     },
     {
@@ -210,11 +440,24 @@
       "title": "Group Policy changes",
       "attack": "T1484.001",
       "host": "Domain controller",
-      "learn": ["How GPOs push settings and scripts to many hosts", "Directory service change events 5136 and 5137", "SYSVOL file changes"],
+      "learn": [
+        "How GPOs push settings and scripts to many hosts",
+        "Directory service change events 5136 and 5137",
+        "SYSVOL file changes"
+      ],
       "red_objective": "Edit a test GPO linked to a test OU so it runs a benign script at logon.",
       "telemetry": "DC Security 5136 and 5137, Sysmon 11 on the DC",
-      "udm_fields": ["metadata.product_event_type", "principal.user.userid", "target.resource.name", "target.file.full_path"],
-      "hunt": ["Which GPO changed, and who changed it?", "Which file was added to SYSVOL?", "Which hosts ran the script afterwards?"],
+      "udm_fields": [
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "target.resource.name",
+        "target.file.full_path"
+      ],
+      "hunt": [
+        "Which GPO changed, and who changed it?",
+        "Which file was added to SYSVOL?",
+        "Which hosts ran the script afterwards?"
+      ],
       "write_up": "Explain why GPO changes are a Tier 0 event and who should be allowed to make them."
     },
     {
@@ -222,11 +465,24 @@
       "title": "DCSync",
       "attack": "T1003.006",
       "host": "Domain-joined workstation with a test admin account",
-      "learn": ["Directory replication and why only DCs should request it", "4662 with the replication rights GUIDs", "Replication from a non-DC IP as a near-certain attack"],
+      "learn": [
+        "Directory replication and why only DCs should request it",
+        "4662 with the replication rights GUIDs",
+        "Replication from a non-DC IP as a near-certain attack"
+      ],
       "red_objective": "Run a DCSync for one test account from the workstation with Impacket or Mimikatz.",
       "telemetry": "DC Security 4662, firewall",
-      "udm_fields": ["metadata.product_event_type", "principal.user.userid", "principal.ip", "additional.fields"],
-      "hunt": ["Find the 4662 events with replication rights", "Which non-DC host or account made the request?", "Which accounts hold replication rights in your domain?"],
+      "udm_fields": [
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "principal.ip",
+        "additional.fields"
+      ],
+      "hunt": [
+        "Find the 4662 events with replication rights",
+        "Which non-DC host or account made the request?",
+        "Which accounts hold replication rights in your domain?"
+      ],
       "write_up": "Write the domain recovery steps, including resetting krbtgt twice."
     },
     {
@@ -234,13 +490,46 @@
       "title": "Active Directory checkpoint",
       "attack": "T1110.003, T1558.003, T1550.002, T1021.002",
       "host": "Lab",
-      "learn": ["Following one attacker across hosts and identities", "Working without hints"],
+      "learn": [
+        "Following one attacker across hosts and identities",
+        "Working without hints"
+      ],
       "red_objective": "Chain four techniques from this tier in an order you pick, then wait at least a day before hunting.",
       "telemetry": "All AD and endpoint sources",
       "udm_fields": [],
       "udm_note": "Any field from this tier",
-      "hunt": ["Find the first malicious event", "Trace every account and host the attacker touched", "Find the point where the attacker gained admin rights"],
+      "hunt": [
+        "Find the first malicious event",
+        "Trace every account and host the attacker touched",
+        "Find the point where the attacker gained admin rights"
+      ],
       "write_up": "Write an incident report: summary, timeline, scope and recommendations."
+    },
+    {
+      "id": "A21",
+      "title": "Capstone: Active Directory compromise, no walkthrough",
+      "attack": "T1558.003, T1021.002, T1003.006",
+      "host": "Known public AD tools from Kali against the lab domain",
+      "learn": [
+        "Hunting an AD attack chain from Kerberoast to DCSync with no guide",
+        "Reading 4769, 4624 and 4662 through their UDM fields",
+        "Telling one account's normal day from a takeover"
+      ],
+      "red_objective": "Request service tickets, move to a second host, then pull directory secrets -- all against the lab domain -- then hunt it cold.",
+      "telemetry": "Security 4769, 4624, 4662 from the domain controller",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "target.user.userid",
+        "principal.ip",
+        "principal.hostname",
+        "security_result.action"
+      ],
+      "hunt": [
+        "Which account requested an unusual number of service tickets, and from where?",
+        "Where did that account log in next that it does not normally touch?",
+        "What sign of directory replication (a DCSync) appears, and from which non-DC host?"
+      ],
+      "write_up": "Trace the account from Kerberoasting through lateral movement to DCSync, with the host and time of each step."
     }
   ]
 }

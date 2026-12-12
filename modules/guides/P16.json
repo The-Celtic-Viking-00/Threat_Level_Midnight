@@ -1,0 +1,70 @@
+{
+  "module": "P16",
+  "minutes": 110,
+  "objective": "By the end of this capstone you can take a short intel brief -- the kind a hunt team is handed -- and reconstruct a multi-stage campaign across several hosts and log sources, producing a timeline from initial access through lateral movement to exfiltration, with no step-by-step guide.",
+  "attack": {
+    "goal": "Run the scripted campaign across the lab so it produces a full chain of telemetry, then hunt it from the brief alone.",
+    "steps": [
+      "Note the start time.",
+      "Run the campaign script you built across the P tier, which chains initial execution, a persistence step, lateral movement to a second host, and a data-staging-then-egress step.",
+      "Let it finish and clean up, and record the end time.",
+      "Wait several minutes for all sources to deliver, then hunt only from the intel brief below."
+    ],
+    "tooling": "T1566, T1059.001, T1021, T1048"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Real hunts often start from an intel brief: a short description of an actor's behaviour, not a signature. This capstone gives you one and asks you to find the campaign across the whole lab. You will pivot between process, authentication and network data and stitch them into one timeline.",
+        "Budget 15 minutes in the lab and about 75 minutes hunting. Keep a running timeline document as you go."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "A financially motivated actor gains execution on a user workstation, runs an encoded PowerShell loader, establishes persistence, then uses valid credentials to move to a server over a remote-admin protocol. On the server they stage data into an archive and push it out to an external host over an uncommon channel. They favour living-off-the-land tools and keep each step quiet."
+      ],
+      "steps": [
+        "Map the brief to tactics before you search: Execution, Persistence, Lateral Movement, Collection, Exfiltration. Hunt one tactic at a time and connect them by host, account and time."
+      ]
+    },
+    {
+      "heading": "How to approach it",
+      "paragraphs": [
+        "Anchor on the loudest, most specific detail first -- the encoded PowerShell loader -- then expand outward along the account and the hosts. Each confirmed step gives you a host, an account and a time that point to the next."
+      ],
+      "steps": [
+        "Find the encoded PowerShell execution on the workstation; note host, account, time.",
+        "From that account, find the remote logon to the server (lateral movement).",
+        "On the server, find the archive being created (staging) and the outbound transfer (exfiltration), and estimate the volume."
+      ]
+    },
+    {
+      "heading": "Hints",
+      "steps": [
+        "Hint 1: encoded PowerShell shows an -enc or -EncodedCommand flag on target.process.command_line.",
+        "Hint 2: lateral movement to the server is a network logon from the workstation's account and IP; pivot on the account you found in step one.",
+        "Hint 3: staging looks like an archiver writing a large file; exfiltration is a large outbound transfer -- sort by network.sent_bytes and look at the top talkers to an external destination."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Full solution: initial execution",
+      "answer": "Find the loader on the workstation: metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /-e(nc|ncodedcommand)?\\s/ nocase AND target.process.file.full_path = /powershell/ nocase. Record principal.hostname, principal.user.userid and the timestamp as the first entry in your timeline."
+    },
+    {
+      "question": "Full solution: lateral movement",
+      "answer": "Take that account and find where it logged on next. A network logon onto the server from the workstation's IP, around the right time, is the move. The server becomes your next hunting ground and the account is your thread."
+    },
+    {
+      "question": "Full solution: staging and exfiltration",
+      "answer": "On the server, find an archiver (such as a zip or 7z process) writing a large file, then the egress: sort outbound events by network.sent_bytes descending and look at the largest transfer to an external target.domain.name or IP. The size of that transfer is your rough exfiltration volume."
+    },
+    {
+      "question": "Building the timeline",
+      "answer": "Lay the confirmed steps in order with times: access and execution on the workstation; persistence; lateral logon to the server; archive staged; data pushed out, size and destination. That ordered list, each line a fact from the data, is the campaign. Containment follows the timeline backwards: cut the egress, isolate the server, disable the account, remove persistence on the workstation."
+    }
+  ]
+}

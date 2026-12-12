@@ -1,0 +1,71 @@
+{
+  "module": "A21",
+  "minutes": 100,
+  "objective": "By the end of this capstone you can follow a single account across an Active Directory intrusion using only domain controller telemetry: a spray of service-ticket requests, a logon to a host the account never uses, and a replication request from a machine that is not a domain controller -- with no walkthrough.",
+  "attack": {
+    "goal": "Run a short AD chain against the lab domain with public tools, then hunt it from the goal only.",
+    "steps": [
+      "Note the time, and the account you run the tools as.",
+      "From Kali, use a public Kerberoasting tool to request service tickets for service accounts in the lab domain (T1558.003).",
+      "Use a public remote-execution tool to authenticate to a second lab host the account does not normally use (T1021.002).",
+      "Use a public tool to perform a DCSync-style replication pull against the lab domain controller (T1003.006). Snapshot or revert the lab afterwards.",
+      "Wait a few minutes, then hunt without re-reading the A-tier modules."
+    ],
+    "tooling": "T1558.003, T1021.002, T1003.006"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "This checkpoint joins the Active Directory tier into one chain. Each step is quiet on its own; together, and tied to one account, they are a takeover. Your job is to follow the account, not to spot a single magic event.",
+        "Budget about 15 minutes in the lab and 60 minutes hunting. Snapshot the DC first so the DCSync is safe to run."
+      ]
+    },
+    {
+      "heading": "What you have",
+      "paragraphs": [
+        "Domain controller security events: 4769 Kerberos service-ticket requests, 4624 logons, and 4662 directory-access events. In your SIEM the logons parse to USER_LOGIN; the 4769 and 4662 events arrive as audit events you can filter by their product event type and fields."
+      ],
+      "steps": [
+        "Key fields: target.user.userid (the account), principal.ip and principal.hostname (where from), security_result.action, and the product event type to separate 4769, 4624 and 4662."
+      ]
+    },
+    {
+      "heading": "How to approach it",
+      "paragraphs": [
+        "Follow one account. Start where the chain is loudest -- the Kerberoasting -- because one account asking for many service tickets in a short time stands out. Then pivot: where did that same account log on next, and did a replication request come from a host that is not a domain controller."
+      ],
+      "steps": [
+        "Find the account requesting many 4769 service tickets in a tight window.",
+        "Take that account and find its 4624 logons; flag the host it does not normally use.",
+        "Find 4662 replication-access events and check the source host is not a real DC."
+      ]
+    },
+    {
+      "heading": "Hints",
+      "steps": [
+        "Hint 1: Kerberoasting shows as a burst of 4769 requests, often with the weaker RC4 ticket encryption, for several service accounts from one requester.",
+        "Hint 2: lateral movement over SMB/WMI shows as a 4624 Type 3 logon on the target host from the attacker's source IP.",
+        "Hint 3: DCSync shows as a 4662 event granting the replication rights (the DS-Replication-Get-Changes control access rights) to an account, from a host that is not a domain controller."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Full solution: the Kerberoasting",
+      "answer": "Filter the 4769 service-ticket requests to one window and group by the requesting account (target.user.userid) and the service requested. One account asking for tickets to many service accounts in minutes, especially with RC4 encryption, is the roast. Record the account and the source principal.ip."
+    },
+    {
+      "question": "Full solution: the lateral movement",
+      "answer": "Take that account and pull its logons: metadata.event_type = \"USER_LOGIN\" AND target.user.userid = /THEACCOUNT/ nocase AND security_result.action = \"ALLOW\". A network (Type 3) logon onto a host the account has no business on, from the same principal.ip as the roast, is the move. Note the new host and time."
+    },
+    {
+      "question": "Full solution: the DCSync",
+      "answer": "Find the 4662 directory-access events that grant the replication control-access rights, and check the source host. A replication pull is normal between domain controllers; the same request from a workstation or the attacker's host is the DCSync. Tie it to the account and source IP you have been following."
+    },
+    {
+      "question": "Writing it up",
+      "answer": "One account, three steps: at T1 it roasted service tickets from IP X; at T2 it logged on to HOST it never uses from IP X; at T3 it pulled directory secrets via replication from a non-DC host. Containment: disable the account, rotate the krbtgt and the roasted service account passwords, and isolate the source host."
+    }
+  ]
+}

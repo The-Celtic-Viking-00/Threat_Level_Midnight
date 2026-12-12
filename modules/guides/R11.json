@@ -1,0 +1,68 @@
+{
+  "module": "R11",
+  "minutes": 110,
+  "objective": "By the end of this capstone you can run a full incident from the campaign telemetry in your SIEM with no walkthrough: establish scope, sequence containment safely, eradicate persistence, verify, and write a report that serves both a manager and the next analyst.",
+  "attack": {
+    "goal": "No new attack this time. You respond to the campaign already recorded in your SIEM -- ideally the one from P16 -- as the incident lead.",
+    "steps": [
+      "If you have not run the P16 campaign, run it now so there is an incident to respond to.",
+      "Otherwise, start from the alerts and telemetry already present and treat this as the response phase."
+    ]
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "The Incident response tier taught you to scope, contain, eradicate and report. This capstone removes the scaffolding: you are handed an incident and you lead it. The grade is whether your scope is complete, your containment order is safe, and your report is usable.",
+        "Budget about 90 minutes. Work from a single incident document you build as you go."
+      ]
+    },
+    {
+      "heading": "What you have",
+      "paragraphs": [
+        "Everything the campaign left in your SIEM: process, authentication, registry and network events across hosts. You also have your hunting queries from the whole range to reuse."
+      ],
+      "steps": [
+        "Key fields for scoping: principal.hostname, target.user.userid, principal.ip and security_result.action, pivoted across every host the campaign touched."
+      ]
+    },
+    {
+      "heading": "How to approach it",
+      "paragraphs": [
+        "Scope before you contain. A half-scoped containment warns the attacker and leaves a foothold. Build the full list of affected hosts, accounts and credentials first; only then decide the order to cut them."
+      ],
+      "steps": [
+        "Scope: list every host with campaign activity, every account used, and every credential (keys, tickets, passwords) exposed.",
+        "Sequence containment: cut the attacker's control and egress in an order that does not alert them before the key accounts are disabled.",
+        "Eradicate: remove persistence on every affected host and rotate every exposed credential, then verify none remains.",
+        "Report: write it up for both audiences."
+      ]
+    },
+    {
+      "heading": "Hints",
+      "steps": [
+        "Hint 1: scope by pivoting the attacker's accounts and IPs across all hosts -- one missed host is one re-infection.",
+        "Hint 2: safe order is usually isolate egress and attacker-controlled hosts, then disable accounts and rotate credentials together, so a disabled account does not warn them while a live session persists.",
+        "Hint 3: eradication is not done until you re-hunt and the persistence and the attacker logons are gone."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Full solution: scope",
+      "answer": "Pivot every attacker indicator across all hosts. For accounts: metadata.event_type = \"USER_LOGIN\" AND target.user.userid = /THEACCOUNT/ nocase across principal.hostname to list touched hosts. Repeat for each account and source principal.ip. The union of hosts, accounts and exposed credentials is the scope -- write it as a table before acting."
+    },
+    {
+      "question": "Full solution: containment order",
+      "answer": "Contain so the attacker cannot react in time: first isolate the hosts under their control and block the egress destination; then, together, disable the compromised accounts and invalidate active sessions and tickets. Doing egress and host isolation first stops data loss; doing the account actions together stops a live session from being used to re-establish access while you work."
+    },
+    {
+      "question": "Full solution: eradication and verification",
+      "answer": "Remove persistence on every host in scope (Run keys, services, cron, scheduled tasks), rotate every exposed credential including service accounts and, for AD, the krbtgt twice. Then re-run your hunts: no attacker logons, no beaconing, no persistence should remain. Only then is it eradicated."
+    },
+    {
+      "question": "The report",
+      "answer": "Write two layers in one document: a plain-language summary and timeline for a manager (what happened, impact, what you did, risk now), and the technical detail for the next analyst (indicators, affected assets, queries used, residual risk and follow-ups). End with lessons: what detection would have caught this earlier, and add it to your range."
+    }
+  ]
+}

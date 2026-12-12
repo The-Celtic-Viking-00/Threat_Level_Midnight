@@ -1,0 +1,71 @@
+{
+  "module": "C16",
+  "minutes": 95,
+  "objective": "By the end of this capstone you can read a cloud identity intrusion straight from CloudTrail: an identity enumerating the account, a trail of access-denied probes, and a new access key created for persistence -- separating attacker behaviour from normal automation with no walkthrough.",
+  "attack": {
+    "goal": "With a set of lab IAM credentials, enumerate the account and create a new access key for yourself, then hunt it in CloudTrail.",
+    "steps": [
+      "Note the time and the lab identity you are using.",
+      "From the AWS CLI, run read-only enumeration calls against your lab account (for example listing users, roles and buckets) to mimic cloud infrastructure discovery (T1580).",
+      "Attempt a few calls you do not have permission for, so some are denied.",
+      "Create a new IAM access key for an identity you control (T1098.001), then delete it afterwards.",
+      "Wait for CloudTrail to deliver (events can take several minutes), then hunt from the goal only."
+    ],
+    "tooling": "T1078.004, T1580, T1098.001"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "The Cloud and network tier taught you CloudTrail, GuardDuty and identity. This capstone has you reconstruct a credential-theft scenario from the API log alone. The hard part is noise: automation makes thousands of calls, so you hunt for the shape of a human probing, not for one event.",
+        "CloudTrail is not instant -- give delivery several minutes. Budget 10 minutes in the lab and 50 minutes hunting."
+      ]
+    },
+    {
+      "heading": "What you have",
+      "paragraphs": [
+        "CloudTrail management events parsed into your SIEM, where each API call is an event carrying the calling identity, the source IP, the API name in the product event type, and whether it was allowed or denied. GuardDuty findings arrive as their own events."
+      ],
+      "steps": [
+        "Key fields: principal.user.userid (the identity), principal.ip, metadata.product_event_type (the API name such as ListBuckets or CreateAccessKey), security_result.action (allowed or denied), and target.resource.name."
+      ]
+    },
+    {
+      "heading": "How to approach it",
+      "paragraphs": [
+        "Start from the identity and the IP. A compromised key is often used from an IP it has never been seen from, making many different read calls quickly, then a write that grants persistence. Find the enumeration, then the denials, then the CreateAccessKey."
+      ],
+      "steps": [
+        "Scope to the window and group API calls by identity and source IP; find the one making lots of distinct read calls.",
+        "Filter that identity to denied calls to see it probing the edges of its permissions.",
+        "Look for CreateAccessKey or CreateUser by that identity -- the persistence."
+      ]
+    },
+    {
+      "heading": "Hints",
+      "steps": [
+        "Hint 1: enumeration is many Describe, List and Get calls from one identity in a short time. Group by principal.user.userid and count distinct product event types.",
+        "Hint 2: denials carry security_result.action of BLOCK (an AccessDenied error). A run of denials from one identity is someone testing what they can do.",
+        "Hint 3: the persistence call is CreateAccessKey (or CreateUser). Search metadata.product_event_type for it."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Full solution: the enumeration",
+      "answer": "Group the window by identity and source IP and find the outlier: metadata.event_type = \"USER_LOGIN\" OR the management events for the identity, filtered to principal.user.userid = /THEIDENTITY/ nocase, then count distinct metadata.product_event_type. A burst of List, Describe and Get calls from one principal.ip you have not seen before is the recon. Record the identity and IP."
+    },
+    {
+      "question": "Full solution: the permission probing",
+      "answer": "Filter the same identity to denials: principal.user.userid = /THEIDENTITY/ nocase AND security_result.action = \"BLOCK\". Several AccessDenied results across different APIs show the attacker mapping their own permissions -- normal automation rarely trips a run of denials, because it only calls what it is allowed to."
+    },
+    {
+      "question": "Full solution: the persistence",
+      "answer": "Find the credential creation: metadata.product_event_type = /CreateAccessKey/ nocase AND principal.user.userid = /THEIDENTITY/ nocase. The target.resource.name names the identity the new key belongs to. A new long-term access key, created interactively right after enumeration, is the attacker giving themselves a durable way back in."
+    },
+    {
+      "question": "Writing it up",
+      "answer": "Recon then persistence: identity I, from new IP X, enumerated the account, probed its permissions (a run of denials), then created a new access key on identity U. Containment: deactivate the compromised and the newly created keys, review what the identity could reach, and check GuardDuty for related findings."
+    }
+  ]
+}

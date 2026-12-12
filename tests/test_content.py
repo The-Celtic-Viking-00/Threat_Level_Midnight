@@ -49,9 +49,11 @@ def test_shipped_content_is_valid() -> None:
     assert len(ids) >= 20
 
 
-def test_planned_total_is_about_100() -> None:
+def test_planned_total_in_expected_range() -> None:
+    # ~100 core modules plus the depth layer (capstones, variation/noise,
+    # purple-team, detection-engineering and intel-report modules).
     data = load_content()
-    assert 95 <= sum(t["planned"] for t in data["tiers"]) <= 105
+    assert 95 <= sum(t["planned"] for t in data["tiers"]) <= 140
 
 
 # ---- validator rules ----------------------------------------------------------

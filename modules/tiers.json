@@ -5,42 +5,42 @@
       "name": "Foundations",
       "summary": "Logs, UDM and your first hunts",
       "points_per_task": 20,
-      "planned": 20
+      "planned": 21
     },
     {
       "id": "E",
       "name": "Endpoint and Linux",
       "summary": "Execution, persistence, privilege escalation",
       "points_per_task": 30,
-      "planned": 20
+      "planned": 23
     },
     {
       "id": "A",
       "name": "Active Directory",
       "summary": "Credentials and lateral movement",
       "points_per_task": 40,
-      "planned": 20
+      "planned": 25
     },
     {
       "id": "C",
       "name": "Cloud and network",
       "summary": "AWS, WAF, firewall and C2 traffic",
       "points_per_task": 40,
-      "planned": 15
+      "planned": 18
     },
     {
       "id": "P",
       "name": "APT campaigns",
       "summary": "Multi-stage scenarios hunted end to end",
       "points_per_task": 60,
-      "planned": 15
+      "planned": 20
     },
     {
       "id": "R",
       "name": "Incident response",
       "summary": "Scope, contain, eradicate, report",
       "points_per_task": 60,
-      "planned": 10
+      "planned": 11
     }
   ]
 }

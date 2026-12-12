@@ -6,12 +6,21 @@
       "title": "How to hunt a campaign",
       "attack": "Method",
       "host": "Any",
-      "learn": ["The kill chain and ATT&CK tactics as a campaign timeline", "The Diamond Model: adversary, capability, infrastructure, victim", "Working forward from initial access and backward from impact", "Keeping a case log so no lead is lost"],
+      "learn": [
+        "The kill chain and ATT&CK tactics as a campaign timeline",
+        "The Diamond Model: adversary, capability, infrastructure, victim",
+        "Working forward from initial access and backward from impact",
+        "Keeping a case log so no lead is lost"
+      ],
       "red_objective": "No attack. Pick one earlier checkpoint and re-read your report with these models in mind.",
       "telemetry": "None",
       "udm_fields": [],
       "udm_note": "No fields: this is a method module",
-      "hunt": ["Map your checkpoint findings onto the kill chain", "Fill in a Diamond Model for that checkpoint", "List the gaps where you could not see a stage"],
+      "hunt": [
+        "Map your checkpoint findings onto the kill chain",
+        "Fill in a Diamond Model for that checkpoint",
+        "List the gaps where you could not see a stage"
+      ],
       "write_up": "Create the case log template you will use for every campaign in this tier."
     },
     {
@@ -19,11 +28,24 @@
       "title": "Commodity intrusion",
       "attack": "T1204.002, T1059.001, T1082, T1071.001",
       "host": "Windows workstation and Kali",
-      "learn": ["How most real intrusions start: a user runs something", "Linking the first process to its first network connection", "Scoping: is it one host or more?"],
+      "learn": [
+        "How most real intrusions start: a user runs something",
+        "Linking the first process to its first network connection",
+        "Scoping: is it one host or more?"
+      ],
       "red_objective": "Chain these earlier tests: simulated document child process, PowerShell, discovery, then a C2 callback to Kali.",
       "telemetry": "Sysmon, Windows Security, firewall",
-      "udm_fields": ["principal.process.file.full_path", "target.process.command_line", "target.ip", "principal.user.userid"],
-      "hunt": ["Find patient zero and the first suspicious process", "Find the C2 destination and when it started", "Confirm whether any other host talked to it"],
+      "udm_fields": [
+        "principal.process.file.full_path",
+        "target.process.command_line",
+        "target.ip",
+        "principal.user.userid"
+      ],
+      "hunt": [
+        "Find patient zero and the first suspicious process",
+        "Find the C2 destination and when it started",
+        "Confirm whether any other host talked to it"
+      ],
       "write_up": "Write a campaign report with a timeline and a Diamond Model."
     },
     {
@@ -31,11 +53,24 @@
       "title": "Ransomware precursors",
       "attack": "T1087.002, T1003.001, T1021.002, T1490",
       "host": "Workstation, server and DC",
-      "learn": ["The hours before encryption: recon, credentials, spread, backup removal", "Shadow copy deletion as a final warning", "Why early-stage detection is the only stage that matters here"],
+      "learn": [
+        "The hours before encryption: recon, credentials, spread, backup removal",
+        "Shadow copy deletion as a final warning",
+        "Why early-stage detection is the only stage that matters here"
+      ],
       "red_objective": "Chain earlier recon, LSASS and admin share tests, then run the Atomic test for T1490 on a snapshotted test server.",
       "telemetry": "Sysmon, Windows Security, System",
-      "udm_fields": ["target.process.command_line", "principal.hostname", "target.hostname", "principal.user.userid"],
-      "hunt": ["Build the timeline from first recon to shadow copy deletion", "At which stage could you have stopped it, and with what alert?", "Which hosts would have been encrypted next?"],
+      "udm_fields": [
+        "target.process.command_line",
+        "principal.hostname",
+        "target.hostname",
+        "principal.user.userid"
+      ],
+      "hunt": [
+        "Build the timeline from first recon to shadow copy deletion",
+        "At which stage could you have stopped it, and with what alert?",
+        "Which hosts would have been encrypted next?"
+      ],
       "write_up": "Write the early-warning detections you would put in place first."
     },
     {
@@ -43,11 +78,24 @@
       "title": "Insider data theft",
       "attack": "T1078, T1560.001, T1567.002",
       "host": "Workstation, file server and AWS",
-      "learn": ["Insiders use valid access, so behaviour is the signal", "Collection and compression before transfer", "Uploads to cloud storage as exfiltration"],
+      "learn": [
+        "Insiders use valid access, so behaviour is the signal",
+        "Collection and compression before transfer",
+        "Uploads to cloud storage as exfiltration"
+      ],
       "red_objective": "As a test user, gather fake sensitive files from a share, compress them and upload them to a lab S3 bucket.",
       "telemetry": "Sysmon, Security 5145, CloudTrail, firewall",
-      "udm_fields": ["target.file.full_path", "target.process.command_line", "network.sent_bytes", "metadata.product_event_type"],
-      "hunt": ["Which files were accessed that the user had never opened before?", "What archive was created, and where did it go?", "How much data left, and when?"],
+      "udm_fields": [
+        "target.file.full_path",
+        "target.process.command_line",
+        "network.sent_bytes",
+        "metadata.product_event_type"
+      ],
+      "hunt": [
+        "Which files were accessed that the user had never opened before?",
+        "What archive was created, and where did it go?",
+        "How much data left, and when?"
+      ],
       "write_up": "Write the report as you would for HR and legal: facts only, with evidence."
     },
     {
@@ -55,11 +103,24 @@
       "title": "Linux server compromise",
       "attack": "T1190, T1505.003, T1053.003, T1021.004",
       "host": "Lab web server and Linux boxes",
-      "learn": ["Web app to shell to persistence to lateral movement on Linux", "Linking web logs to process events", "SSH between servers as lateral movement"],
+      "learn": [
+        "Web app to shell to persistence to lateral movement on Linux",
+        "Linking web logs to process events",
+        "SSH between servers as lateral movement"
+      ],
       "red_objective": "Chain earlier tests: test web shell, cron persistence, then SSH to another Linux box with a test key.",
       "telemetry": "WAF, web logs, Sysmon for Linux, Linux auth",
-      "udm_fields": ["target.url", "principal.process.file.full_path", "target.file.full_path", "principal.ip"],
-      "hunt": ["Which request led to the first shell command?", "What persistence was added?", "Which other Linux hosts did the attacker reach?"],
+      "udm_fields": [
+        "target.url",
+        "principal.process.file.full_path",
+        "target.file.full_path",
+        "principal.ip"
+      ],
+      "hunt": [
+        "Which request led to the first shell command?",
+        "What persistence was added?",
+        "Which other Linux hosts did the attacker reach?"
+      ],
       "write_up": "Write the eradication plan for every affected Linux host."
     },
     {
@@ -67,11 +128,24 @@
       "title": "Cloud-first intrusion",
       "attack": "T1078.004, T1580, T1098.001, T1530",
       "host": "AWS account",
-      "learn": ["Intrusions that never touch an endpoint", "Following one access key through a whole campaign", "Measuring blast radius by permissions"],
+      "learn": [
+        "Intrusions that never touch an endpoint",
+        "Following one access key through a whole campaign",
+        "Measuring blast radius by permissions"
+      ],
       "red_objective": "Chain earlier cloud tests: lab key use from Kali, enumeration, a backdoor key, then reading a fake-data bucket.",
       "telemetry": "CloudTrail, GuardDuty",
-      "udm_fields": ["principal.user.userid", "principal.ip", "metadata.product_event_type", "target.resource.name"],
-      "hunt": ["Trace every API call the original key and its backdoor made", "Which resources were touched?", "When could GuardDuty or your SIEM have stopped it?"],
+      "udm_fields": [
+        "principal.user.userid",
+        "principal.ip",
+        "metadata.product_event_type",
+        "target.resource.name"
+      ],
+      "hunt": [
+        "Trace every API call the original key and its backdoor made",
+        "Which resources were touched?",
+        "When could GuardDuty or your SIEM have stopped it?"
+      ],
       "write_up": "Write a cloud incident report with a permissions blast-radius section."
     },
     {
@@ -79,11 +153,24 @@
       "title": "On-premises to cloud pivot",
       "attack": "T1552.001, T1078.004",
       "host": "Workstation and AWS account",
-      "learn": ["Cloud keys left on endpoints", "Correlating an endpoint file read with a cloud API call", "Why hybrid cases need both log sets in one place"],
+      "learn": [
+        "Cloud keys left on endpoints",
+        "Correlating an endpoint file read with a cloud API call",
+        "Why hybrid cases need both log sets in one place"
+      ],
       "red_objective": "Plant a lab AWS key in a file on the workstation, read it with a test script, then use it from Kali.",
       "telemetry": "Sysmon, CloudTrail",
-      "udm_fields": ["target.file.full_path", "principal.user.userid", "principal.ip", "metadata.product_event_type"],
-      "hunt": ["Which process read the credentials file?", "When was the key first used from a new IP?", "Link the endpoint and cloud events into one timeline"],
+      "udm_fields": [
+        "target.file.full_path",
+        "principal.user.userid",
+        "principal.ip",
+        "metadata.product_event_type"
+      ],
+      "hunt": [
+        "Which process read the credentials file?",
+        "When was the key first used from a new IP?",
+        "Link the endpoint and cloud events into one timeline"
+      ],
       "write_up": "Recommend how to keep cloud keys off endpoints."
     },
     {
@@ -91,11 +178,24 @@
       "title": "Low and slow",
       "attack": "T1071.001, T1029, T1048",
       "host": "Lab host and Kali",
-      "learn": ["Long beacon intervals and small transfers that hide in normal traffic", "Hunting over days and weeks, not minutes", "Long-tail and rare-destination analysis"],
+      "learn": [
+        "Long beacon intervals and small transfers that hide in normal traffic",
+        "Hunting over days and weeks, not minutes",
+        "Long-tail and rare-destination analysis"
+      ],
       "red_objective": "Run a C2 implant with a long sleep for a week, sending a small fake file each day.",
       "telemetry": "Sysmon 3, firewall, VPC Flow Logs",
-      "udm_fields": ["target.ip", "network.sent_bytes", "principal.process.file.full_path", "principal.hostname"],
-      "hunt": ["Which destination appears exactly once a day, every day?", "How much data went out in total?", "Would your short-window searches have missed it?"],
+      "udm_fields": [
+        "target.ip",
+        "network.sent_bytes",
+        "principal.process.file.full_path",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Which destination appears exactly once a day, every day?",
+        "How much data went out in total?",
+        "Would your short-window searches have missed it?"
+      ],
       "write_up": "Write a weekly long-window hunt you can run on a schedule."
     },
     {
@@ -103,11 +203,24 @@
       "title": "Living off the land campaign",
       "attack": "T1218, T1047, T1021.006, T1105",
       "host": "Workstation and server",
-      "learn": ["Campaigns that use no custom malware", "Hunting by behaviour and sequence, not file hashes", "Allowlists versus behavioural baselines"],
+      "learn": [
+        "Campaigns that use no custom malware",
+        "Hunting by behaviour and sequence, not file hashes",
+        "Allowlists versus behavioural baselines"
+      ],
       "red_objective": "Chain earlier tests that use only built-in tools: certutil download, WMI and WinRM to the server.",
       "telemetry": "Sysmon, Windows Security, PowerShell 4104",
-      "udm_fields": ["target.process.command_line", "principal.process.file.full_path", "target.hostname", "principal.user.userid"],
-      "hunt": ["Find the campaign with no hash or IP indicators", "Which sequence of built-in tools gave it away?", "Which of these steps does your SIEM still miss?"],
+      "udm_fields": [
+        "target.process.command_line",
+        "principal.process.file.full_path",
+        "target.hostname",
+        "principal.user.userid"
+      ],
+      "hunt": [
+        "Find the campaign with no hash or IP indicators",
+        "Which sequence of built-in tools gave it away?",
+        "Which of these steps does your SIEM still miss?"
+      ],
       "write_up": "List behaviour-based detections that would catch this campaign."
     },
     {
@@ -115,11 +228,24 @@
       "title": "Domain takeover",
       "attack": "T1110.003, T1558.003, T1021.002, T1003.006",
       "host": "Kali, workstation, server and DC",
-      "learn": ["The classic AD attack path from one user to the whole domain", "Pinpointing the moment admin rights were gained", "Which accounts and secrets must be reset afterwards"],
+      "learn": [
+        "The classic AD attack path from one user to the whole domain",
+        "Pinpointing the moment admin rights were gained",
+        "Which accounts and secrets must be reset afterwards"
+      ],
       "red_objective": "Chain earlier AD tests: spray, Kerberoast a test account, move to the server, then DCSync.",
       "telemetry": "DC and member Security logs, Sysmon, firewall",
-      "udm_fields": ["target.user.userid", "principal.ip", "metadata.product_event_type", "target.hostname"],
-      "hunt": ["Find the first compromised account", "Trace each privilege step to Domain Admin", "List every credential the attacker could now hold"],
+      "udm_fields": [
+        "target.user.userid",
+        "principal.ip",
+        "metadata.product_event_type",
+        "target.hostname"
+      ],
+      "hunt": [
+        "Find the first compromised account",
+        "Trace each privilege step to Domain Admin",
+        "List every credential the attacker could now hold"
+      ],
       "write_up": "Write a full domain recovery plan with an order of operations."
     },
     {
@@ -127,11 +253,24 @@
       "title": "Forged tickets",
       "attack": "T1558.001, T1558.002",
       "host": "Domain-joined workstation and DC",
-      "learn": ["Golden tickets (forged TGTs) and silver tickets (forged service tickets)", "Service tickets with no matching TGT", "Odd ticket lifetimes, encryption types and account names"],
+      "learn": [
+        "Golden tickets (forged TGTs) and silver tickets (forged service tickets)",
+        "Service tickets with no matching TGT",
+        "Odd ticket lifetimes, encryption types and account names"
+      ],
       "red_objective": "Using the krbtgt hash from P10's lab DCSync, forge a golden ticket for a test account and use it once.",
       "telemetry": "DC Security 4768, 4769, member 4624",
-      "udm_fields": ["metadata.product_event_type", "target.user.userid", "principal.hostname", "additional.fields"],
-      "hunt": ["Find 4769 events with no matching 4768 from that host", "Which logons used the forged identity?", "What would make this impossible to repeat after recovery?"],
+      "udm_fields": [
+        "metadata.product_event_type",
+        "target.user.userid",
+        "principal.hostname",
+        "additional.fields"
+      ],
+      "hunt": [
+        "Find 4769 events with no matching 4768 from that host",
+        "Which logons used the forged identity?",
+        "What would make this impossible to repeat after recovery?"
+      ],
       "write_up": "Explain why a krbtgt reset must be done twice, and when."
     },
     {
@@ -139,12 +278,20 @@
       "title": "Adversary emulation: APT29",
       "attack": "Per the published emulation plan",
       "host": "Lab",
-      "learn": ["What adversary emulation is and how it differs from single tests", "MITRE CTID's public emulation plans", "Turning a threat report into hunts"],
+      "learn": [
+        "What adversary emulation is and how it differs from single tests",
+        "MITRE CTID's public emulation plans",
+        "Turning a threat report into hunts"
+      ],
       "red_objective": "Run a subset of steps from MITRE CTID's public APT29 emulation plan in your lab.",
       "telemetry": "All sources",
       "udm_fields": [],
       "udm_note": "Fields depend on the steps you run; use your coverage sheet",
-      "hunt": ["Which emulated steps did you find, and which did you miss?", "Map each found step to its ATT&CK technique", "What would you add to your SIEM to catch the misses?"],
+      "hunt": [
+        "Which emulated steps did you find, and which did you miss?",
+        "Map each found step to its ATT&CK technique",
+        "What would you add to your SIEM to catch the misses?"
+      ],
       "write_up": "Write a coverage report against the emulation plan."
     },
     {
@@ -152,12 +299,20 @@
       "title": "Adversary emulation: FIN6",
       "attack": "Per the published emulation plan",
       "host": "Lab",
-      "learn": ["Financially motivated adversaries and their goals", "Comparing two emulated adversaries' tradecraft", "Prioritising detections by threat relevance"],
+      "learn": [
+        "Financially motivated adversaries and their goals",
+        "Comparing two emulated adversaries' tradecraft",
+        "Prioritising detections by threat relevance"
+      ],
       "red_objective": "Run a subset of steps from MITRE CTID's public FIN6 emulation plan in your lab.",
       "telemetry": "All sources",
       "udm_fields": [],
       "udm_note": "Fields depend on the steps you run; use your coverage sheet",
-      "hunt": ["Which emulated steps did you find, and which did you miss?", "How does this tradecraft differ from P12's?", "Which detection would cover the most steps of both?"],
+      "hunt": [
+        "Which emulated steps did you find, and which did you miss?",
+        "How does this tradecraft differ from P12's?",
+        "Which detection would cover the most steps of both?"
+      ],
       "write_up": "Compare your coverage of P12 and P13 side by side."
     },
     {
@@ -165,12 +320,20 @@
       "title": "Purple team loop",
       "attack": "Method",
       "host": "Lab",
-      "learn": ["Run, detect, tune, re-run", "Measuring detection coverage and time to detect", "Turning hunts into saved searches and alerts"],
+      "learn": [
+        "Run, detect, tune, re-run",
+        "Measuring detection coverage and time to detect",
+        "Turning hunts into saved searches and alerts"
+      ],
       "red_objective": "Re-run five tests you missed in earlier modules after improving your searches.",
       "telemetry": "All sources",
       "udm_fields": [],
       "udm_note": "Fields from the five modules you choose",
-      "hunt": ["Which of the five are now detected?", "What is your time to detect for each?", "Which still need new telemetry rather than a new search?"],
+      "hunt": [
+        "Which of the five are now detected?",
+        "What is your time to detect for each?",
+        "Which still need new telemetry rather than a new search?"
+      ],
       "write_up": "Update your coverage sheet and write the next three improvements."
     },
     {
@@ -178,13 +341,46 @@
       "title": "Grand campaign",
       "attack": "Chained techniques from every tier",
       "host": "Whole lab and AWS account",
-      "learn": ["Hunting a full intrusion across endpoint, AD and cloud", "Working entirely on your own"],
+      "learn": [
+        "Hunting a full intrusion across endpoint, AD and cloud",
+        "Working entirely on your own"
+      ],
       "red_objective": "Plan a campaign of at least eight techniques across all tiers, run it over several days, then wait a week before hunting.",
       "telemetry": "All sources",
       "udm_fields": [],
       "udm_note": "Any field from any tier",
-      "hunt": ["Find initial access and patient zero", "Reconstruct the full campaign with timestamps", "Scope every affected host, account and cloud resource"],
+      "hunt": [
+        "Find initial access and patient zero",
+        "Reconstruct the full campaign with timestamps",
+        "Scope every affected host, account and cloud resource"
+      ],
       "write_up": "Write a full report with an executive summary and a technical timeline. Its findings feed the Incident response tier."
+    },
+    {
+      "id": "P16",
+      "title": "Capstone: full campaign, intel brief only",
+      "attack": "T1566, T1059.001, T1021, T1048",
+      "host": "A scripted multi-stage scenario across the lab",
+      "learn": [
+        "Driving a whole-campaign hunt from a short intel brief",
+        "Pivoting across hosts and log sources to follow one intrusion",
+        "Building a timeline from first access to exfiltration"
+      ],
+      "red_objective": "Run a scripted campaign across the lab, then hunt the whole chain from only a short intel brief.",
+      "telemetry": "Sysmon, Windows Security, firewall and proxy logs across hosts",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "principal.hostname",
+        "target.process.command_line",
+        "network.sent_bytes",
+        "target.domain.name"
+      ],
+      "hunt": [
+        "Where did the campaign first gain execution, and by what means?",
+        "How did it move from the first host to others, and to which accounts?",
+        "How did data leave the environment, and roughly how much?"
+      ],
+      "write_up": "Build a timeline of the campaign from initial access to exfiltration, naming each host, account and technique in order."
     }
   ]
 }

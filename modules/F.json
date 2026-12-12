@@ -501,6 +501,32 @@
       ],
       "write_up": "Write a short incident report: summary, timeline, scope, recommendations.",
       "udm_note": "Any field from this tier"
+    },
+    {
+      "id": "F21",
+      "title": "Capstone: your first unknown hunt",
+      "attack": "T1082, T1033, T1547.001",
+      "host": "Atomic Red Team on the Windows workstation",
+      "learn": [
+        "Hunting with a goal but no walkthrough",
+        "Separating one short burst of attacker activity from a day of admin noise",
+        "Writing up who, what, when, where and the persistence left behind"
+      ],
+      "red_objective": "Run a small mixed set of Atomic tests on the workstation, then hunt them without a guide.",
+      "telemetry": "Sysmon 1 and 13, Security 4688",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "principal.process.file.full_path",
+        "principal.user.userid",
+        "target.registry.registry_key"
+      ],
+      "hunt": [
+        "What non-admin activity ran on the workstation inside your test window, and when did it start?",
+        "Which account and which parent process were behind it?",
+        "What did it leave behind so it would run again after a reboot?"
+      ],
+      "write_up": "Write a short incident note: the account, host, parent, the burst with its time window, and the persistence, with one containment step."
     }
   ]
 }

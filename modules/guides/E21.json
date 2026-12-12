@@ -1,0 +1,71 @@
+{
+  "module": "E21",
+  "minutes": 95,
+  "objective": "By the end of this capstone you can reconstruct a Linux endpoint intrusion from telemetry alone: the ingress of a tool, the process that executed it, the account involved, and the cron persistence, linking each step to the next without a walkthrough.",
+  "attack": {
+    "goal": "Run a small chain on the Linux box: pull a script in, execute it, and schedule it to run again. Then hunt the whole chain from the goal only.",
+    "steps": [
+      "Note the local and UTC time before you start.",
+      "On the Linux box, run the Atomic test for T1105 that downloads a file with curl or wget.",
+      "Run the Atomic test for T1059.004 that executes a bash script.",
+      "Run the Atomic test for T1053.003 that adds a cron job, then its cleanup.",
+      "Wait about 5 minutes, then hunt from the goal without re-reading the E-tier modules."
+    ],
+    "tooling": "T1105, T1059.004, T1053.003"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "You have covered Linux execution, persistence and privilege escalation across the Endpoint tier. This capstone makes you join them into one story with no query provided. The skill being tested is linking: proving step two used what step one created, and step three preserved it.",
+        "Budget about 10 minutes in the lab and 50 minutes hunting."
+      ]
+    },
+    {
+      "heading": "What you have",
+      "paragraphs": [
+        "Process events (Sysmon for Linux 1 and auditd execve, parsed to PROCESS_LAUNCH) and file-creation events (Sysmon for Linux 11, parsed to FILE_CREATION)."
+      ],
+      "steps": [
+        "Key fields: target.process.command_line, principal.process.parent_process.file.full_path, target.file.full_path, principal.user.userid."
+      ]
+    },
+    {
+      "heading": "How to approach it",
+      "paragraphs": [
+        "Pick one end of the chain and pull. The easiest thread is the download: a curl or wget command line is distinctive. From the file it wrote, find what executed that path next; from the account and parent, find the cron entry made in the same window."
+      ],
+      "steps": [
+        "Find the ingress command first (curl or wget writing a file).",
+        "Take the file path it wrote and search for a process whose command line runs that path.",
+        "Look for a new cron entry (crontab or a file under cron) created in the same window and by the same account."
+      ]
+    },
+    {
+      "heading": "Hints",
+      "steps": [
+        "Hint 1: ingress tools leave a URL on the command line -- search target.process.command_line for curl or wget.",
+        "Hint 2: cron persistence writes under /etc/cron or /var/spool/cron, or edits a crontab -- hunt both the file path and the crontab command.",
+        "Hint 3: tie the steps together with the shared account (principal.user.userid) and the close timestamps, not by guessing."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Full solution: the ingress",
+      "answer": "Find the download: metadata.event_type = \"PROCESS_LAUNCH\" AND principal.hostname = /linux/ nocase AND target.process.command_line = /(curl|wget)\\s/ nocase. The command line holds the URL and the output path. Note the file path it saved to and the account in principal.user.userid."
+    },
+    {
+      "question": "Full solution: the execution",
+      "answer": "Take the saved file path from the ingress step and search for a process that ran it: target.process.command_line containing that path, or a bash/sh parent running it. principal.process.parent_process.file.full_path tells you what launched it; if the parent is the same shell that ran curl, you have linked step one to step two."
+    },
+    {
+      "question": "Full solution: the persistence",
+      "answer": "Find the cron entry made in the window: metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /(\\/etc\\/cron|\\/var\\/spool\\/cron)/ nocase, or a PROCESS_LAUNCH where target.process.command_line contains crontab. The entry names what will run and when. Confirm the account matches the earlier steps."
+    },
+    {
+      "question": "Writing it up",
+      "answer": "State it as a chain: at time T the account pulled FILE from URL using curl; seconds later the same shell executed FILE; then it added a cron job at PATH to run FILE on a schedule. One containment step: remove the cron entry and quarantine the file, then hunt other hosts for the same URL."
+    }
+  ]
+}
