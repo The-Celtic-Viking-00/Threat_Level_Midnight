@@ -1,0 +1,99 @@
+{
+  "module": "F20",
+  "minutes": 120,
+  "objective": "By the end of this module you have proved you can run a full hunt alone: find three separate attacker-like activities without notes or hints, order them in time, name the accounts and hosts involved, and write a short incident report that someone else could act on.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "This is the Foundations checkpoint. It combines discovery (F14), encoded PowerShell (F15) and password guessing (F16) into one scenario. The difference is that this time you do not know when they happened or in what order.",
+        "You need: your SIEM, your coverage sheet, your F17 baseline and a blank page for notes. Do not open your notes from F14 to F16 until the self-check at the end. Plan on 10 minutes of reading, 80 minutes of hunting and 30 minutes of report writing."
+      ]
+    },
+    {
+      "heading": "Rules of the checkpoint",
+      "paragraphs": [
+        "Setup happens on an earlier day: run the Atomic tests from F14 and F15 and the guessing test from F16, in a random order, at times you do not write down. Use a fresh test account for the guessing test and remove it afterwards. Then wait at least a day.",
+        "On hunt day, the search window is the last 7 days. You may use the guides from earlier modules for syntax, but not your notes on when or where you ran anything.",
+        "Timebox yourself: if you have not found an activity after 30 minutes, write down what you searched and move on. Missing one is part of the learning, and the report should say so."
+      ],
+      "tip": "Start broad and cheap: stack event types per host per day to see when the lab was busier than your baseline, then narrow in."
+    },
+    {
+      "heading": "Lab: set the scenario (an earlier day)",
+      "steps": [
+        "Shuffle the three activities into a random order, for example by rolling a die.",
+        "Run them at different times of the day, with at least an hour between each.",
+        "Run any Atomic cleanup steps and remove the guessing test account.",
+        "Do not write down the order or times. Wait at least one day before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: find all three",
+      "steps": [
+        "Write three hypotheses, one per activity, in the form you learned in F19.",
+        "For each, write the event type and UDM fields you will search before you run anything.",
+        "Run your searches over the last 7 days. Use stack counting from F17 to separate your activity from the baseline.",
+        "For every hit, pivot as in F18 on host, user, IP and parent process to find the related events, and keep a pivot log."
+      ]
+    },
+    {
+      "heading": "Hunt: order and scope",
+      "queries": [
+        {
+          "label": "Starting point: everything unusual in one view",
+          "query": "(metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /\\s-e(nc|ncodedcommand)?\\s|whoami|systeminfo/ nocase) OR (metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"BLOCK\")",
+          "explain": [
+            {
+              "part": "( ... ) OR ( ... )",
+              "meaning": "Round brackets group conditions, so each half is evaluated on its own and an event matching either half is returned. Without the brackets, AND and OR would mix in ways you did not intend."
+            },
+            {
+              "part": "/\\s-e(nc|ncodedcommand)?\\s|whoami|systeminfo/",
+              "meaning": "One regex with three alternatives separated by pipes: the encoded flag, whoami or systeminfo."
+            },
+            {
+              "part": "security_result.action = \"BLOCK\"",
+              "meaning": "Failed logons, the trace of guessing."
+            },
+            {
+              "part": "Use",
+              "meaning": "This is a first sweep, not the answer. Sort by time to see the clusters, then run a focused search for each one."
+            }
+          ]
+        }
+      ],
+      "tip": "Record times in UTC in your timeline. Convert to local time only in the summary of the report."
+    },
+    {
+      "heading": "Write the incident report",
+      "steps": [
+        "Summary: three or four sentences on what happened, written for someone who will not read the rest.",
+        "Timeline: a table with time (UTC), host, user, event and why it matters, as in F18.",
+        "Scope: every account, host and IP involved, and how you know nothing else was touched (or what you could not rule out).",
+        "Recommendations: at least one detection, one logging improvement and one hardening step, such as SSH rate limiting.",
+        "Self-check: only now open your F14 to F16 notes and compare. Record what you found, what you missed and why."
+      ]
+    },
+    {
+      "heading": "Checkpoint passed?",
+      "paragraphs": [
+        "You pass if you found all three activities, ordered them correctly and named the accounts and hosts, with a report someone else could follow. If you missed one, find out why: a missing field, a search that was too narrow or a gap in the data. Fix it, update your coverage sheet, and you are ready for the Endpoint tier."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find all three activities without looking at your notes",
+      "answer": "Discovery: a burst of whoami, hostname, systeminfo, ipconfig and similar from one parent on the workstation. Encoded PowerShell: a powershell.exe launch with -enc and a matching 4104 script block. Guessing: a run of USER_LOGIN BLOCK events from the Kali IP against one account, ending in an ALLOW."
+    },
+    {
+      "question": "Put them in the order they happened",
+      "answer": "Whatever order you rolled. Check your answer against metadata.event_timestamp, not ingestion time, and against your setup notes during the self-check."
+    },
+    {
+      "question": "Identify the account and hosts involved",
+      "answer": "The account you ran Atomic Red Team as and the Windows workstation for discovery and PowerShell; the Kali box (by IP) as the source and the Linux host with the temporary test account as the target for guessing."
+    }
+  ]
+}
