@@ -1,0 +1,100 @@
+{
+  "module": "R05",
+  "minutes": 85,
+  "objective": "By the end of this module you can deactivate a compromised access key and revoke role sessions, snapshot and quarantine an EC2 instance, verify both in CloudTrail and flow logs, list other identities needing action, and write a cloud containment playbook.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Cloud containment works through the same API the attacker uses. Actions are fast and reversible, but they must be verified, and evidence must be preserved before you change anything.",
+        "You need: a lab access key to use from Kali, a lab EC2 instance, your SIEM, your R01 plan and your notes. Plan on 20 minutes of reading, 45 minutes of practice and 20 minutes of writing."
+      ]
+    },
+    {
+      "heading": "Concepts: identities",
+      "paragraphs": [
+        "Access keys: set the key to Inactive (UpdateAccessKey) rather than deleting it, so you keep the key ID for investigation and can reactivate if needed. Then create a new key for the legitimate owner.",
+        "Roles: temporary credentials cannot be deactivated one by one. Use the console's Revoke active sessions for the role, which adds a policy denying any session token issued before now. Then fix whatever let them assume the role.",
+        "Also check what the attacker created (C05): extra keys, users, login profiles or roles. Each must be contained too."
+      ]
+    },
+    {
+      "heading": "Concepts: instances",
+      "paragraphs": [
+        "Before changing a compromised instance, snapshot its volumes (CreateSnapshot) for evidence. Then swap its security groups for a quarantine group that allows nothing, or only your forensic access. Do not terminate it; that destroys evidence.",
+        "If the instance's role credentials were stolen (C09), revoke the role's sessions as well, because the credentials work from anywhere until they expire."
+      ],
+      "tip": "Tag quarantined resources, for example with an incident ID, so nobody restarts or deletes them by mistake."
+    },
+    {
+      "heading": "Lab: create something to contain",
+      "steps": [
+        "From Kali, use a lab access key for a few harmless calls. Note the key ID and the Kali IP.",
+        "Set the key to Inactive, and write the time. Try the same call again from Kali.",
+        "Snapshot the lab instance's volume, then attach a quarantine security group. Write the time.",
+        "Restore the instance's normal security group and reactivate or rotate the key when finished."
+      ]
+    },
+    {
+      "heading": "Verify: did it work?",
+      "queries": [
+        {
+          "label": "Calls with the deactivated key",
+          "query": "principal.user.product_object_id = \"AKIAEXAMPLEKEYID\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Before the deactivation time: ALLOW. After: BLOCK with InvalidClientTokenId or similar."
+            }
+          ]
+        },
+        {
+          "label": "Containment actions taken",
+          "query": "metadata.product_event_type = /^(UpdateAccessKey|CreateSnapshot|ModifyInstanceAttribute|ModifyNetworkInterfaceAttribute|PutRolePolicy)$/",
+          "explain": [
+            {
+              "part": "The list",
+              "meaning": "Your own containment calls: key status change, snapshot, security group swap and the session revocation policy."
+            },
+            {
+              "part": "Why",
+              "meaning": "Your actions are part of the timeline and evidence that containment happened."
+            }
+          ]
+        },
+        {
+          "label": "Instance traffic after quarantine",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND principal.ip = \"10.0.0.40\"",
+          "explain": [
+            {
+              "part": "principal.ip",
+              "meaning": "Replace with the instance's private IP. In VPC Flow Logs, records after the quarantine should show REJECT."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write a cloud containment playbook: key deactivation, role session revocation, removal of attacker-created identities, snapshot then quarantine of instances, and the verification searches for each.",
+        "List any other identities from your P15 scope that would need action.",
+        "Record the times and results from this exercise."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Deactivate the key, then confirm calls with it now fail",
+      "answer": "Calls with the key succeed before your deactivation time and fail afterwards with an invalid or inactive key error, shown as BLOCK in your SIEM."
+    },
+    {
+      "question": "Snapshot and quarantine the instance, then confirm no outbound traffic",
+      "answer": "A CreateSnapshot for the instance's volume, then a security group change, then flow log records for the instance showing REJECT for its outbound traffic."
+    },
+    {
+      "question": "List any other identities that need action",
+      "answer": "From your P15 scope: any backdoor keys or users created, roles the attacker assumed (revoke sessions) and instance roles whose credentials were exposed."
+    }
+  ]
+}
