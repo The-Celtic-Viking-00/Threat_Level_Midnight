@@ -1,0 +1,103 @@
+{
+  "module": "A18",
+  "minutes": 90,
+  "objective": "By the end of this module you can explain how Group Policy pushes settings and scripts, find a GPO change in directory service change events, see the file added to SYSVOL, trace which hosts ran it, and explain why GPO edits are a Tier 0 event.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Group Policy Objects (GPOs) push settings and scripts from the DC to every computer and user they are linked to. An attacker who can edit a GPO can run code across the whole domain at once (T1484.001 Group Policy Modification). Ransomware groups use this to deploy at scale.",
+        "You need: a test GPO linked to a test OU containing one lab host, the DC with Directory Service Changes auditing on, Sysmon on the DC, your SIEM and your notes. Plan on 25 minutes of reading, 15 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: how GPOs work",
+      "paragraphs": [
+        "A GPO has two halves: an object in the directory (with a GUID name, such as {31B2F340-...}) and a folder in SYSVOL on every DC, at \\\\domain\\SYSVOL\\domain\\Policies\\{GUID}. The folder holds the settings and any scripts. Computers download it and apply it at startup and roughly every 90 minutes.",
+        "A logon script added through a GPO is a file under the GPO's User\\Scripts\\Logon folder plus a setting that points to it."
+      ]
+    },
+    {
+      "heading": "Concepts: the events",
+      "paragraphs": [
+        "Event 5136 (A directory service object was modified) records changes to the GPO object, including its version number, which increases on every edit. 5137 records a new object being created, such as a new GPO. Both need Directory Service Changes auditing.",
+        "Sysmon event 11 on the DC records new files in SYSVOL, giving you the script's name and path. On the target hosts, the script runs at user logon, often with the Group Policy client or userinit.exe in the process tree."
+      ],
+      "tip": "5136 names the GPO by its GUID, not its friendly name. Keep a list of your GPO GUIDs and names, or look them up with Get-GPO -All."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Edit the test GPO so it runs a benign logon script, such as one that writes the date to a file in the user's Temp folder. Write the time.",
+        "On the lab host in the test OU, run gpupdate /force, then log off and on again.",
+        "Remove the script from the GPO afterwards. Wait about 5 minutes before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: change, file, execution",
+      "queries": [
+        {
+          "label": "GPO object changes",
+          "query": "metadata.product_event_type = \"5136\" OR metadata.product_event_type = \"5137\"",
+          "explain": [
+            {
+              "part": "5136 and 5137",
+              "meaning": "Directory object modified or created. Many object types produce these, so look for the groupPolicyContainer class and the versionNumber or gPCUserExtensionNames attributes."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.user.userid (who changed it) and the GPO GUID in target.resource.name or additional fields."
+            }
+          ]
+        },
+        {
+          "label": "Files added to SYSVOL",
+          "query": "metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /\\\\sysvol\\\\.*\\\\policies\\\\/ nocase",
+          "explain": [
+            {
+              "part": "\\\\sysvol\\\\.*\\\\policies\\\\",
+              "meaning": "A path through SYSVOL into the Policies folder. .* allows the domain folder in between."
+            },
+            {
+              "part": "What to read",
+              "meaning": "target.file.full_path (the GPO GUID and script name) and principal.process.file.full_path."
+            }
+          ]
+        },
+        {
+          "label": "Hosts that ran the script",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /name-of-your-script/ nocase",
+          "explain": [
+            {
+              "part": "target.process.command_line",
+              "meaning": "Replace with your script's file name. Every host that ran it shows up in principal.hostname."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the GPO, who changed it, the SYSVOL file and every host that ran it.",
+        "Explain why GPO changes are a Tier 0 event: one edit reaches every linked computer. Write who should be allowed to edit GPOs in your lab, and how you would alert on any 5136 for a groupPolicyContainer.",
+        "Add T1484.001 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which GPO changed, and who changed it?",
+      "answer": "A 5136 for the test GPO's groupPolicyContainer (identified by its GUID), with your admin account as principal and an increased versionNumber."
+    },
+    {
+      "question": "Which file was added to SYSVOL?",
+      "answer": "A FILE_CREATION on the DC under SYSVOL\\...\\Policies\\{GUID}\\User\\Scripts\\Logon with your script's name."
+    },
+    {
+      "question": "Which hosts ran the script afterwards?",
+      "answer": "The lab host in the test OU, after gpupdate and a new logon: a PROCESS_LAUNCH running your script. Hosts outside the OU should not appear."
+    }
+  ]
+}
