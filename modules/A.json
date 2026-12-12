@@ -530,6 +530,112 @@
         "What sign of directory replication (a DCSync) appears, and from which non-DC host?"
       ],
       "write_up": "Trace the account from Kerberoasting through lateral movement to DCSync, with the host and time of each step."
+    },
+    {
+      "id": "A22",
+      "title": "Variation: credential access across tools",
+      "attack": "T1003.001, T1558.003, T1003.006",
+      "host": "Known public tools from Kali and Atomic on the lab hosts",
+      "learn": [
+        "One goal -- credentials -- through three very different techniques",
+        "Watching the thing being accessed, not one tool name",
+        "Separating backup, monitoring and replication noise from theft"
+      ],
+      "red_objective": "Take credentials three ways -- from LSASS memory, from Kerberos tickets, and from directory replication -- then hunt all three.",
+      "telemetry": "Sysmon 10, Security 4769 and 4662",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_OPEN\"",
+        "target.process.file.full_path",
+        "principal.process.file.full_path",
+        "metadata.product_event_type",
+        "principal.ip"
+      ],
+      "hunt": [
+        "What process opened LSASS memory, and is it a known tool?",
+        "Which account requested many service tickets with weak encryption?",
+        "What replication request came from a host that is not a domain controller?",
+        "Which of these accesses are legitimate (backup, monitoring, DC sync) and which are theft?"
+      ],
+      "write_up": "Explain why 'credential material accessed abnormally' beats three tool signatures, and name the legitimate source of each access you must allowlist."
+    },
+    {
+      "id": "A23",
+      "title": "Purple team: Kerberoasting detection vs evasion",
+      "attack": "T1558.003",
+      "host": "Known Kerberoasting tools from Kali against the lab domain",
+      "learn": [
+        "Building a Kerberoasting detection, then defeating it",
+        "How attackers evade: fewer tickets, AES, slow and targeted",
+        "Tuning a detection to survive evasion without flooding you"
+      ],
+      "red_objective": "Kerberoast loudly, detect it, then roast quietly to beat your own rule and tune it.",
+      "telemetry": "Security 4769 from the domain controller",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "target.user.userid",
+        "principal.ip",
+        "security_result.action",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Does your first rule catch a loud, many-ticket roast?",
+        "Does it still catch a quiet roast -- few tickets, spread out, AES requested?",
+        "How do you tune it to catch the quiet roast without alerting on every normal ticket request?"
+      ],
+      "write_up": "Write the tuned Kerberoasting detection, the evasions you tested, and the residual gap you accept."
+    },
+    {
+      "id": "A24",
+      "title": "Detection engineering: a DCSync rule you can trust",
+      "attack": "T1003.006",
+      "host": "Known public tools from Kali against the lab domain controller",
+      "learn": [
+        "Engineering a DCSync detection from 4662 directory access",
+        "Testing it against the one hard false positive: real replication",
+        "Excluding by host identity, not by name, so it cannot be spoofed"
+      ],
+      "red_objective": "Perform a DCSync, then build and test a detection that fires on it but not on legitimate replication.",
+      "telemetry": "Security 4662 from the domain controller",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "target.user.userid",
+        "principal.hostname",
+        "principal.ip",
+        "security_result.action"
+      ],
+      "hunt": [
+        "Does your rule catch the DCSync replication pull?",
+        "Does it also fire on legitimate domain controller replication, and how do you exclude that safely?",
+        "How do you keep the rule from being bypassed by excluding too much?"
+      ],
+      "write_up": "Write the DCSync detection, the replication allowlist it uses, and why the allowlist is by host identity, not by name."
+    },
+    {
+      "id": "A25",
+      "title": "Intel: reproduce a living-off-the-land access chain",
+      "attack": "T1059.001, T1003.003, T1070.001",
+      "host": "Built-in Windows tools on the lab hosts",
+      "learn": [
+        "Hunting a living-off-the-land actor that brings no malware",
+        "Finding intent inside ordinary administrative tools",
+        "Writing an intel-driven hunt report"
+      ],
+      "red_objective": "Reproduce an LOTL chain -- discovery, directory-database extraction and log clearing -- with built-in tools, then hunt it from the brief.",
+      "telemetry": "Sysmon 1, Security 4688 and 1102",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "principal.process.file.full_path",
+        "principal.hostname",
+        "principal.user.userid"
+      ],
+      "hunt": [
+        "Which built-in discovery commands ran in a burst, and from what parent?",
+        "How was the directory database (NTDS) copied, and by which tool?",
+        "Were the Windows event logs cleared, and when?",
+        "What is the timeline, and why is living-off-the-land hard to catch?"
+      ],
+      "write_up": "Produce an intel-driven hunt report for the LOTL chain, mapping each built-in-tool step to its ATT&CK ID."
     }
   ]
 }

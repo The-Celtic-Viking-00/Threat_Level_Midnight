@@ -1,0 +1,105 @@
+{
+  "module": "A24",
+  "minutes": 95,
+  "objective": "By the end of this module you can engineer a DCSync detection that is both reliable and trustworthy: it catches a replication pull from a non-DC, it does not fire on the constant legitimate replication between domain controllers, and it excludes that noise by host identity in a way an attacker cannot simply rename around.",
+  "attack": {
+    "goal": "Perform a DCSync against the lab DC so you have a true positive to build against, next to the real replication the DCs already do.",
+    "steps": [
+      "Snapshot the domain controller first.",
+      "From Kali, run a public tool to perform a DCSync, pulling a user's secrets by replication (T1003.006).",
+      "Note the time and the source host and IP.",
+      "Revert the snapshot afterwards."
+    ],
+    "tooling": "T1003.006"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "DCSync is high-impact and, on paper, easy to spot: directory replication from something that is not a domain controller. The engineering challenge is the false positive -- domain controllers replicate with each other constantly and legitimately -- and the trap of excluding it so crudely that an attacker can step into the exclusion. This module is about building the exclusion correctly."
+      ]
+    },
+    {
+      "heading": "Concepts: replication rights in 4662",
+      "paragraphs": [
+        "A DCSync asks the DC to replicate directory data using two control-access rights, DS-Replication-Get-Changes and DS-Replication-Get-Changes-All. Those rights appearing in a 4662 directory-access event are the heart of the detection. The question is never 'did replication happen' -- it always does -- but 'who asked for it'."
+      ]
+    },
+    {
+      "heading": "Pass 1: the core rule",
+      "queries": [
+        {
+          "label": "Replication rights used",
+          "query": "metadata.product_event_type = /4662/",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /4662/",
+              "meaning": "Directory-access events on the DC."
+            },
+            {
+              "part": "the replication control-access rights",
+              "meaning": "Keep only events that reference the Get-Changes and Get-Changes-All replication rights -- the DCSync fingerprint."
+            },
+            {
+              "part": "target.user.userid",
+              "meaning": "The account the secrets were pulled for, and the account doing the pull."
+            }
+          ]
+        }
+      ],
+      "tip": "This fires on your DCSync -- and on every legitimate replication. That is the next problem."
+    },
+    {
+      "heading": "Pass 2: the hard false positive",
+      "paragraphs": [
+        "Run the rule across a day and you will see your domain controllers replicating with each other around the clock. You must exclude that, but carefully: this is the only false positive, and it is a loud one."
+      ],
+      "steps": [
+        "List every source that triggered the rule legitimately -- these should be exactly your domain controllers.",
+        "Confirm each is a real DC before you trust it as an exclusion."
+      ]
+    },
+    {
+      "heading": "Pass 3: exclude by identity, not by name",
+      "paragraphs": [
+        "The trap: excluding by hostname string. An attacker can name a host to match your exclusion, or spoof the field, and walk straight through the hole. Exclude by something an attacker cannot cheaply forge: the set of machine accounts that are actually domain controllers, maintained from your directory, not a text pattern."
+      ],
+      "queries": [
+        {
+          "label": "DCSync, tuned to exclude real DCs",
+          "query": "metadata.product_event_type = /4662/ AND principal.hostname = /workstation|kali|member/ nocase",
+          "explain": [
+            {
+              "part": "principal.hostname = /workstation|kali|member/ nocase",
+              "meaning": "A teaching stand-in: match known non-DC hosts. In production, invert a maintained list of true domain controller identities instead of matching names, so renaming a host cannot dodge the rule."
+            },
+            {
+              "part": "why identity not name",
+              "meaning": "Your exclusion list should be the DC machine accounts from the directory, refreshed automatically. A string match on hostname is guessable and spoofable; an identity list is not."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Documenting it",
+      "paragraphs": [
+        "Save the rule with its logic spelled out: it fires on replication rights in 4662 from any source that is not in the maintained domain-controller identity list. Note how the list is built and refreshed, because the day it goes stale is the day a new DC floods the analyst or a decommissioned one becomes a blind spot."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Does the rule catch DCSync",
+      "answer": "Yes: filtering 4662 to the Get-Changes replication rights catches the pull. On its own, though, it also catches every legitimate DC-to-DC replication."
+    },
+    {
+      "question": "How to exclude legitimate replication safely",
+      "answer": "Exclude the real domain controllers, but by identity -- the DC machine accounts from the directory -- not by a hostname string. Build the exclusion from a maintained list so it stays accurate as DCs are added or retired."
+    },
+    {
+      "question": "How to avoid over-excluding",
+      "answer": "Never exclude by a name pattern an attacker can match or spoof, and never exclude whole subnets. Keep the exclusion to the specific DC identities, refreshed automatically, so the rule fires on replication from anything that is not provably a domain controller. Document the list's source so the next analyst trusts it."
+    }
+  ]
+}

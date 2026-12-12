@@ -1,0 +1,104 @@
+{
+  "module": "A23",
+  "minutes": 95,
+  "objective": "By the end of this module you have run a full purple-team loop on Kerberoasting: a detection for the loud version, an evasion that slips past it, and a tuned rule that catches the quiet roast while staying quiet on normal ticket traffic -- plus an honest note of the gap that remains.",
+  "attack": {
+    "goal": "Run Kerberoasting twice -- loud, then evasive -- so you can detect it, watch your rule miss the quiet version, and tune.",
+    "steps": [
+      "Round 1: from Kali, roast every service account in the domain at once, requesting RC4 tickets -- the loud way.",
+      "Build and test your detection, then come back.",
+      "Round 2: roast only two service accounts, minutes apart, requesting AES where possible -- the quiet way -- to evade your own rule.",
+      "Revert any changes and keep your notes of both rounds."
+    ],
+    "tooling": "T1558.003"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Purple teaming is the arms race in miniature: you attack, you detect, then you attack smarter and tune the detection. Kerberoasting is a perfect subject because the loud version is trivial to catch and the quiet version is genuinely hard, so you feel exactly where a detection's edge is."
+      ]
+    },
+    {
+      "heading": "Concepts: what 4769 shows",
+      "paragraphs": [
+        "A 4769 event is a request for a Kerberos service ticket. Normal users request a few, for services they actually use. Kerberoasting requests tickets for service accounts purely to crack them offline, and classic tools ask for the weaker RC4 encryption because it cracks faster. The signal is volume plus encryption plus which accounts."
+      ]
+    },
+    {
+      "heading": "Round 1: detect the loud roast",
+      "paragraphs": [
+        "Start with the obvious detection: many RC4 ticket requests from one source in a short window."
+      ],
+      "queries": [
+        {
+          "label": "Loud Kerberoasting",
+          "query": "metadata.product_event_type = /4769/ AND security_result.action = \"ALLOW\" AND principal.hostname = /kali|workstation/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /4769/",
+              "meaning": "Service-ticket requests."
+            },
+            {
+              "part": "count by requester over a short window",
+              "meaning": "Alert when one account or host requests tickets for many distinct service accounts within a few minutes."
+            },
+            {
+              "part": "RC4 ticket encryption",
+              "meaning": "The loud tools ask for RC4; filtering to RC4 requests sharpens round one."
+            }
+          ]
+        }
+      ],
+      "tip": "Confirm this fires on your round-1 roast before moving on."
+    },
+    {
+      "heading": "Round 2: the evasion",
+      "paragraphs": [
+        "Now defeat it. Request only two tickets, minutes apart, and ask for AES instead of RC4. Your volume threshold never trips, your encryption filter never matches, and the roast sails past. This is what a careful attacker actually does."
+      ]
+    },
+    {
+      "heading": "Round 3: tune for the quiet roast",
+      "paragraphs": [
+        "You cannot catch the quiet roast on volume alone without drowning in false positives. Tune on behaviour that stays true even when slow: tickets requested for service accounts the requester has never used before, or from a host that has no business requesting them. Pair a lower threshold with a 'first time this account requested this service' idea."
+      ],
+      "queries": [
+        {
+          "label": "Quiet Kerberoasting, tuned",
+          "query": "metadata.product_event_type = /4769/ AND principal.hostname = /kali|workstation/ nocase AND target.user.userid = /svc|sql|http|backup/ nocase",
+          "explain": [
+            {
+              "part": "target.user.userid = /svc|sql|http.../ nocase",
+              "meaning": "Focus on tickets for service accounts specifically -- the only accounts worth roasting."
+            },
+            {
+              "part": "new requester-to-service pairing",
+              "meaning": "Alert when a requester asks for a service account's ticket for the first time ever, even once, from a non-standard host. Slow and low still trips this because it is about novelty, not volume."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "The residual gap",
+      "paragraphs": [
+        "Be honest about what still gets through: an attacker on a host that legitimately uses those service accounts, requesting a single AES ticket, is nearly invisible at the 4769 layer. Record that gap and cover it elsewhere -- for example by watching for the offline-cracked account being used later. A detection you understand the limits of is worth more than one you trust blindly."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Does round 1 catch the loud roast",
+      "answer": "Yes: many RC4 service-ticket requests from one source in minutes trips the volume-and-encryption rule. It is easy because the loud tools are noisy by default."
+    },
+    {
+      "question": "Does it catch the quiet roast",
+      "answer": "No. Two AES tickets requested minutes apart never reach the volume threshold and never match the RC4 filter. The evasion shows that a threshold-only rule has a wide blind spot."
+    },
+    {
+      "question": "How to tune without flooding",
+      "answer": "Shift from volume to novelty and target: alert when a requester asks for a service account's ticket for the first time, from a host that does not normally do so. Keep the service-account focus so normal user ticket traffic stays quiet. Record the residual gap -- a single AES request from a legitimate host -- and cover it with a later-stage detection on the cracked account's use."
+    }
+  ]
+}

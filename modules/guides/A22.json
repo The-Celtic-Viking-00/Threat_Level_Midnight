@@ -1,0 +1,130 @@
+{
+  "module": "A22",
+  "minutes": 100,
+  "objective": "By the end of this module you can hunt credential access by what is being touched -- memory, tickets, the directory -- rather than by one tool: you will dump LSASS, roast tickets and run a DCSync, find all three, and separate theft from the legitimate processes that touch the same things.",
+  "attack": {
+    "goal": "Access credentials three different ways against the lab so you can compare how each looks and hunt the shared idea.",
+    "steps": [
+      "Note the time and the account you run tools as.",
+      "On a lab host, run the Atomic test for T1003.001 that reads LSASS memory.",
+      "From Kali, run a public tool to Kerberoast service accounts in the domain (T1558.003).",
+      "Run a public tool to perform a DCSync against the lab domain controller (T1003.006). Snapshot or revert the lab afterwards.",
+      "Wait a few minutes for the events to arrive."
+    ],
+    "tooling": "T1003.001, T1558.003, T1003.006"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Credential access (tactic TA0006) is the hinge of most intrusions: once an attacker has credentials, everything after looks legitimate. There are many ways to get them, and signaturing each tool is endless. The durable hunt watches the thing being accessed -- process memory, Kerberos tickets, the directory database -- and asks whether this access is one of the few legitimate ones."
+      ]
+    },
+    {
+      "heading": "Concepts: three doors to one room",
+      "paragraphs": [
+        "LSASS memory holds logged-on credentials; reading it (T1003.001) shows as a process opening lsass.exe (Sysmon 10, parsed to PROCESS_OPEN). Kerberoasting (T1558.003) asks the domain controller for service tickets to crack offline, showing as 4769 ticket requests. DCSync (T1003.006) asks the DC to replicate secrets, showing as 4662 directory access with replication rights. Three doors, one goal: credentials."
+      ]
+    },
+    {
+      "heading": "Hunt: who opened LSASS",
+      "queries": [
+        {
+          "label": "Process access to LSASS memory",
+          "query": "metadata.event_type = \"PROCESS_OPEN\" AND target.process.file.full_path = /lsass\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"PROCESS_OPEN\"",
+              "meaning": "A process opening a handle to another (Sysmon 10 after parsing)."
+            },
+            {
+              "part": "target.process.file.full_path = /lsass\\.exe$/ nocase",
+              "meaning": "The target of the access is LSASS, which holds credentials."
+            },
+            {
+              "part": "principal.process.file.full_path",
+              "meaning": "What did the opening. A few monitoring and security tools open LSASS legitimately; a shell, an Office app or an unknown binary doing it is theft."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: the Kerberoast",
+      "queries": [
+        {
+          "label": "Service-ticket requests",
+          "query": "metadata.product_event_type = /4769/ AND security_result.action = \"ALLOW\"",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /4769/",
+              "meaning": "Kerberos service-ticket (TGS) requests on the domain controller."
+            },
+            {
+              "part": "group by the requesting account",
+              "meaning": "One account asking for tickets to many different service accounts in a short window is the roast."
+            },
+            {
+              "part": "weak encryption",
+              "meaning": "Requests for the older RC4 ticket type, when your domain normally uses AES, are a strong Kerberoasting signal."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: the DCSync",
+      "queries": [
+        {
+          "label": "Replication access from a non-DC",
+          "query": "metadata.product_event_type = /4662/ AND principal.hostname = /workstation|kali/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /4662/",
+              "meaning": "Directory-access events on the domain controller."
+            },
+            {
+              "part": "replication control-access rights",
+              "meaning": "Filter to events granting the replication rights (Get-Changes and Get-Changes-All). Legitimate between DCs; suspicious from anything else."
+            },
+            {
+              "part": "principal.hostname = /workstation|kali/ nocase",
+              "meaning": "A replication pull sourced from a workstation or the attacker's host, not another domain controller, is the DCSync."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Noise: legitimate access versus theft",
+      "paragraphs": [
+        "Each door has a legitimate user. Backup and EDR software opens LSASS; domain controllers replicate with each other; service accounts request their own tickets. The filter is identity and origin: which processes may open LSASS, which hosts are real domain controllers, and what a normal ticket pattern looks like for an account."
+      ],
+      "tip": "Keep a short allowlist per door: approved LSASS readers, the real DC host identities, and baseline ticket volumes. Everything outside those is your hunt."
+    },
+    {
+      "heading": "Generalising: credential material accessed abnormally",
+      "paragraphs": [
+        "The unifying hunt: credential material -- memory, tickets or the directory -- accessed by an identity or from a host outside the small set that is allowed to. That one idea covers all three techniques and the next credential-access method you meet, where three separate tool signatures would each need writing and would each miss a new tool."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The LSASS answer",
+      "answer": "PROCESS_OPEN with target lsass.exe names the reader in principal.process.file.full_path. Legitimate readers are a short list of backup and security tools; a shell, Office app or unknown binary opening LSASS is credential theft."
+    },
+    {
+      "question": "The Kerberoast answer",
+      "answer": "A burst of 4769 service-ticket requests from one account for many services, especially requesting RC4 when the domain uses AES. Group 4769 by the requesting account to see the roast."
+    },
+    {
+      "question": "The DCSync answer",
+      "answer": "A 4662 event granting replication rights (Get-Changes / Get-Changes-All) sourced from a host that is not a domain controller. Replication between real DCs is normal; from a workstation it is DCSync."
+    },
+    {
+      "question": "Legitimate versus theft, and the general hunt",
+      "answer": "Allowlist the legitimate source of each door: approved LSASS readers, real DC identities, normal ticket baselines. Then one hunt -- credential material accessed from outside its allowlist -- catches memory, ticket and directory theft together and survives a new tool, which per-tool signatures do not."
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "module": "A25",
+  "minutes": 110,
+  "objective": "By the end of this module you can hunt a living-off-the-land actor: one that uses only built-in Windows tools, so there is no malware to catch and intent has to be read from ordinary commands. You reproduce a discovery-to-NTDS-to-log-clearing chain, find each step, and write it up as an intel report.",
+  "attack": {
+    "goal": "Reproduce a living-off-the-land chain with built-in tools only, then hunt it from the brief.",
+    "steps": [
+      "Note the time and account.",
+      "On a lab host, run a burst of built-in discovery commands (whoami, net group, nltest) as reconnaissance.",
+      "On the domain controller lab host, use built-in tooling (ntdsutil or a volume shadow copy) to make a copy of the NTDS directory database (T1003.003).",
+      "Clear a Windows event log with wevtutil or the equivalent to mimic defence evasion (T1070.001).",
+      "Revert the lab, then wait a few minutes and hunt from the brief."
+    ],
+    "tooling": "T1059.001, T1003.003, T1070.001"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "The hardest actors to catch bring no tools at all; they live off the land, using the same wmic, PowerShell, ntdsutil and wevtutil that administrators use every day. You cannot hunt a malicious file because there is not one. You hunt intent: the wrong tool in the wrong place, in a sequence an admin would not follow."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on CISA advisory AA24-038A and the related living-off-the-land guidance AA23-144A; the lab scenario and all data here are fictional): a stealthy, state-aligned actor avoids malware entirely. They use built-in tools for discovery, extract the directory database by copying NTDS through volume shadow copies or ntdsutil rather than touching LSASS, and clear event logs to slow responders. Their whole value is blending into normal administration, so detection has to come from behaviour and sequence.",
+        "TTPs to hunt: Command and Scripting Interpreter: PowerShell (T1059.001) and built-in discovery; OS Credential Dumping: NTDS (T1003.003); Indicator Removal: Clear Windows Event Logs (T1070.001)."
+      ],
+      "steps": [
+        "Turn the brief into a sequence: a discovery burst, an NTDS copy, a log clear -- all on domain infrastructure, close in time. Hunt each and connect them."
+      ]
+    },
+    {
+      "heading": "Hunt: the discovery burst",
+      "queries": [
+        {
+          "label": "Built-in discovery in a burst",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(whoami|net\\s+group|nltest|dsquery)/ nocase",
+          "explain": [
+            {
+              "part": "(whoami|net group|nltest|dsquery)",
+              "meaning": "Built-in commands for mapping the domain. Any one is normal; a cluster from one parent in minutes is reconnaissance."
+            },
+            {
+              "part": "principal.process.file.full_path",
+              "meaning": "The parent. A domain admin's shell is routine; the same burst from an odd parent or on a server that is not usually administered interactively is the lead."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: the NTDS extraction",
+      "queries": [
+        {
+          "label": "Copying the directory database",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(ntdsutil|ntds\\.dit|vssadmin.*create\\s+shadow)/ nocase",
+          "explain": [
+            {
+              "part": "ntdsutil",
+              "meaning": "The built-in tool that can export the directory database; its use outside a planned maintenance window is rare and serious."
+            },
+            {
+              "part": "ntds.dit",
+              "meaning": "The directory database file itself appearing in a command line means something is reading or copying it."
+            },
+            {
+              "part": "vssadmin.*create shadow",
+              "meaning": "A volume shadow copy is the quiet way to grab NTDS.dit while it is locked -- a classic LOTL move."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: the log clearing",
+      "queries": [
+        {
+          "label": "Event logs cleared",
+          "query": "metadata.event_type = \"SYSTEM_AUDIT_LOG_WIPE\" OR target.process.command_line = /(wevtutil.*\\bcl\\b|Clear-EventLog)/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"SYSTEM_AUDIT_LOG_WIPE\"",
+              "meaning": "The audit-log-cleared event (Security 1102 after parsing)."
+            },
+            {
+              "part": "wevtutil.*\\bcl\\b",
+              "meaning": "The built-in command to clear a log; cl is the clear-log verb."
+            },
+            {
+              "part": "Clear-EventLog",
+              "meaning": "The PowerShell equivalent. Admins almost never clear logs by hand, so this is high-signal."
+            }
+          ]
+        }
+      ],
+      "tip": "Log clearing often comes last, to cover the earlier steps -- so a clear event is a reason to hunt backwards through what it was trying to hide."
+    },
+    {
+      "heading": "Writing the hunt report",
+      "paragraphs": [
+        "Close with a structured intel report so the reasoning travels."
+      ],
+      "steps": [
+        "Brief: the LOTL actor pattern and the advisory you modelled it on.",
+        "TTPs: each technique with its ATT&CK ID.",
+        "Evidence: the events for each step -- host, command, account, time -- or 'not observed'.",
+        "Assessment: whether the chain is present, your confidence, and why LOTL is hard (no malware; intent read from sequence and context)."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The discovery-burst answer",
+      "answer": "A cluster of built-in discovery commands (whoami, net group, nltest, dsquery) from one parent in a short window. The tools are normal; the burst and its context -- parent process and which host -- make it reconnaissance."
+    },
+    {
+      "question": "The NTDS extraction answer",
+      "answer": "ntdsutil exporting the database, a command line naming ntds.dit, or vssadmin creating a shadow copy to grab the locked file. Any of these outside planned maintenance is credential theft from the directory without touching LSASS."
+    },
+    {
+      "question": "The log-clearing answer",
+      "answer": "A SYSTEM_AUDIT_LOG_WIPE event (Security 1102), or a wevtutil clear-log or Clear-EventLog command. Admins rarely clear logs by hand, so it is high-signal and a cue to hunt backwards for what it hid."
+    },
+    {
+      "question": "The timeline and why LOTL is hard",
+      "answer": "Order the steps: discovery burst at T1, NTDS copy at T2, log clear at T3, all on domain infrastructure. Map them to T1059.001, T1003.003 and T1070.001. LOTL is hard because there is no malicious file to detect; the only signal is intent -- the wrong built-in tool, on the wrong host, in a sequence no admin would follow."
+    }
+  ]
+}
