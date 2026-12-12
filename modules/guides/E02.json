@@ -1,0 +1,124 @@
+{
+  "module": "E02",
+  "minutes": 85,
+  "objective": "By the end of this module you can name the Windows script hosts, find which one ran and which script file it loaded, trace its parent and any network connection it made, and decide which script hosts your lab actually needs.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Windows ships with several programs whose only job is to run scripts: wscript.exe and cscript.exe (Windows Script Host, for VBScript and JScript files) and mshta.exe (for HTML Applications, .hta files). Attackers use them to run code from a small text file that is easy to email or download.",
+        "You need: Atomic Red Team access to the Windows workstation, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the script hosts",
+      "paragraphs": [
+        "wscript.exe runs a script with pop-up windows, cscript.exe runs it in a console. Both run .vbs (VBScript, T1059.005) and .js (JScript, T1059.007) files. A script can create files, change the registry, start processes and download content.",
+        "mshta.exe runs .hta files, which are web pages with full access to the machine, and it can also run script given directly on its command line or from a URL. Because mshta is signed by Microsoft, using it to run code is T1218.005 System Binary Proxy Execution.",
+        "Very few people use these hosts day to day. On most workstations, the only legitimate users are old logon scripts and some management tools."
+      ]
+    },
+    {
+      "heading": "Concepts: where the script lives",
+      "paragraphs": [
+        "The script file path is usually the first argument in the command line, for example wscript.exe followed by a path to a .vbs file. Look at the folder: scripts in Temp, Downloads, AppData or Public are a warning sign, because any user or process can write there.",
+        "Parents tell you how the script started: explorer.exe means someone double-clicked it, an Office app or browser means it came from a document or a download, and a scheduled task or service means persistence."
+      ],
+      "tip": "mshta with a URL or the word javascript or vbscript on its command line is almost never legitimate. It is worth an alert in most environments."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Run the Atomic Red Team tests for T1059.005 and T1218.005 that launch a benign script. Write down each test number and time.",
+        "Run each test's cleanup.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: find the script host",
+      "queries": [
+        {
+          "label": "Any script host launch",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\(wscript|cscript|mshta)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "(wscript|cscript|mshta)",
+              "meaning": "Any of the three script hosts. The pipe means or."
+            },
+            {
+              "part": "What to read",
+              "meaning": "target.process.command_line shows the script path or inline script. principal.process.file.full_path is the parent."
+            }
+          ]
+        },
+        {
+          "label": "Script files written to user-writable folders",
+          "query": "metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /\\\\(temp|downloads|appdata|public)\\\\.*\\.(vbs|js|hta|wsf)$/ nocase",
+          "explain": [
+            {
+              "part": "target.file.full_path",
+              "meaning": "The path of the new file."
+            },
+            {
+              "part": "\\\\(temp|downloads|appdata|public)\\\\",
+              "meaning": "One of these folder names with a backslash on each side, so it must be a whole folder name in the path."
+            },
+            {
+              "part": ".*",
+              "meaning": "Any characters in between, such as subfolders."
+            },
+            {
+              "part": "\\.(vbs|js|hta|wsf)$",
+              "meaning": "The file ends with a script extension. $ anchors to the end."
+            }
+          ]
+        },
+        {
+          "label": "Did the script host connect out?",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND principal.process.file.full_path = /\\\\(wscript|cscript|mshta)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "principal.process.file.full_path",
+              "meaning": "In a network event, the process that opened the connection is the principal."
+            },
+            {
+              "part": "Reading the results",
+              "meaning": "Any result is worth explaining. Note target.ip, target.port and the time against the launch."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: build a needs list",
+      "steps": [
+        "Run the first search over 30 days without a host condition and stack by principal.hostname and parent.",
+        "For each host, write which script hosts ran and why. Mark the ones you cannot explain.",
+        "From this, write the list of hosts and users that genuinely need each script host. Everything else is a candidate for blocking."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the script host, script file, parent and any connection from each test.",
+        "Write your needs list as the basis for blocking script hosts with an application control policy.",
+        "Add T1059.005, T1059.007 and T1218.005 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which script host ran, and which script file did it load?",
+      "answer": "wscript.exe or cscript.exe with a .vbs path in target.process.command_line, and mshta.exe with an .hta path or inline script. The script path comes from the Atomic test definition."
+    },
+    {
+      "question": "What was the parent of the script host?",
+      "answer": "Usually powershell.exe or cmd.exe, because Atomic Red Team starts the test. In a real attack expect explorer.exe (a user double-click), an Office app, a browser or a scheduled task."
+    },
+    {
+      "question": "Did the script host make a network connection?",
+      "answer": "Depends on the test. A benign test may make no connection. If it does, a NETWORK_CONNECTION with the script host as principal shows the destination. No result plus a confirmed Sysmon network config means no connection."
+    }
+  ]
+}
