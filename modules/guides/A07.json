@@ -1,0 +1,95 @@
+{
+  "module": "A07",
+  "minutes": 80,
+  "objective": "By the end of this module you can explain why Kerberos pre-authentication protects accounts, find TGT requests made without it in event 4768, name the source that asked, and list and fix every account in your domain with pre-authentication disabled.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Pre-authentication is the step where your computer proves it knows the password before the DC hands out a TGT. If an account has it turned off, anyone can ask the DC for that account's encrypted reply and try to crack the password offline, with no failed logons to warn you (T1558.004 AS-REP Roasting).",
+        "You need: one test account with a weak password, the Kali box, the DC's Security log in your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the setting and the signal",
+      "paragraphs": [
+        "The account option Do not require Kerberos preauthentication disables the check. It exists for very old systems and is almost never needed today. In the directory it is the DONT_REQ_PREAUTH flag (value 4194304) in userAccountControl.",
+        "When a TGT is issued without pre-authentication, the DC still logs 4768, but the Pre-Authentication Type field is 0 instead of the usual 2 (encrypted timestamp) or 15/16/17 (smart card and certificate types).",
+        "Because the attacker only asks once per account and the request succeeds, nothing fails. The 4768 with pre-auth type 0 from an unusual source is the event to find."
+      ],
+      "tip": "Prevention is easy: find every account with the flag and clear it. That removes the technique entirely."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "On the DC, tick Do not require Kerberos preauthentication on one test account with a weak password. Write the account name.",
+        "Write the current local and UTC time in your notes, and the Kali IP.",
+        "Following the Atomic Red Team documentation for T1558.004, request that account's AS-REP from Kali.",
+        "Untick the setting again and disable the test account. Wait about 5 minutes before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: pre-auth type 0",
+      "queries": [
+        {
+          "label": "TGTs issued without pre-authentication",
+          "query": "metadata.product_event_type = \"4768\" AND additional.fields[\"PreAuthType\"] = \"0\"",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = \"4768\"",
+              "meaning": "A TGT was requested."
+            },
+            {
+              "part": "additional.fields[\"PreAuthType\"] = \"0\"",
+              "meaning": "Pre-authentication type 0, meaning none. The key name must match your parser; check one 4768 event. If this syntax is not supported, search for the raw field."
+            },
+            {
+              "part": "What to read",
+              "meaning": "target.user.userid (the roasted account) and principal.ip (who asked)."
+            }
+          ]
+        },
+        {
+          "label": "Everything from that source",
+          "query": "principal.ip = \"10.0.0.50\" AND metadata.product_event_type = \"4768\"",
+          "explain": [
+            {
+              "part": "principal.ip",
+              "meaning": "Replace with the source from the first search. Several accounts requested from one source in a short time suggests the attacker roasted every account they found."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: find exposed accounts",
+      "steps": [
+        "On the DC, list accounts with pre-auth disabled using PowerShell: Get-ADUser -Filter 'DoesNotRequirePreAuth -eq $true' -Properties DoesNotRequirePreAuth.",
+        "For each, write the owner and whether there is any reason left for the setting.",
+        "Clear the setting for every account that does not need it."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the 4768 event, the account and the source.",
+        "Explain the fix (clear the setting, use long passwords for any account that must keep it) and how you would audit for it every month: run the PowerShell query on a schedule and alert on any result.",
+        "Add T1558.004 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find the 4768 events with pre-auth type 0",
+      "answer": "A 4768 for your test account with Pre-Authentication Type 0 and result 0x0, at the time you ran the request."
+    },
+    {
+      "question": "Which source IP requested them?",
+      "answer": "principal.ip on that 4768: the Kali box. A normal workstation would never request a TGT without pre-authentication."
+    },
+    {
+      "question": "List every account in your domain with pre-auth disabled",
+      "answer": "After your cleanup, there should be none. If the PowerShell query lists any, each needs an owner, a reason and ideally the setting cleared."
+    }
+  ]
+}
