@@ -1,0 +1,100 @@
+{
+  "module": "R04",
+  "minutes": 90,
+  "objective": "By the end of this module you can isolate a compromised host and disable a compromised account, verify in the SIEM that the C2 traffic and new logons stopped, see what the host tried after isolation, and write a containment playbook.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Containment stops the damage spreading while you prepare to remove the attacker. Done in the wrong order, it tips them off and they move or destroy evidence; done without checking, you only think it worked. This module practises both the action and the verification.",
+        "You need: a lab host running a C2 implant again (as in C14), the account it uses, your firewall or security groups, your SIEM, your R01 plan and your notes. Plan on 20 minutes of reading, 50 minutes of practice and 20 minutes of writing."
+      ]
+    },
+    {
+      "heading": "Concepts: containment actions",
+      "paragraphs": [
+        "Host: isolate it from the network, except for the paths you need for investigation (for example your SIEM forwarder or an EDR console). On EC2, swap in a quarantine security group; on-premises, a firewall rule or switch port change.",
+        "Account: disable it, reset its password (twice for privileged accounts, to clear cached hashes), and revoke its sessions and tickets, for example by forcing logoff or purging Kerberos tickets on hosts. For cloud identities, see R05.",
+        "Order matters. If you disable the account first, the attacker may notice and use another. Usually you isolate hosts and disable accounts together, in a short planned window, after scoping (R03)."
+      ]
+    },
+    {
+      "heading": "Concepts: verifying",
+      "paragraphs": [
+        "After isolating the host, its connections to the C2 destination should become BLOCK in the firewall and then stop. After disabling the account, new logons should fail with an account disabled code (4625 status 0xC0000072, or 4768 failure 0x12).",
+        "What the host tries after isolation is useful evidence: repeated failed connections to the C2, to other hosts or to backup C2 addresses you had not seen."
+      ],
+      "tip": "Keep the SIEM forwarder path open when isolating, or you lose visibility of what the host does next."
+    },
+    {
+      "heading": "Lab: create something to contain",
+      "steps": [
+        "Restart the C14 implant on one lab host so it beacons to Kali. Note the host, account and Kali IP.",
+        "Write the time and confirm the beacon appears in your SIEM.",
+        "Isolate the host, keeping the forwarder path open. Write the time.",
+        "Disable the account the implant runs as, and reset its password. Write the time."
+      ]
+    },
+    {
+      "heading": "Verify: did it work?",
+      "queries": [
+        {
+          "label": "C2 traffic after isolation",
+          "query": "target.ip = \"198.51.100.20\" AND principal.hostname = /labhost/ nocase",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Compare before and after your isolation time: ALLOW then BLOCK, then attempts only."
+            },
+            {
+              "part": "target.ip",
+              "meaning": "Replace with the C2 address."
+            }
+          ]
+        },
+        {
+          "label": "Logons by the disabled account",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND target.user.userid = /contained-account/ nocase",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "After the disable time there should be no ALLOW, only BLOCK with a disabled-account reason."
+            }
+          ]
+        },
+        {
+          "label": "What the host tried next",
+          "query": "principal.hostname = /labhost/ nocase AND security_result.action = \"BLOCK\"",
+          "explain": [
+            {
+              "part": "What to read",
+              "meaning": "Destinations and ports of blocked attempts after isolation: new C2 addresses or internal hosts are leads."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write a containment playbook for one host and one account: preconditions, steps in order, verification searches and rollback.",
+        "Record the times of each action and verification result from this exercise.",
+        "Stop and remove the implant, and restore the host and account when done."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Isolate the host, then confirm the C2 traffic stopped",
+      "answer": "Connections from the host to the C2 address change to BLOCK at your isolation time and settle into periodic failed attempts at the beacon interval."
+    },
+    {
+      "question": "Disable the account used, then confirm no new logons",
+      "answer": "No USER_LOGIN ALLOW for the account after the disable time. Any attempts show BLOCK with account disabled (0xC0000072 or 0x12)."
+    },
+    {
+      "question": "What did the host try to do after isolation?",
+      "answer": "Repeated attempts to the C2 at the beacon interval. Attempts to other destinations or internal hosts would be new leads to add to scope."
+    }
+  ]
+}
