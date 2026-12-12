@@ -1,0 +1,107 @@
+{
+  "module": "E06",
+  "minutes": 85,
+  "objective": "By the end of this module you can find a newly installed Windows service in System and Security events, read the binary it runs and the account that installed it, sweep your lab for services in unusual paths, and turn that into a tested hunt hypothesis.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Services are programs Windows starts in the background, usually as the all-powerful SYSTEM account and often at boot. Installing one gives an attacker both persistence and the highest privilege on the machine (T1543.003). Many remote admin and attack tools install a short-lived service to run their code.",
+        "You need: Atomic Red Team access to the Windows server, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: service events",
+      "paragraphs": [
+        "System event 7045 (A service was installed in the system) records the service name, the image path (the binary and arguments), the start type and the account it runs as. Security event 4697 records the same when security system extension auditing is on.",
+        "In UDM, parsers often map these to SERVICE_CREATION, with the image path in target.process.file.full_path or target.process.command_line. When the service starts, the Service Control Manager (services.exe) launches it, so services.exe is the parent in the PROCESS_LAUNCH event."
+      ]
+    },
+    {
+      "heading": "Concepts: what looks wrong",
+      "paragraphs": [
+        "Legitimate services live in C:\\Windows\\System32 or C:\\Program Files. A service binary in Temp, a user folder or ProgramData is a lead.",
+        "A service whose image path is cmd.exe or powershell.exe with arguments is a classic sign of remote execution tools: the service exists only to run one command. So is a random-looking service name that appears and is deleted within a minute."
+      ],
+      "tip": "services.exe as the parent of cmd.exe or powershell.exe is a strong, low-noise signal on most servers. It is worth keeping as a saved search."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "On the Windows server, run the Atomic Red Team test for T1543.003 that installs a benign service. Write down the test number and time.",
+        "Run the test's cleanup to remove the service.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: find the service",
+      "queries": [
+        {
+          "label": "Service installed",
+          "query": "metadata.event_type = \"SERVICE_CREATION\" OR metadata.product_event_type = \"7045\" OR metadata.product_event_type = \"4697\"",
+          "explain": [
+            {
+              "part": "OR",
+              "meaning": "Any of the three conditions may match. This covers parsers that set the UDM event type and parsers that only keep the Windows event ID."
+            },
+            {
+              "part": "What to read",
+              "meaning": "The service name, the image path (target.process.file.full_path or command_line) and principal.user.userid."
+            }
+          ]
+        },
+        {
+          "label": "Services launching shells",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\services\\.exe$/ nocase AND target.process.file.full_path = /\\\\(cmd|powershell)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "principal.process.file.full_path = /\\\\services\\.exe$/",
+              "meaning": "The parent is the Service Control Manager, meaning a service started this process."
+            },
+            {
+              "part": "target.process.file.full_path",
+              "meaning": "The child is a shell: a service whose only job is to run a command."
+            }
+          ]
+        },
+        {
+          "label": "Service binaries outside normal folders",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\services\\.exe$/ nocase AND NOT target.process.file.full_path = /^c:\\\\(windows|program files)/ nocase",
+          "explain": [
+            {
+              "part": "NOT target.process.file.full_path = /^c:\\\\(windows|program files)/",
+              "meaning": "Removes binaries in the Windows folder and both Program Files folders. ^ anchors to the start of the path."
+            },
+            {
+              "part": "Time range",
+              "meaning": "Run over 30 days to answer the lab-wide question."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the service name, image path, account and times from your test.",
+        "Write a hunt hypothesis for malicious services in the F19 format, for example: a service was installed on a server in the last 30 days with a binary outside Program Files or System32.",
+        "Run it with the searches above, record the outcome even if nothing is found, and add T1543.003 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "What service was installed, and what binary does it run?",
+      "answer": "A 7045 (and 4697 if auditing is on) with the service name and image path from the Atomic test. The image path is the binary the service runs."
+    },
+    {
+      "question": "Which account installed it?",
+      "answer": "principal.user.userid on the 4697 event or the account on the process that ran sc.exe or PowerShell. The 7045 event may only show SYSTEM, because the Service Control Manager writes it."
+    },
+    {
+      "question": "Are there other services in your lab with binaries outside Program Files or System32?",
+      "answer": "Unique to your lab. Some vendor agents install to ProgramData. Anything in Temp, a user profile or with a random name needs an explanation."
+    }
+  ]
+}
