@@ -1,0 +1,88 @@
+{
+  "module": "P12",
+  "minutes": 120,
+  "objective": "By the end of this module you can explain adversary emulation, run a subset of a published emulation plan, hunt the steps it produced, map each found step to ATT&CK, and turn misses into SIEM improvements.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Single Atomic tests check one technique each. Adversary emulation runs a realistic chain of a known group's behaviour in the order they use it. The MITRE Center for Threat-Informed Defense (CTID) publishes free emulation plans based on public threat intelligence, including one for APT29, a group associated with Russian foreign intelligence.",
+        "You need: the APT29 emulation plan from CTID's public adversary emulation library on GitHub, your lab, your SIEM, a fresh case log and your notes. Plan on 30 minutes of reading the plan, setup on an earlier day, 60 minutes of hunting and 30 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: emulation plans",
+      "paragraphs": [
+        "An emulation plan gives the intelligence behind it, the steps in order, the ATT&CK technique for each and setup instructions. It is designed for defenders to test their detections against a specific threat.",
+        "Choose a subset that fits your lab and your skills, such as the steps that run on a Windows workstation and use techniques from earlier tiers. Record exactly which steps you ran, without times, so the hunt is fair."
+      ]
+    },
+    {
+      "heading": "Concepts: from report to hunts",
+      "paragraphs": [
+        "Turning a threat report or plan into hunts means, for each step: name the technique, list the data that would show it (as in F13), and write the search. The plan has done the first part; you do the rest.",
+        "A step you miss is valuable: it is a gap you now know about, in a technique a real group uses."
+      ],
+      "tip": "Read the plan's own detection notes after you hunt, not before. Then compare."
+    },
+    {
+      "heading": "Lab: set the scenario (an earlier day)",
+      "steps": [
+        "Download the APT29 plan from CTID's public library and read its scenario overview.",
+        "Choose a subset of steps that fit your lab, and set up what they need, following the plan's own instructions.",
+        "Run the chosen steps in order. Write down only which steps you ran.",
+        "Clean up per the plan. Hunt on a later day with a fresh case log."
+      ]
+    },
+    {
+      "heading": "Hunt: find the steps",
+      "steps": [
+        "For each step you ran, write the technique ID and the search you will use, drawing on earlier modules.",
+        "Run each search over the scenario window and record found or missed with evidence.",
+        "For each found step, map it to its ATT&CK technique in your case log.",
+        "For each missed step, decide whether the gap is a search, a parser field or missing telemetry."
+      ]
+    },
+    {
+      "heading": "Hunt: a first sweep",
+      "queries": [
+        {
+          "label": "Common emulation leads",
+          "query": "(metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /\\s-e(nc|ncodedcommand)?\\s/ nocase) OR (metadata.event_type = \"REGISTRY_MODIFICATION\" AND target.registry.registry_key = /\\\\CurrentVersion\\\\Run/ nocase) OR (metadata.event_type = \"PROCESS_OPEN\" AND target.process.file.full_path = /\\\\lsass\\.exe$/ nocase)",
+          "explain": [
+            {
+              "part": "Three groups",
+              "meaning": "Encoded PowerShell, Run key persistence and LSASS access: behaviours that appear in many emulation plans."
+            },
+            {
+              "part": "Use",
+              "meaning": "A starting sweep only. Each step in your subset needs its own focused search."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write a coverage report against the emulation plan: step, technique, found or missed, evidence or gap reason.",
+        "List what you would add to your SIEM to catch the misses: new searches, parser fixes or telemetry.",
+        "Update your coverage sheet with every technique in your subset."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which emulated steps did you find, and which did you miss?",
+      "answer": "Unique to your run. A good answer lists every step you ran with found or missed and the evidence for each found step."
+    },
+    {
+      "question": "Map each found step to its ATT&CK technique",
+      "answer": "Use the technique IDs given in the plan for each step, confirmed against what you actually saw. Some steps map to several techniques."
+    },
+    {
+      "question": "What would you add to your SIEM to catch the misses?",
+      "answer": "For each miss: a new saved search if the data was there, a parser fix if a field was missing, or new telemetry (for example script block logging or Sysmon event types) if the data was absent."
+    }
+  ]
+}
