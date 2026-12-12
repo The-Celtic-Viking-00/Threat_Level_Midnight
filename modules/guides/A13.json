@@ -1,0 +1,110 @@
+{
+  "module": "A13",
+  "minutes": 85,
+  "objective": "By the end of this module you can explain the Windows admin shares, find share access in events 5140 and 5145, tell which file was written to a remote admin share, baseline normal admin share use and write a rule for outliers.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Every Windows machine has hidden admin shares: C$ (the whole C drive), ADMIN$ (the Windows folder) and IPC$ (used for remote management calls). An admin account can reach them over SMB from anywhere on the network. Attackers use them to copy tools to a target before running them (T1021.002 SMB/Windows Admin Shares).",
+        "You need: a test admin account, the workstation, the server with file share auditing on, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: share events",
+      "paragraphs": [
+        "Event 5140 (A network share object was accessed) is written once per session when someone connects to a share. Event 5145 (A network share object was checked to see whether client can be granted desired access) is written for each file access and is far more detailed, including the file name and the access requested, such as WriteData.",
+        "Both need the audit subcategories File Share and Detailed File Share turned on. 5145 is noisy on file servers, so many teams enable it only on servers where admin shares matter.",
+        "Before any share access you will see 4624 logon type 3 on the target. Together they tell you who connected from where and what they touched."
+      ]
+    },
+    {
+      "heading": "Concepts: normal versus staging",
+      "paragraphs": [
+        "IT tools and admins use admin shares for software deployment and support. They usually come from a few management servers, with known accounts.",
+        "Staging looks like: a workstation or unusual host connecting to ADMIN$ or C$ on a server, writing an executable or script, often followed within seconds by a service creation (A14) or scheduled task to run it."
+      ],
+      "tip": "A write of an .exe, .dll, .bat or .ps1 into ADMIN$ from a non-management host is a strong lateral movement signal."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Confirm File Share and Detailed File Share auditing are on for the server.",
+        "Write the current local and UTC time in your notes.",
+        "From the workstation, with the test admin account, copy a benign file (for example a renamed text file) to \\\\server\\ADMIN$\\Temp.",
+        "Delete the file afterwards. Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: share access",
+      "queries": [
+        {
+          "label": "Admin share connections",
+          "query": "metadata.product_event_type = \"5140\" AND target.resource.name = /\\\\(admin|c|ipc)\\$$/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = \"5140\"",
+              "meaning": "A share was accessed."
+            },
+            {
+              "part": "target.resource.name = /\\\\(admin|c|ipc)\\$$/ nocase",
+              "meaning": "The share name ends in ADMIN$, C$ or IPC$. \\$ is a literal dollar sign and the final $ anchors to the end. Your parser may store the share name elsewhere; check one event."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.ip, target.user.userid and the time."
+            }
+          ]
+        },
+        {
+          "label": "Files written through admin shares",
+          "query": "metadata.product_event_type = \"5145\" AND target.resource.name = /\\\\(admin|c)\\$$/ nocase AND target.file.full_path = /\\.(exe|dll|bat|ps1|vbs|txt)$/ nocase",
+          "explain": [
+            {
+              "part": "5145",
+              "meaning": "Detailed share access, one per file operation."
+            },
+            {
+              "part": "target.file.full_path",
+              "meaning": "The relative path of the file on the share, with its extension."
+            },
+            {
+              "part": "Note",
+              "meaning": "Look for WriteData or AppendData in the access list to separate writes from reads."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: baseline",
+      "steps": [
+        "Run the first search over 30 days and stack by target.user.userid and principal.ip.",
+        "Mark each pair as expected (a management server, a deployment account) or not.",
+        "Write the expected pairs down as your admin share baseline."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the share, account, source and file from your test.",
+        "Write a rule for outliers: an admin share accessed by an account and source pair that is not in your baseline, especially with an executable written.",
+        "Add T1021.002 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which share was accessed, by whom and from where?",
+      "answer": "A 5140 for \\\\*\\ADMIN$ on the server, with the test admin account and the workstation's IP, just after a 4624 type 3 from the same IP."
+    },
+    {
+      "question": "Which file was written?",
+      "answer": "A 5145 for ADMIN$ with the relative path Temp and your file name, and WriteData in the access requested."
+    },
+    {
+      "question": "Which accounts use admin shares normally in your lab?",
+      "answer": "Unique to your lab. Expect your own admin account and any management or backup servers. Anything else is a candidate for your outlier rule."
+    }
+  ]
+}
