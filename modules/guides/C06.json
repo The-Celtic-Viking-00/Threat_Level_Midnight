@@ -1,0 +1,103 @@
+{
+  "module": "C06",
+  "minutes": 85,
+  "objective": "By the end of this module you can find a policy attached to a user or role in CloudTrail, name who did it and what the user did while elevated, list which identities can change policies at all, and recommend least-privilege changes, including PassRole risks.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "In AWS, rights come from policies. An identity allowed to attach policies can give itself, or anyone, full admin (T1098.003 Additional Cloud Roles). Less obvious paths, such as iam:PassRole, let a limited identity borrow a more powerful role.",
+        "You need: a lab admin key, a lab user to elevate, your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: policy changes",
+      "paragraphs": [
+        "AttachUserPolicy and AttachRolePolicy attach a managed policy, such as arn:aws:iam::aws:policy/AdministratorAccess. PutUserPolicy and PutRolePolicy add an inline policy written in the request. AddUserToGroup gives a user a group's policies. CreatePolicyVersion can rewrite an existing policy.",
+        "In UDM, the actor is principal.user.userid, the user or role changed is often target.user.userid or target.resource.name, and the policy ARN may be in additional fields or target.resource.name."
+      ]
+    },
+    {
+      "heading": "Concepts: PassRole",
+      "paragraphs": [
+        "iam:PassRole lets an identity hand a role to a service, for example launching an EC2 instance or a Lambda function with that role attached. If the role is more powerful than the identity, code running on that instance or function now has the stronger rights.",
+        "So an identity with PassRole on an admin role, plus the right to launch instances or create functions, is effectively an admin. Look for RunInstances or CreateFunction calls that pass a powerful role."
+      ],
+      "tip": "AdministratorAccess attached to any user is worth an alert in almost every account. Most admins should assume a role instead."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "With the lab admin key, attach AdministratorAccess to the lab user.",
+        "With the lab user, make one harmless call that needs more rights than it had, such as aws iam list-users.",
+        "Detach the policy. Wait about 10 minutes for CloudTrail delivery."
+      ]
+    },
+    {
+      "heading": "Hunt: elevation",
+      "queries": [
+        {
+          "label": "Policies attached or added",
+          "query": "metadata.product_event_type = /^(AttachUserPolicy|AttachRolePolicy|AttachGroupPolicy|PutUserPolicy|PutRolePolicy|PutGroupPolicy|AddUserToGroup|CreatePolicyVersion)$/",
+          "explain": [
+            {
+              "part": "^( ... )$",
+              "meaning": "One of the listed call names exactly, anchored at both ends."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.user.userid, the target user or role and the policy ARN or document."
+            }
+          ]
+        },
+        {
+          "label": "Admin policy attached",
+          "query": "metadata.product_event_type = /^Attach(User|Role|Group)Policy$/ AND additional.fields[\"policyArn\"] = /AdministratorAccess$/",
+          "explain": [
+            {
+              "part": "additional.fields[\"policyArn\"]",
+              "meaning": "The policy ARN from the request. The key name depends on your parser."
+            },
+            {
+              "part": "AdministratorAccess$",
+              "meaning": "The AWS managed full admin policy."
+            }
+          ]
+        },
+        {
+          "label": "What the user did while elevated",
+          "query": "principal.user.userid = /lab-user-name/",
+          "explain": [
+            {
+              "part": "Time range",
+              "meaning": "Set from the attach to the detach. Every call in this window ran with admin rights."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the policy, target, actor and the elevated user's calls.",
+        "List which identities in your account can attach policies or pass roles (IAM Access Analyzer or the policy simulator help). Recommend least-privilege changes: remove AdministratorAccess from users, use roles with MFA for admin work, restrict iam:PassRole to specific roles and services.",
+        "Add T1098.003 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which policy was attached, to whom, and by whom?",
+      "answer": "An AttachUserPolicy with policyArn ending AdministratorAccess, target the lab user, by your admin identity."
+    },
+    {
+      "question": "What did the user do while it had admin rights?",
+      "answer": "The harmless call you made, such as ListUsers, succeeding where it would normally fail. In a real case, look for new identities (C05), logging changes (C08) or data access (C07) in this window."
+    },
+    {
+      "question": "Which users in your account can attach policies at all?",
+      "answer": "Unique to your account. Usually your admin users and roles, plus any role with iam:* or a policy granting AttachUserPolicy, PutUserPolicy or PassRole broadly."
+    }
+  ]
+}
