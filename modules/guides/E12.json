@@ -1,0 +1,108 @@
+{
+  "module": "E12",
+  "minutes": 85,
+  "objective": "By the end of this module you can find a change to Microsoft Defender settings by its command, registry write or Defender event, measure whether a host's log volume dropped afterwards, and write a search that alerts when a host goes silent.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "An attacker who plans to stay will try to blind you first: turn off antivirus, stop logging, or exclude their folder from scanning (T1562.001 Disable or Modify Tools). The change itself is often logged, and so is the silence that follows.",
+        "You need: Atomic Red Team access to the Windows workstation, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: how Defender is changed",
+      "paragraphs": [
+        "Defender settings can be changed with PowerShell (Set-MpPreference, for example turning off real-time monitoring or adding an exclusion path), through the registry under SOFTWARE\\Policies\\Microsoft\\Windows Defender or SOFTWARE\\Microsoft\\Windows Defender, or through Group Policy.",
+        "The Microsoft-Windows-Windows Defender/Operational log records the result: event 5001 means real-time protection was disabled, 5007 means a configuration setting changed (it shows old and new values), and 5013 means tamper protection blocked a change.",
+        "Tamper protection, when on, blocks many of these changes. A 5013 is still a strong lead: something tried."
+      ]
+    },
+    {
+      "heading": "Concepts: the absence of logs",
+      "paragraphs": [
+        "A host that normally sends thousands of events an hour and suddenly sends none has either broken or been silenced. Both need attention. Detecting this means comparing counts over time, not matching a single event.",
+        "Your SIEM may offer statistics over time (events per host per hour). If not, a scheduled search that lists hosts with zero events in the last hour, compared against a list of hosts that should report, does the same job."
+      ],
+      "tip": "Make sure the Defender Operational log is actually collected. Many forwarder configs only collect Security, System and Sysmon."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Run an Atomic Red Team test for T1562.001 that changes a Defender setting. Write down the test number and time.",
+        "Restore the setting straight away with the test's cleanup, and confirm in Windows Security that protection is back on.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: the change",
+      "queries": [
+        {
+          "label": "Defender settings changed by command",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /set-mppreference|add-mppreference/ nocase",
+          "explain": [
+            {
+              "part": "set-mppreference|add-mppreference",
+              "meaning": "The PowerShell commands that change Defender settings and add exclusions."
+            },
+            {
+              "part": "What to read",
+              "meaning": "The full command line shows which setting changed, for example DisableRealtimeMonitoring or ExclusionPath."
+            }
+          ]
+        },
+        {
+          "label": "Defender registry writes",
+          "query": "metadata.event_type = \"REGISTRY_MODIFICATION\" AND target.registry.registry_key = /\\\\windows defender\\\\/ nocase",
+          "explain": [
+            {
+              "part": "target.registry.registry_key",
+              "meaning": "Any key under Windows Defender, in either the policies or the main settings path."
+            }
+          ]
+        },
+        {
+          "label": "Defender's own events",
+          "query": "metadata.product_event_type = \"5001\" OR metadata.product_event_type = \"5007\" OR metadata.product_event_type = \"5013\"",
+          "explain": [
+            {
+              "part": "5001, 5007, 5013",
+              "meaning": "Protection disabled, configuration changed, tamper protection blocked a change. Confirm the log source is Defender Operational."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: did the host go quiet?",
+      "steps": [
+        "Count events from the workstation per 10 minutes for the two hours around your test. Use your SIEM's statistics or group-by view on principal.hostname over time.",
+        "Note whether the count dropped after the change. Changing one Defender setting may not reduce Sysmon or Security logging, which is itself useful to know.",
+        "Write a search that alerts when a host stops sending logs: list every host with events in the last 24 hours, then compare with hosts that have events in the last hour. Any host in the first list but not the second is silent."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the setting changed, the command or registry write, the Defender event and the restore.",
+        "Explain how a silent host can be a stronger signal than a noisy one.",
+        "Add T1562.001 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which setting was changed, by which command or registry write?",
+      "answer": "A Set-MpPreference command in a PowerShell PROCESS_LAUNCH, or a registry write under Windows Defender, plus a 5001 or 5007 in the Defender log naming the setting. If tamper protection blocked it, you see 5013 instead."
+    },
+    {
+      "question": "Did the host's log volume drop afterwards?",
+      "answer": "Usually no, for a single Defender setting: Sysmon and Security keep logging. A drop would show only if the test stopped a log source. Either way, record what you measured."
+    },
+    {
+      "question": "Write a search that alerts when a host stops sending logs",
+      "answer": "For example: hosts with events in the last 24 hours that have none in the last 60 minutes. Use a list of expected hosts so a host that never reported is also caught."
+    }
+  ]
+}
