@@ -1,0 +1,99 @@
+{
+  "module": "C08",
+  "minutes": 80,
+  "objective": "By the end of this module you can find a CloudTrail trail being stopped, deleted or changed, measure how long logging was off, check GuardDuty detector changes, and explain how to make cloud logging harder to disable.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "The cloud version of E12: before doing anything loud, an attacker with enough rights turns off the cameras by stopping CloudTrail or disabling GuardDuty (T1562.008 Disable or Modify Cloud Logs). The stop call itself is logged, and other trails or detectors may still be watching.",
+        "You need: a test trail separate from your main trail, a lab admin key, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the calls",
+      "paragraphs": [
+        "StopLogging pauses a trail; StartLogging resumes it. DeleteTrail removes it. UpdateTrail can point it to a different bucket, turn off multi-region logging or stop logging global services. PutEventSelectors can quietly drop data events or management events.",
+        "For GuardDuty: DeleteDetector removes it, UpdateDetector can disable it, and CreateFilter or UpdateFilter with an archive action can auto-archive findings so nobody sees them. DisassociateFromMasterAccount detaches an account from central GuardDuty."
+      ]
+    },
+    {
+      "heading": "Concepts: alert on the attempt",
+      "paragraphs": [
+        "The StopLogging event is recorded by the trail being stopped and by every other trail in the account. An organization trail, managed from a separate account, keeps recording even if the member account's own trails are stopped.",
+        "Alert on the attempt, not just success: a denied StopLogging from an unexpected identity is still a strong sign of an attacker testing what they can do."
+      ],
+      "tip": "GuardDuty has its own finding for this: Stealth:IAMUser/CloudTrailLoggingDisabled. Check that it fires when you stop the test trail."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Create a test trail that logs to its own bucket. Do not touch your main trail.",
+        "Write the current local and UTC time in your notes.",
+        "With the lab admin key, stop logging on the test trail, wait 5 minutes, then start it again.",
+        "Wait about 10 minutes for CloudTrail delivery from your main trail."
+      ]
+    },
+    {
+      "heading": "Hunt: stop and restart",
+      "queries": [
+        {
+          "label": "Trail and detector changes",
+          "query": "metadata.product_event_type = /^(StopLogging|StartLogging|DeleteTrail|UpdateTrail|PutEventSelectors|DeleteDetector|UpdateDetector|CreateFilter|UpdateFilter|DisassociateFromMasterAccount)$/",
+          "explain": [
+            {
+              "part": "The list",
+              "meaning": "Every call that can reduce cloud logging or hide findings."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.user.userid, principal.ip, the trail or detector name in target.resource.name or the request parameters, and security_result.action (attempts that failed show BLOCK)."
+            }
+          ]
+        },
+        {
+          "label": "Duration off",
+          "query": "metadata.product_event_type = \"StopLogging\" OR metadata.product_event_type = \"StartLogging\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Pair each StopLogging with the next StartLogging for the same trail and subtract the times."
+            }
+          ]
+        },
+        {
+          "label": "GuardDuty's view",
+          "query": "security_result.rule_name = /CloudTrailLoggingDisabled/",
+          "explain": [
+            {
+              "part": "What to read",
+              "meaning": "security_result.severity and the time compared with your StopLogging."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record who stopped the trail, when, for how long and whether GuardDuty noticed.",
+        "Explain how to make logging harder to disable: an organization trail in a separate logging account, a service control policy that denies StopLogging, DeleteTrail and GuardDuty changes to everyone but a break-glass role, and log file validation.",
+        "Add T1562.008 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Who stopped the trail, and when?",
+      "answer": "A StopLogging naming the test trail, by your admin identity, from your IP, at the time you wrote."
+    },
+    {
+      "question": "How long was it off?",
+      "answer": "The time between StopLogging and StartLogging for the test trail: about 5 minutes in your test."
+    },
+    {
+      "question": "Which other trails or detectors could they have touched?",
+      "answer": "Any other trail (UpdateTrail, DeleteTrail, PutEventSelectors), the GuardDuty detector (UpdateDetector, DeleteDetector) and finding filters. Your search shows none were touched in the test."
+    }
+  ]
+}
