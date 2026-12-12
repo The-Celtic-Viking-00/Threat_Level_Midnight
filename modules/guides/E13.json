@@ -1,0 +1,112 @@
+{
+  "module": "E13",
+  "minutes": 85,
+  "objective": "By the end of this module you can find a cleared Windows event log and who cleared it, rebuild what happened before the clear from the SIEM copy, and detect a file whose timestamps were changed to hide when it arrived.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "After the work is done, a careful attacker cleans up: clearing event logs (T1070.001) and changing file timestamps so a dropped tool looks years old (T1070.006, timestomping). Both leave their own evidence, and central logging means the cleared events are already safe in your SIEM.",
+        "You need: Atomic Red Team access to the Windows workstation, a test file, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: log clearing",
+      "paragraphs": [
+        "When the Security log is cleared, Windows writes Security event 1102 (The audit log was cleared) as the first event of the new log, including the account that did it. Clearing any other log, such as System, writes System event 104. In UDM these often map to SYSTEM_AUDIT_LOG_WIPE.",
+        "Logs are cleared with wevtutil cl, PowerShell's Clear-EventLog or Remove-EventLog, or the Event Viewer. The process launch is a second piece of evidence.",
+        "Because your forwarder sent each event as it happened, everything before the clear is still in the SIEM. Clearing a log locally is loud and does not erase your copy."
+      ]
+    },
+    {
+      "heading": "Concepts: timestomping",
+      "paragraphs": [
+        "Every file has created, modified and accessed times. Tools can set these to any value, for example to match files around it in System32. That fools a quick look at a folder sorted by date.",
+        "Sysmon event 2 (A process changed a file creation time) records the file, the new creation time and the previous creation time. Some installers do this legitimately, so look at which process did it and to which file."
+      ],
+      "tip": "Timestomping often changes only the times shown by standard tools. Deeper forensic records on disk keep the real time, which incident response modules use later."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Run the Atomic Red Team tests for T1070.006 against a test file and T1070.001 against a test log. Write down the test numbers and times.",
+        "If a test clears a real log on the workstation, that is fine in your lab: the SIEM holds the copy.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: the clear and what came before",
+      "queries": [
+        {
+          "label": "Logs cleared",
+          "query": "metadata.event_type = \"SYSTEM_AUDIT_LOG_WIPE\" OR metadata.product_event_type = \"1102\" OR metadata.product_event_type = \"104\"",
+          "explain": [
+            {
+              "part": "SYSTEM_AUDIT_LOG_WIPE",
+              "meaning": "The UDM event type for a cleared log."
+            },
+            {
+              "part": "1102 and 104",
+              "meaning": "The Windows event IDs, in case your parser does not set the event type."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.user.userid, principal.hostname and the time."
+            }
+          ]
+        },
+        {
+          "label": "The clear command",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /wevtutil.* (cl|clear-log)|clear-eventlog|remove-eventlog/ nocase",
+          "explain": [
+            {
+              "part": "wevtutil.* (cl|clear-log)",
+              "meaning": "wevtutil followed later by its clear command, short or long form."
+            },
+            {
+              "part": "|clear-eventlog|remove-eventlog",
+              "meaning": "Or either PowerShell command."
+            }
+          ]
+        },
+        {
+          "label": "File creation times changed",
+          "query": "metadata.product_event_type = \"2\" AND principal.hostname = /workstation/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = \"2\"",
+              "meaning": "Sysmon file creation time changed. Confirm the source is Sysmon."
+            },
+            {
+              "part": "What to read",
+              "meaning": "target.file.full_path, the new and previous creation times (often in additional fields) and principal.process.file.full_path."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Using the time of the clear, search the workstation for everything in the 30 minutes before it, as in F18, and rebuild that period as a timeline from the SIEM copy.",
+        "Add other sources that the clear did not touch: firewall, DNS and Sysmon if only Security was cleared.",
+        "Record the timestomped file, its fake and real times, and add T1070.001 and T1070.006 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Who cleared which log, and when?",
+      "answer": "A 1102 or 104 (or SYSTEM_AUDIT_LOG_WIPE) naming the account you ran the test as, on the workstation, at the test time, with a matching wevtutil or PowerShell launch."
+    },
+    {
+      "question": "What happened in the 30 minutes before the clear?",
+      "answer": "Whatever ran on the workstation before the test, including the Atomic test's own setup. The key point is that these events are still in the SIEM even though the local log is empty."
+    },
+    {
+      "question": "Which file's creation time was changed, and to what?",
+      "answer": "A Sysmon 2 for the test file, showing the new creation time set by the test (often a date in the past) and the previous, real creation time."
+    }
+  ]
+}
