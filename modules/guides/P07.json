@@ -1,0 +1,89 @@
+{
+  "module": "P07",
+  "minutes": 90,
+  "objective": "By the end of this module you can link an endpoint event to a cloud event: find the process that read a cloud credentials file on a workstation, find the first use of that key from a new IP, merge both into one timeline and recommend how to keep cloud keys off endpoints.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Hybrid intrusions cross from on-premises into the cloud. A common bridge is an AWS key left in a file on a workstation (T1552.001), read by an attacker and then used from their own infrastructure (T1078.004). Neither log set alone tells the story; together they do.",
+        "You need: the workstation, a lab AWS key you can rotate, a test script that reads a file, the Kali box, your SIEM, a fresh case log and your notes. Plan on 15 minutes of reading, 15 minutes of setup on an earlier day, 45 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: where keys live on endpoints",
+      "paragraphs": [
+        "The AWS CLI stores keys in a credentials file under the user's profile, in a .aws folder. Keys also end up in scripts, environment files (.env), config files and shell history. Developers' and admins' machines are the usual places.",
+        "Reading the file leaves little trace unless file access auditing (4663) is on for it, or an EDR records reads. The process that ran around that time, such as a script or a search command (E11), is often the best evidence."
+      ]
+    },
+    {
+      "heading": "Concepts: correlating across sources",
+      "paragraphs": [
+        "The join between the endpoint and the cloud is the key ID and time. The endpoint side tells you when the key was exposed and by what process; the cloud side tells you when and where it was first used afterwards.",
+        "The gap between exposure and first outside use, and the IP used, belong in the timeline. Both log sets must be in one SIEM with synchronised UTC times, which is why F01's time rules matter here."
+      ],
+      "tip": "If you cannot see the file read, search for processes on the workstation that mention .aws or credentials in their command line around the time the key was first used from outside."
+    },
+    {
+      "heading": "Lab: set the scenario (an earlier day)",
+      "steps": [
+        "Place a lab AWS key in the credentials file of a test user on the workstation. Optionally add a 4663 audit rule on that file.",
+        "Run a test script on the workstation that reads the file and prints it.",
+        "From Kali, use the key once with a harmless call.",
+        "Rotate the key and remove the file. Hunt on a later day with a fresh case log."
+      ]
+    },
+    {
+      "heading": "Hunt: file to API call",
+      "queries": [
+        {
+          "label": "Processes touching cloud credential files",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /\\.aws|credentials|aws_access_key/ nocase AND principal.hostname = /workstation/ nocase",
+          "explain": [
+            {
+              "part": "\\.aws|credentials|aws_access_key",
+              "meaning": "The AWS folder, the word credentials, or the setting name used in key files."
+            },
+            {
+              "part": "Note",
+              "meaning": "If 4663 auditing was on, also search metadata.product_event_type = \"4663\" with target.file.full_path containing .aws."
+            }
+          ]
+        },
+        {
+          "label": "First use of the key from a new IP",
+          "query": "principal.user.product_object_id = \"AKIAEXAMPLEKEYID\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Stack by principal.ip with first-seen time. The new IP after the file read is the attacker's."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Link the endpoint and cloud events into one timeline: key written, file read (process and user), first outside use (IP, user agent, call), rotation.",
+        "Recommend how to keep cloud keys off endpoints: use SSO or IAM Identity Center with short-lived credentials, use roles for applications, scan endpoints and repos for key patterns, and rotate any key found.",
+        "Add the hybrid link to your coverage notes."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which process read the credentials file?",
+      "answer": "Your test script's process (for example powershell.exe or python) with the credentials file path in its command line, or in a 4663 event if auditing was on."
+    },
+    {
+      "question": "When was the key first used from a new IP?",
+      "answer": "The Kali IP, on the harmless call, after the file read. Stacking the key's history by IP shows it as new."
+    },
+    {
+      "question": "Link the endpoint and cloud events into one timeline",
+      "answer": "One table, in UTC: file read on the workstation (process, user), then the API call from Kali (key ID, IP, user agent), then the rotation, with the gap between read and use."
+    }
+  ]
+}
