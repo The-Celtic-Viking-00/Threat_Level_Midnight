@@ -1,0 +1,99 @@
+{
+  "module": "R08",
+  "minutes": 100,
+  "objective": "By the end of this module you can remove every persistence item from your scope or decide to rebuild, reset credentials in the right order, confirm the old credentials no longer work, watch for re-entry for 48 hours and sign off recovery.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Eradication removes everything the attacker left; recovery brings systems back to normal. Miss one persistence item or one credential and the attacker walks back in. This module turns your P15 and R03 scope into a checked list of removals and resets, then watches for their return.",
+        "No new attack. You need: your P15 report, R03 scope, the Endpoint tier persistence list (E16 write-up), admin access, your SIEM and your notes. Plan on 20 minutes of reading, 60 minutes of work and 20 minutes of writing, plus a check after 48 hours."
+      ]
+    },
+    {
+      "heading": "Concepts: remove or rebuild",
+      "paragraphs": [
+        "Removing items one by one is faster but risky: anything you did not find stays. Rebuilding from a known-good image is slower but certain. Rebuild any host where the attacker had admin or root rights and you are not confident you found everything; DCs that were fully compromised often need the most careful recovery of all.",
+        "Persistence types to sweep: Run keys (E04), scheduled tasks (E05), services (E06), WMI subscriptions (E07), new accounts (E08, C05), DLL hijacks (E10), cron and systemd (E16), SSH keys (E17), web shells (C12), GPO changes (A18) and cloud keys, users and roles (C05, C06)."
+      ]
+    },
+    {
+      "heading": "Concepts: credentials in order",
+      "paragraphs": [
+        "Reset after the attacker's access is removed, or they will capture the new credentials. Order: attacker-created accounts and keys removed; compromised privileged and service accounts reset; krbtgt reset twice with replication time between (P11); then remaining users, computer accounts if needed, and cloud keys and secrets.",
+        "Verify each reset: the old password or key must now fail. Your SIEM shows this as BLOCK when the old credential is tried."
+      ],
+      "tip": "After recovery, keep your highest-confidence searches from every tier running against the affected hosts and accounts for at least 48 hours. Re-entry often comes within days."
+    },
+    {
+      "heading": "Sweep: persistence",
+      "queries": [
+        {
+          "label": "Run keys, services and tasks across scope",
+          "query": "target.registry.registry_key = /\\\\CurrentVersion\\\\Run/ nocase OR metadata.event_type = \"SERVICE_CREATION\" OR metadata.product_event_type = \"4698\"",
+          "explain": [
+            {
+              "part": "Three conditions",
+              "meaning": "Run key writes, new services and new scheduled tasks."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Over the campaign window and since, list every result on in-scope hosts. Each must be removed or explained."
+            }
+          ]
+        },
+        {
+          "label": "Linux persistence writes",
+          "query": "metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /^(\\/etc\\/cron|\\/var\\/spool\\/cron|\\/etc\\/systemd\\/system)|\\/\\.ssh\\/authorized_keys$/",
+          "explain": [
+            {
+              "part": "The paths",
+              "meaning": "cron, systemd and SSH key locations from E16 and E17."
+            }
+          ]
+        },
+        {
+          "label": "Old credentials failing",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"BLOCK\" AND target.user.userid = /reset-account/ nocase",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "After each reset, attempts with the old credential should appear here, not as ALLOW."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Recover and watch",
+      "steps": [
+        "Remove or rebuild each item and host, ticking each off in your case log.",
+        "Reset credentials in the order from the concepts section and verify each.",
+        "Restore services and confirm they work.",
+        "Run your cross-tier sweep (P15) against in-scope hosts and accounts every few hours for 48 hours and record each run."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write a recovery sign-off checklist: every persistence item removed or host rebuilt, every credential reset and verified, services restored, 48-hour watch complete with results.",
+        "Record anything that came back and what you did.",
+        "Sign and date it."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Sweep for every persistence type from the Endpoint tier and confirm all are gone",
+      "answer": "Every persistence item from your P15 campaign listed with its removal and a fresh sweep showing nothing new. Any item found by the sweep that was not in your list goes back into scope."
+    },
+    {
+      "question": "Confirm every reset credential stopped working",
+      "answer": "For each reset credential, attempts with the old password or key appear as BLOCK, and no ALLOW appears with it after the reset."
+    },
+    {
+      "question": "Watch for re-entry for 48 hours and record the result",
+      "answer": "Your record of each sweep over 48 hours. In the lab, expect no re-entry. Any hit restarts containment for that item."
+    }
+  ]
+}
