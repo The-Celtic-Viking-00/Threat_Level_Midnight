@@ -1,0 +1,112 @@
+{
+  "module": "A09",
+  "minutes": 90,
+  "objective": "By the end of this module you can explain what LSASS holds, find a process opening lsass.exe with dangerous access rights, locate a memory dump written to disk, baseline which processes normally touch LSASS, and decide which credentials to reset.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "LSASS (lsass.exe, the Local Security Authority Subsystem Service) checks logons and keeps credential material in memory so users are not asked for their password again. Dumping its memory gives an attacker password hashes and Kerberos tickets for everyone who logged on recently (T1003.001).",
+        "You need: Atomic Red Team access to the workstation, Sysmon logging event 10 for lsass.exe, your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: what is at stake",
+      "paragraphs": [
+        "Depending on settings, LSASS memory can hold NTLM hashes, Kerberos tickets and keys, and on old or misconfigured systems even clear-text passwords. If a Domain Admin ever logged on to the machine, their credentials may be there too.",
+        "Defences: Credential Guard isolates secrets in a protected virtual environment so a normal dump does not get them. LSA protection (RunAsPPL) stops non-protected processes from opening LSASS. Defender's attack surface reduction rule blocks credential stealing from LSASS."
+      ]
+    },
+    {
+      "heading": "Concepts: the signals",
+      "paragraphs": [
+        "Sysmon event 10 records a process opening lsass.exe with the access mask it asked for. Masks that allow reading memory, such as 0x1010, 0x1410, 0x1438 and 0x1FFFFF, are what dumpers need.",
+        "Dumping with built-in tools, such as rundll32.exe calling comsvcs.dll's MiniDump function, leaves a process launch with comsvcs and MiniDump in the command line, and a file creation for the dump, often a .dmp file.",
+        "Antivirus and EDR open LSASS legitimately. Your baseline tells you which ones."
+      ],
+      "tip": "Make sure your Sysmon config includes a ProcessAccess rule for lsass.exe. Without it, this module has nothing to hunt."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Run the Atomic Red Team test for T1003.001 that uses comsvcs.dll. Defender may block it, which is fine: a block is also evidence.",
+        "Run the test's cleanup to delete any dump file.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: who touched LSASS",
+      "queries": [
+        {
+          "label": "Processes opening LSASS",
+          "query": "metadata.event_type = \"PROCESS_OPEN\" AND target.process.file.full_path = /\\\\lsass\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"PROCESS_OPEN\"",
+              "meaning": "Sysmon event 10."
+            },
+            {
+              "part": "target.process.file.full_path = /\\\\lsass\\.exe$/",
+              "meaning": "The process being opened is LSASS."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.process.file.full_path and the GrantedAccess mask in additional fields."
+            }
+          ]
+        },
+        {
+          "label": "Dump via comsvcs",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /comsvcs(\\.dll)?.*minidump/ nocase",
+          "explain": [
+            {
+              "part": "comsvcs(\\.dll)?.*minidump",
+              "meaning": "comsvcs, with or without .dll, followed later by MiniDump."
+            }
+          ]
+        },
+        {
+          "label": "Dump files written",
+          "query": "metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /\\.dmp$/ nocase",
+          "explain": [
+            {
+              "part": "\\.dmp$",
+              "meaning": "Files ending in .dmp. Windows Error Reporting also writes these, so check the writer."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: baseline",
+      "steps": [
+        "Run the first search over 7 days and stack by principal.process.file.full_path.",
+        "Write down the expected ones, such as MsMpEng.exe, your EDR agent, wininit.exe and svchost.exe.",
+        "Anything else opening LSASS with a memory-read mask is a lead."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the process, access mask, dump path and any Defender alert from your test.",
+        "Assess exposure: list every account that logged on to the workstation since its last reboot (from 4624 events). Those are the credentials to reset, starting with any admin.",
+        "Note whether Credential Guard and LSA protection are on, and add T1003.001 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which process opened lsass.exe, and with what access rights?",
+      "answer": "rundll32.exe (running comsvcs.dll) as principal.process opening lsass.exe with a memory-read mask such as 0x1FFFFF or 0x1410. If Defender blocked it, there may also be a Defender alert."
+    },
+    {
+      "question": "Where was the dump file written?",
+      "answer": "The path in the MiniDump command line, often under Temp or the test folder, seen as a FILE_CREATION of a .dmp file by rundll32.exe, if the dump was not blocked."
+    },
+    {
+      "question": "Which processes normally open LSASS in your lab?",
+      "answer": "Usually Defender (MsMpEng.exe), EDR agents, wininit.exe, svchost.exe and some system processes. Your stack over 7 days is the authoritative list for your lab."
+    }
+  ]
+}
