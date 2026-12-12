@@ -1,0 +1,108 @@
+{
+  "module": "A03",
+  "minutes": 85,
+  "objective": "By the end of this module you can explain NTLM at a high level, force and find an NTLM logon, compare it with a Kerberos logon, list which hosts and accounts still use NTLM, and write a plan to reduce it.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "NTLM is the older Windows authentication protocol. Kerberos replaced it as the default, but Windows still falls back to NTLM in many cases. NTLM matters to hunters because two major attacks, pass-the-hash (A11) and NTLM relay, depend on it.",
+        "You need: a domain account, the workstation, the server, the DC's and server's Security logs in your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: how NTLM works",
+      "paragraphs": [
+        "In NTLM, the server sends a random challenge, the client answers with a response computed from the challenge and the user's password hash, and the server asks the DC to check it. The password is never sent, but the hash is enough to compute a valid answer. That is why a stolen hash can be used like a password.",
+        "On the DC, a check writes event 4776 (credential validation). On the target server, the logon writes 4624 with Authentication Package NTLM and a logon type, usually 3 for network access.",
+        "In UDM, the mechanism may be in extensions.auth.mechanism or extensions.auth.type, or kept in additional fields. Open one event and note where."
+      ]
+    },
+    {
+      "heading": "Concepts: when Windows falls back to NTLM",
+      "paragraphs": [
+        "Kerberos needs a name that matches an SPN. Accessing a share by IP address, such as \\\\10.0.0.20\\share, has no matching SPN, so Windows uses NTLM. So do local accounts, workgroup machines, some old applications and some printers and appliances.",
+        "Every fallback is an opportunity for an attacker, so knowing where NTLM is used, and why, lets you reduce it."
+      ],
+      "tip": "Windows can audit NTLM use before you block it, using the Network security: Restrict NTLM policies in audit mode. The results appear in the NTLM Operational log."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "On the workstation, open the server's share by name, then open it again by IP address.",
+        "Note the server's IP and both times.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: NTLM against Kerberos",
+      "queries": [
+        {
+          "label": "NTLM validation on the DC",
+          "query": "metadata.product_event_type = \"4776\" AND target.user.userid = \"youruser\"",
+          "explain": [
+            {
+              "part": "4776",
+              "meaning": "The DC validated credentials with NTLM."
+            },
+            {
+              "part": "What to read",
+              "meaning": "The workstation name in the event and the result code (0x0 is success)."
+            }
+          ]
+        },
+        {
+          "label": "Logons on the server by mechanism",
+          "query": "metadata.product_event_type = \"4624\" AND target.user.userid = \"youruser\" AND target.hostname = /server/ nocase",
+          "explain": [
+            {
+              "part": "target.hostname = /server/ nocase",
+              "meaning": "Replace server with part of your server's name."
+            },
+            {
+              "part": "What to read",
+              "meaning": "Compare extensions.auth.mechanism (or the Authentication Package field) for the two logons: one Kerberos, one NTLM."
+            }
+          ]
+        },
+        {
+          "label": "All NTLM logons",
+          "query": "metadata.product_event_type = \"4624\" AND extensions.auth.mechanism = /ntlm/ nocase",
+          "explain": [
+            {
+              "part": "extensions.auth.mechanism = /ntlm/ nocase",
+              "meaning": "Logons that used NTLM. If your parser stores it elsewhere, adjust the field."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Run over 7 days and stack by principal.ip, target.hostname and target.user.userid."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the Kerberos and NTLM logons side by side: event IDs, mechanism and fields that differ.",
+        "List hosts and accounts that still use NTLM, and the reason for each where you can find it.",
+        "Write an NTLM reduction plan: fix access by IP, update or isolate legacy systems, audit with Restrict NTLM policies, then block where you can."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find the NTLM logon and compare it with a Kerberos one",
+      "answer": "The by-name access shows Kerberos: a 4769 for cifs/server on the DC and 4624 with Kerberos on the server. The by-IP access shows NTLM: a 4776 on the DC and 4624 with NTLM on the server, logon type 3, from your workstation's IP."
+    },
+    {
+      "question": "Which hosts in your lab still use NTLM, and for what?",
+      "answer": "Unique to your lab. Common sources are access by IP, local account logons, printers, scanners and older appliances, and some monitoring tools."
+    },
+    {
+      "question": "Which accounts use NTLM most often?",
+      "answer": "Stack NTLM 4624 events by target.user.userid. Service accounts used by old applications often top the list. Each needs an owner and a reason."
+    }
+  ]
+}
