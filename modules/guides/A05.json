@@ -1,0 +1,103 @@
+{
+  "module": "A05",
+  "minutes": 90,
+  "objective": "By the end of this module you can describe what AD graph collection tools gather, recognise their footprint as bursts of LDAP and SMB connections from one workstation, find the output file, and set a threshold that would catch a collection run.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Tools such as SharpHound (the collector for BloodHound) gather the whole domain in minutes: every user, group, computer, session and permission, then draw the attack paths to Domain Admin. Attackers use them because they turn hours of manual recon into a map. Defenders use them for the same reason.",
+        "You need: the domain-joined workstation, a collection tool obtained from its official project for use against your lab domain only, your SIEM, firewall logs and your notes. Plan on 20 minutes of reading, 15 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: what collection does",
+      "paragraphs": [
+        "Collection queries the DC over LDAP (port 389, or 636 for LDAPS) for the directory, then connects to many computers over SMB (port 445) to see who is logged on and who is a local admin. The result is a set of JSON files, often zipped, written to disk.",
+        "Its footprint is volume and spread: hundreds or thousands of LDAP queries from one process, and SMB connections from one workstation to many hosts in a short time. Normal workstations talk to a handful of servers, not every machine in the network."
+      ]
+    },
+    {
+      "heading": "Concepts: what you can see",
+      "paragraphs": [
+        "Sysmon event 3 on the workstation shows each connection with the process that made it, so you can see one unusual process connecting to port 389 and to many hosts on 445. Firewall logs show the same spread from the network side.",
+        "On the DC, event 4662 can show directory object reads if Directory Service Access auditing and object audit rules are set, but it is extremely noisy. Most teams rely on the endpoint and network view."
+      ],
+      "tip": "Collection tools can be renamed. Hunt the behaviour (many destinations, LDAP volume) rather than a file name."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "From the workstation, run a collection against your lab domain only, following the tool's own documentation. Write down the time and the output folder.",
+        "Delete the output file when you are done hunting.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: LDAP and SMB bursts",
+      "queries": [
+        {
+          "label": "Processes connecting to LDAP",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND (target.port = 389 OR target.port = 636) AND principal.hostname = /workstation/ nocase",
+          "explain": [
+            {
+              "part": "(target.port = 389 OR target.port = 636)",
+              "meaning": "LDAP or LDAPS. Brackets keep the OR together so it does not swallow the other conditions."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Stack by principal.process.file.full_path. Normal Windows LDAP traffic comes from lsass.exe and svchost.exe; a user-launched program with many connections is the lead."
+            }
+          ]
+        },
+        {
+          "label": "SMB spread from one workstation",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND target.port = 445 AND principal.hostname = /workstation/ nocase",
+          "explain": [
+            {
+              "part": "target.port = 445",
+              "meaning": "SMB, used for file sharing and remote session queries."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Count distinct target.ip in 10-minute windows. Compare with your baseline from F17."
+            }
+          ]
+        },
+        {
+          "label": "The output file",
+          "query": "metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /\\.(zip|json)$/ nocase AND principal.hostname = /workstation/ nocase",
+          "explain": [
+            {
+              "part": "\\.(zip|json)$",
+              "meaning": "A file ending in .zip or .json. Narrow to your collection time window."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the process, the number of LDAP connections, the number of distinct SMB destinations in 10 minutes and the output file path.",
+        "Describe the network and process pattern of collection, and pick a threshold, for example: one workstation connecting to more than 20 distinct hosts on 445 within 10 minutes.",
+        "Add T1087.002, T1069.002 and T1018 (collection) to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which process opened LDAP connections to the DC, and how many?",
+      "answer": "The collection tool's process (or the PowerShell that ran it) as principal.process, with many connections to the DC on 389. Exact counts vary by domain size, from dozens in a small lab to thousands in a large domain."
+    },
+    {
+      "question": "How many different hosts did the workstation reach on port 445 within ten minutes?",
+      "answer": "Close to every computer in your lab domain, all within a few minutes. A normal workstation reaches only a few servers in the same window."
+    },
+    {
+      "question": "Where did the collection output file land?",
+      "answer": "A FILE_CREATION of a zip file (and possibly JSON files) in the working folder or the path you chose, created by the collection process, at the end of the run."
+    }
+  ]
+}
