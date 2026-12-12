@@ -2,6 +2,16 @@
   "module": "A11",
   "minutes": 90,
   "objective": "By the end of this module you can explain pass-the-hash, find the NTLM network logon it creates, judge whether that account has ever logged on from that source, spot logon type 9 on a source host, and explain which context gives this attack away.",
+  "attack": {
+    "goal": "Use a test account's hash from an earlier module to authenticate to the server from Kali.",
+    "tooling": "T1550.002",
+    "steps": [
+      "Write the current local and UTC time in your notes, and the source IP.",
+      "Following the Atomic Red Team documentation for T1550.002, authenticate to the server from Kali with the test account's hash.",
+      "Reset the test account's password afterwards so the hash is no longer valid.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "Local administrator accounts with the same password on many machines make pass-the-hash spread easily. Windows LAPS gives each machine a unique local admin password, which stops that."
       ],
       "tip": "Build a table of account, source and target for successful network logons over 30 days. A new combination for an admin account is one of the most useful lateral movement leads you can have."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, and the source IP.",
-        "Following the Atomic Red Team documentation for T1550.002, authenticate to the server from Kali with the test account's hash.",
-        "Reset the test account's password afterwards so the hash is no longer valid.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: the NTLM network logon",

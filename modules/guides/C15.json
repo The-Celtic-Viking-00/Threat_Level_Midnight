@@ -2,6 +2,16 @@
   "module": "C15",
   "minutes": 120,
   "objective": "By the end of this module you have proved you can link cloud identity activity to network evidence without hints: find the first malicious API call, trace every identity and resource involved, decide what data left the account, and write an incident report.",
+  "attack": {
+    "goal": "Chain four techniques from this tier against your lab account, then wait at least a day before hunting.",
+    "tooling": "T1078.004, T1580, T1098.001, T1530",
+    "steps": [
+      "Prepare the test identities, keys and bucket of fake files the chain needs, with S3 data events on.",
+      "Run the four techniques in the order you chose, following each module's lab steps.",
+      "Clean up: delete created keys and users, rotate the original key, and keep the bucket for evidence.",
+      "Do not record times. Wait at least one day."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -18,15 +28,6 @@
         "Timebox each step to 25 minutes and record what you searched if you get stuck."
       ],
       "tip": "Follow the access keys. Every CloudTrail event names the key ID, so a new key that appears mid-story is the thread that connects the stages."
-    },
-    {
-      "heading": "Lab: set the scenario (an earlier day)",
-      "steps": [
-        "Prepare the test identities, keys and bucket of fake files the chain needs, with S3 data events on.",
-        "Run the four techniques in the order you chose, following each module's lab steps.",
-        "Clean up: delete created keys and users, rotate the original key, and keep the bucket for evidence.",
-        "Do not record times. Wait at least one day."
-      ]
     },
     {
       "heading": "Hunt: the chain",

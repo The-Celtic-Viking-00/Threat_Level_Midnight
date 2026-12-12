@@ -2,6 +2,12 @@
   "module": "R06",
   "minutes": 100,
   "objective": "By the end of this module you can collect evidence from a compromised host in order of volatility, capture memory and a triage collection, hash every evidence file and keep a chain of custody, and compare host artifacts with what the SIEM showed.",
+  "attack": {
+    "goal": "No new attack. Use a host still holding activity from an earlier campaign module.",
+    "steps": [
+      "No new attack to run in this module. Carry out the activity named in the goal above, or reuse evidence from earlier modules, then work the hunt below."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",

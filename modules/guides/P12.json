@@ -2,6 +2,15 @@
   "module": "P12",
   "minutes": 120,
   "objective": "By the end of this module you can explain adversary emulation, run a subset of a published emulation plan, hunt the steps it produced, map each found step to ATT&CK, and turn misses into SIEM improvements.",
+  "attack": {
+    "goal": "Run a subset of steps from MITRE CTID's public APT29 emulation plan in your lab.",
+    "steps": [
+      "Download the APT29 plan from CTID's public library and read its scenario overview.",
+      "Choose a subset of steps that fit your lab, and set up what they need, following the plan's own instructions.",
+      "Run the chosen steps in order. Write down only which steps you ran.",
+      "Clean up per the plan. Hunt on a later day with a fresh case log."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +33,6 @@
         "A step you miss is valuable: it is a gap you now know about, in a technique a real group uses."
       ],
       "tip": "Read the plan's own detection notes after you hunt, not before. Then compare."
-    },
-    {
-      "heading": "Lab: set the scenario (an earlier day)",
-      "steps": [
-        "Download the APT29 plan from CTID's public library and read its scenario overview.",
-        "Choose a subset of steps that fit your lab, and set up what they need, following the plan's own instructions.",
-        "Run the chosen steps in order. Write down only which steps you ran.",
-        "Clean up per the plan. Hunt on a later day with a fresh case log."
-      ]
     },
     {
       "heading": "Hunt: find the steps",

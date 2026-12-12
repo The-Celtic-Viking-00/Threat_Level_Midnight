@@ -2,6 +2,16 @@
   "module": "A08",
   "minutes": 90,
   "objective": "By the end of this module you can explain why service tickets can be cracked offline, find RC4 service ticket requests and users requesting many services in a short time, name the targeted SPN, and recommend service account hardening.",
+  "attack": {
+    "goal": "Create a test service account with an SPN and a weak password, then request its ticket from the workstation.",
+    "tooling": "T1558.003",
+    "steps": [
+      "Create a test service account with a weak password and register an SPN on it, for example with setspn -S HTTP/roastme.lab.local svc_test.",
+      "Write the current local and UTC time in your notes.",
+      "Following the Atomic Red Team documentation for T1558.003, request that SPN's ticket from the workstation.",
+      "Remove the SPN and disable the account afterwards. Wait about 5 minutes before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "Requests from the krbtgt service or for computer accounts (names ending in a dollar sign) are normal and can be filtered out."
       ],
       "tip": "A honey SPN, a fake service account with an SPN that nothing legitimate uses, gives you a near-perfect alert: any ticket request for it is roasting."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Create a test service account with a weak password and register an SPN on it, for example with setspn -S HTTP/roastme.lab.local svc_test.",
-        "Write the current local and UTC time in your notes.",
-        "Following the Atomic Red Team documentation for T1558.003, request that SPN's ticket from the workstation.",
-        "Remove the SPN and disable the account afterwards. Wait about 5 minutes before hunting."
-      ]
     },
     {
       "heading": "Hunt: roasting requests",

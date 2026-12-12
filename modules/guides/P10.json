@@ -2,6 +2,16 @@
   "module": "P10",
   "minutes": 110,
   "objective": "By the end of this module you can follow the classic AD attack path from one user to the whole domain, pinpoint the moment admin rights were gained, list every credential the attacker could now hold, and write a domain recovery plan in the right order.",
+  "attack": {
+    "goal": "Chain earlier AD tests: spray, Kerberoast a test account, move to the server, then DCSync.",
+    "tooling": "T1110.003, T1558.003, T1021.002, T1003.006",
+    "steps": [
+      "Prepare test accounts, including a test service account with an SPN and a weak password that is admin on the server and, for the lab only, has replication rights.",
+      "Run in order: spray (A06), Kerberoast the service account (A08), use it to reach the server's admin share (A13), then DCSync one test account (A19).",
+      "Remove the replication rights and SPN, reset all test passwords.",
+      "Hunt on a later day with a fresh case log."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "After LSASS or SAM access on any host, add the credentials of everyone who logged on there and the local admin password."
       ],
       "tip": "Recovery order matters: remove the attacker's access paths first, then reset krbtgt twice, then everything else. Resetting user passwords while the attacker still has a foothold just gives them the new ones."
-    },
-    {
-      "heading": "Lab: set the scenario (an earlier day)",
-      "steps": [
-        "Prepare test accounts, including a test service account with an SPN and a weak password that is admin on the server and, for the lab only, has replication rights.",
-        "Run in order: spray (A06), Kerberoast the service account (A08), use it to reach the server's admin share (A13), then DCSync one test account (A19).",
-        "Remove the replication rights and SPN, reset all test passwords.",
-        "Hunt on a later day with a fresh case log."
-      ]
     },
     {
       "heading": "Hunt: from one user to the domain",

@@ -2,6 +2,16 @@
   "module": "C06",
   "minutes": 85,
   "objective": "By the end of this module you can find a policy attached to a user or role in CloudTrail, name who did it and what the user did while elevated, list which identities can change policies at all, and recommend least-privilege changes, including PassRole risks.",
+  "attack": {
+    "goal": "Attach an admin policy to a lab user with a lab admin key, then detach it.",
+    "tooling": "T1098.003",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "With the lab admin key, attach AdministratorAccess to the lab user.",
+      "With the lab user, make one harmless call that needs more rights than it had, such as aws iam list-users.",
+      "Detach the policy. Wait about 10 minutes for CloudTrail delivery."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "So an identity with PassRole on an admin role, plus the right to launch instances or create functions, is effectively an admin. Look for RunInstances or CreateFunction calls that pass a powerful role."
       ],
       "tip": "AdministratorAccess attached to any user is worth an alert in almost every account. Most admins should assume a role instead."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "With the lab admin key, attach AdministratorAccess to the lab user.",
-        "With the lab user, make one harmless call that needs more rights than it had, such as aws iam list-users.",
-        "Detach the policy. Wait about 10 minutes for CloudTrail delivery."
-      ]
     },
     {
       "heading": "Hunt: elevation",

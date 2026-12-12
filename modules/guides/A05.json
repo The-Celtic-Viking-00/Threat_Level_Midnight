@@ -2,6 +2,16 @@
   "module": "A05",
   "minutes": 90,
   "objective": "By the end of this module you can describe what AD graph collection tools gather, recognise their footprint as bursts of LDAP and SMB connections from one workstation, find the output file, and set a threshold that would catch a collection run.",
+  "attack": {
+    "goal": "Run a SharpHound collection from the workstation against your lab domain only.",
+    "tooling": "T1087.002, T1069.002, T1018",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "From the workstation, run a collection against your lab domain only, following the tool's own documentation. Write down the time and the output folder.",
+      "Delete the output file when you are done hunting.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "On the DC, event 4662 can show directory object reads if Directory Service Access auditing and object audit rules are set, but it is extremely noisy. Most teams rely on the endpoint and network view."
       ],
       "tip": "Collection tools can be renamed. Hunt the behaviour (many destinations, LDAP volume) rather than a file name."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "From the workstation, run a collection against your lab domain only, following the tool's own documentation. Write down the time and the output folder.",
-        "Delete the output file when you are done hunting.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: LDAP and SMB bursts",

@@ -2,6 +2,16 @@
   "module": "P08",
   "minutes": 100,
   "objective": "By the end of this module you can hunt over days and weeks instead of minutes, find a destination contacted once a day every day, total the data sent to it, explain why short-window searches miss it, and write a scheduled long-window hunt.",
+  "attack": {
+    "goal": "Run a C2 implant with a long sleep for a week, sending a small fake file each day.",
+    "tooling": "T1071.001, T1029, T1048",
+    "steps": [
+      "Set a C2 implant on a lab host to a long sleep, such as several hours with jitter, calling back to Kali.",
+      "Each day for a week, have it send a small fake file.",
+      "At the end of the week, remove the implant.",
+      "Hunt the following day with a fresh case log."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "Long-window searches are slower and costlier, so schedule them, for example weekly, rather than running them by hand."
       ],
       "tip": "Exclude well-known update and telemetry destinations by domain before counting. They are also regular, but they are contacted by every host."
-    },
-    {
-      "heading": "Lab: set the scenario",
-      "steps": [
-        "Set a C2 implant on a lab host to a long sleep, such as several hours with jitter, calling back to Kali.",
-        "Each day for a week, have it send a small fake file.",
-        "At the end of the week, remove the implant.",
-        "Hunt the following day with a fresh case log."
-      ]
     },
     {
       "heading": "Hunt: over a week",

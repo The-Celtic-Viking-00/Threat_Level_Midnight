@@ -2,6 +2,12 @@
   "module": "R08",
   "minutes": 100,
   "objective": "By the end of this module you can remove every persistence item from your scope or decide to rebuild, reset credentials in the right order, confirm the old credentials no longer work, watch for re-entry for 48 hours and sign off recovery.",
+  "attack": {
+    "goal": "No new attack. Work from your P15 and R03 scope.",
+    "steps": [
+      "No new attack to run in this module. Carry out the activity named in the goal above, or reuse evidence from earlier modules, then work the hunt below."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",

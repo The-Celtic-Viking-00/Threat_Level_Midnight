@@ -2,6 +2,16 @@
   "module": "C03",
   "minutes": 85,
   "objective": "By the end of this module you can find the API calls made with a specific access key, tell when a key is used from a new IP or tool, check GuardDuty for related findings, and write the response to a compromised key.",
+  "attack": {
+    "goal": "Use a low-privilege lab user's access key from Kali with the AWS CLI.",
+    "tooling": "T1078.004, T1552.001",
+    "steps": [
+      "Write the current local and UTC time in your notes, and the Kali box's public IP.",
+      "Configure the AWS CLI on Kali with the low-privilege lab user's key.",
+      "Run a few read-only calls, such as aws sts get-caller-identity and aws s3 ls.",
+      "Rotate the key afterwards (create a new one, delete the old one). Wait about 10 minutes for CloudTrail delivery."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "User agents can be faked, so treat them as a clue. A change in agent for a key that always used the same one is still a useful lead."
       ],
       "tip": "GuardDuty has findings for credentials used from known attack distributions, such as PenTest:IAMUser/KaliLinux. Check whether yours fired."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, and the Kali box's public IP.",
-        "Configure the AWS CLI on Kali with the low-privilege lab user's key.",
-        "Run a few read-only calls, such as aws sts get-caller-identity and aws s3 ls.",
-        "Rotate the key afterwards (create a new one, delete the old one). Wait about 10 minutes for CloudTrail delivery."
-      ]
     },
     {
       "heading": "Hunt: the key's history",

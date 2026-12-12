@@ -85,6 +85,10 @@ summary::-webkit-details-marker{display:none}
 .guide pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:6px 0}
 .guide dl{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:6px 14px;margin:8px 0}
 .guide dt{font-weight:600}.guide dd{margin:0}.guide .q{margin:14px 0}
+.phase{border-radius:8px;padding:2px 14px;margin:14px 0}.phase.atk{border:1px solid var(--red);background:var(--bg)}.phase.def{border:1px solid var(--blue)}
+.phase>h4{display:flex;align-items:center;gap:8px}.phase.atk>h4{color:var(--red)}.phase.def>h4{color:var(--blue)}
+.phase .ph{font-family:ui-monospace,monospace;font-size:13px;font-weight:700;color:#fff;border-radius:5px;padding:1px 7px}.phase.atk .ph{background:var(--red)}.phase.def .ph{background:var(--blue)}
+.phase .tool{font-weight:600;color:var(--mute)}.phase .goal{font-weight:600}
 .key{border-top:1px solid var(--line);margin-top:10px}.key dl{grid-template-columns:1fr}.key dd{margin-bottom:10px;color:var(--mute)}
 @media(max-width:600px){.guide dl{grid-template-columns:1fr}.guide dd{margin-bottom:6px}}
 .notes{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:12px}
@@ -195,9 +199,13 @@ function drawMap(){
 function guideHTML(g){
   const q=x=>`<div class="q"><b>${esc(x.label)}</b><pre><code>${esc(x.query)}</code></pre><dl>${x.explain.map(e=>`<dt><code>${esc(e.part)}</code></dt><dd>${esc(e.meaning)}</dd>`).join("")}</dl></div>`;
   const sec=s=>`<section><h4>${esc(s.heading)}</h4>${(s.paragraphs||[]).map(p=>`<p>${esc(p)}</p>`).join("")}${(s.steps||[]).length?`<ol>${s.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:""}${(s.queries||[]).map(q).join("")}${s.tip?`<p class="tip">${esc(s.tip)}</p>`:""}</section>`;
-  return `<details class="guide"><summary>Open the full guide · about ${Number(g.minutes)||0} minutes</summary>
+  const id=esc(g.module);
+  const atk=g.attack?`<section class="phase atk"><h4><span class="ph">${id}-A</span> Attack — run this first</h4>${g.attack.tooling?`<p class="tool">Technique or tool: ${esc(g.attack.tooling)}</p>`:""}<p class="goal">${esc(g.attack.goal)}</p><ol>${g.attack.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></section>`:"";
+  return `<details class="guide"><summary>Open the full module · attack then hunt · about ${Number(g.minutes)||0} minutes</summary>
+   ${atk}
+   <section class="phase def"><h4><span class="ph">${id}-D</span> Defend — hunt what you just did</h4>
    <p class="obj">${esc(g.objective)}</p>${g.sections.map(sec).join("")}
-   <details class="key"><summary>Answer key (try the hunt first)</summary><dl>${g.answer_key.map(a=>`<dt>${esc(a.question)}</dt><dd>${esc(a.answer)}</dd>`).join("")}</dl></details></details>`;
+   <details class="key"><summary>Answer key (try the hunt first)</summary><dl>${g.answer_key.map(a=>`<dt>${esc(a.question)}</dt><dd>${esc(a.answer)}</dd>`).join("")}</dl></details></section></details>`;
 }
 function modHTML(m){
   const ts=tasksOf(m),s=st(m.id),n=s.done.length;

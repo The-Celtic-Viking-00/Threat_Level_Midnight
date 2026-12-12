@@ -2,6 +2,16 @@
   "module": "F05",
   "minutes": 85,
   "objective": "By the end of this module you can write regular expressions that match patterns instead of exact values, keep them anchored and cheap, choose sensible time ranges, and count results to find the noisiest and rarest things in your lab.",
+  "attack": {
+    "goal": "No attack. Run a handful of different command-line tools so there is variety to search.",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "On the workstation, open a command prompt and run each of these: whoami, hostname, ipconfig, ping -n 2 8.8.8.8, tasklist.",
+      "Copy a harmless program into your Temp folder under a new name with: copy C:\\Windows\\System32\\notepad.exe %TEMP%\\practice.exe",
+      "Run it with: %TEMP%\\practice.exe, then close the Notepad window it opens.",
+      "Delete it with: del %TEMP%\\practice.exe"
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -36,17 +46,6 @@
       ]
     },
     {
-      "heading": "Lab: create practice data",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "On the workstation, open a command prompt and run each of these: whoami, hostname, ipconfig, ping -n 2 8.8.8.8, tasklist.",
-        "Copy a harmless program into your Temp folder under a new name with: copy C:\\Windows\\System32\\notepad.exe %TEMP%\\practice.exe",
-        "Run it with: %TEMP%\\practice.exe, then close the Notepad window it opens.",
-        "Delete it with: del %TEMP%\\practice.exe"
-      ],
-      "tip": "Programs running from Temp folders are a classic sign of malware, because downloads and droppers land there. Your practice.exe is harmless, but it leaves exactly the evidence a real dropper would."
-    },
-    {
       "heading": "Practice: regex searches",
       "paragraphs": [
         "Replace WIN-WS01 with your hostname. Run each search and check that the results match what the explanation says."
@@ -56,38 +55,80 @@
           "label": "Any of several tools in one search",
           "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\(whoami|hostname|ipconfig|tasklist)\\.exe$/ nocase",
           "explain": [
-            {"part": "\\\\", "meaning": "A real backslash: the folder separator just before the file name."},
-            {"part": "( ... | ... )", "meaning": "A group of choices. The vertical bar means or, so this matches any one of the four names."},
-            {"part": "\\.exe", "meaning": "A real dot followed by exe."},
-            {"part": "$", "meaning": "End of the value, so the path must end right after .exe."},
-            {"part": "exact filters first", "meaning": "The hostname and event type filters come before the regex so the SIEM narrows the data before running the pattern."}
+            {
+              "part": "\\\\",
+              "meaning": "A real backslash: the folder separator just before the file name."
+            },
+            {
+              "part": "( ... | ... )",
+              "meaning": "A group of choices. The vertical bar means or, so this matches any one of the four names."
+            },
+            {
+              "part": "\\.exe",
+              "meaning": "A real dot followed by exe."
+            },
+            {
+              "part": "$",
+              "meaning": "End of the value, so the path must end right after .exe."
+            },
+            {
+              "part": "exact filters first",
+              "meaning": "The hostname and event type filters come before the regex so the SIEM narrows the data before running the pattern."
+            }
           ]
         },
         {
           "label": "Programs running from a Temp folder",
           "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\temp\\\\.*\\.exe$/ nocase",
           "explain": [
-            {"part": "\\\\temp\\\\", "meaning": "A folder named temp, with a real backslash on both sides, so a folder named temporary doesn't match."},
-            {"part": ".*", "meaning": "Anything at all, including more folders and the file name."},
-            {"part": "\\.exe$", "meaning": "The path ends in .exe."},
-            {"part": "nocase", "meaning": "Windows writes Temp, TEMP and temp in different places. nocase catches them all."}
+            {
+              "part": "\\\\temp\\\\",
+              "meaning": "A folder named temp, with a real backslash on both sides, so a folder named temporary doesn't match."
+            },
+            {
+              "part": ".*",
+              "meaning": "Anything at all, including more folders and the file name."
+            },
+            {
+              "part": "\\.exe$",
+              "meaning": "The path ends in .exe."
+            },
+            {
+              "part": "nocase",
+              "meaning": "Windows writes Temp, TEMP and temp in different places. nocase catches them all."
+            }
           ]
         },
         {
           "label": "Command lines that mention an IP address",
           "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+/",
           "explain": [
-            {"part": "[0-9]", "meaning": "Square brackets hold a set of characters. 0-9 means any one digit."},
-            {"part": "+", "meaning": "One or more of the thing before it, so [0-9]+ is a run of digits."},
-            {"part": "\\.", "meaning": "A real dot between the numbers."},
-            {"part": "no anchors", "meaning": "Here we want the pattern anywhere in the command line, so there is no caret or dollar sign. This found your ping command."}
+            {
+              "part": "[0-9]",
+              "meaning": "Square brackets hold a set of characters. 0-9 means any one digit."
+            },
+            {
+              "part": "+",
+              "meaning": "One or more of the thing before it, so [0-9]+ is a run of digits."
+            },
+            {
+              "part": "\\.",
+              "meaning": "A real dot between the numbers."
+            },
+            {
+              "part": "no anchors",
+              "meaning": "Here we want the pattern anywhere in the command line, so there is no caret or dollar sign. This found your ping command."
+            }
           ]
         },
         {
           "label": "The same tool, written loosely",
           "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /ping/ nocase",
           "explain": [
-            {"part": "/ping/", "meaning": "Unanchored and short: it matches ping.exe, but also any command line containing words like shopping or mapping. Compare the results with a tighter pattern and notice the noise."}
+            {
+              "part": "/ping/",
+              "meaning": "Unanchored and short: it matches ping.exe, but also any command line containing words like shopping or mapping. Compare the results with a tighter pattern and notice the noise."
+            }
           ]
         }
       ],

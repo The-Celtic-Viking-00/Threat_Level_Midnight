@@ -2,6 +2,16 @@
   "module": "A10",
   "minutes": 90,
   "objective": "By the end of this module you can explain what the SAM hive and NTDS.dit hold, find commands that copy them through reg save or volume shadow copies, locate the copies on disk, check whether they left the host, and plan the response to an NTDS.dit theft.",
+  "attack": {
+    "goal": "Run the Atomic tests for T1003.002 and T1003.003 in your lab.",
+    "tooling": "T1003.002, T1003.003",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Run the Atomic Red Team test for T1003.002 on the server and for T1003.003 on the DC. Write down the test numbers and times.",
+      "Run each test's cleanup to delete the copies and any shadow copy it created.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "That is why any confirmed NTDS.dit copy means resetting every password in the domain, and the krbtgt password twice."
       ],
       "tip": "Backup software also makes shadow copies. Know which accounts and processes create them in your lab before you alert on vssadmin."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Run the Atomic Red Team test for T1003.002 on the server and for T1003.003 on the DC. Write down the test numbers and times.",
-        "Run each test's cleanup to delete the copies and any shadow copy it created.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: copies and their path",

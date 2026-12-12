@@ -2,6 +2,15 @@
   "module": "R10",
   "minutes": 120,
   "objective": "By the end of this module you have run the whole incident lifecycle on your own and on a clock: detected, triaged and scoped a fresh multi-tier campaign, contained it, collected evidence, eradicated and recovered, measured time to detect and time to contain, and written a full report and self-assessment.",
+  "attack": {
+    "goal": "Run a fresh multi-tier campaign you have not used before, then respond to it under a self-set time limit.",
+    "steps": [
+      "Write a new campaign design and seal it.",
+      "Snapshot hosts you may need to restore.",
+      "Run the steps over several days at irregular times.",
+      "Wait at least a few days before starting the response."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -18,15 +27,6 @@
         "Respond without opening your design. Use your playbooks from R01, R04 and R05, your triage checklist from R02 and your recovery checklist from R08."
       ],
       "tip": "Write the time next to every step in your case log. Your time to detect and time to contain come straight from it."
-    },
-    {
-      "heading": "Lab: design and run (earlier days)",
-      "steps": [
-        "Write a new campaign design and seal it.",
-        "Snapshot hosts you may need to restore.",
-        "Run the steps over several days at irregular times.",
-        "Wait at least a few days before starting the response."
-      ]
     },
     {
       "heading": "Respond: detect, triage, scope",

@@ -2,6 +2,16 @@
   "module": "E14",
   "minutes": 90,
   "objective": "By the end of this module you can explain process injection in plain terms, find CreateRemoteThread and process access events in Sysmon, judge whether a source process should ever touch the target, and explain why memory analysis is needed to see the full picture.",
+  "attack": {
+    "goal": "Run an Atomic test for T1055 that injects into a test process you started.",
+    "tooling": "T1055",
+    "steps": [
+      "Confirm your Sysmon config logs events 8 and 10 for the test process.",
+      "Write the current local and UTC time in your notes, then start the test process, such as Notepad.",
+      "Run an Atomic Red Team test for T1055 that injects into that test process. Write down the test number and time.",
+      "Close the test process and run any cleanup. Wait about 5 minutes before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "Many legitimate tools open other processes: antivirus, monitoring and the system itself. So baseline which source processes open which targets in your lab, then look for new pairs."
       ],
       "tip": "Event 10 is extremely noisy without filtering. A good Sysmon config only logs access to sensitive targets such as lsass.exe, which F-tier and A-tier credential modules also rely on."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Confirm your Sysmon config logs events 8 and 10 for the test process.",
-        "Write the current local and UTC time in your notes, then start the test process, such as Notepad.",
-        "Run an Atomic Red Team test for T1055 that injects into that test process. Write down the test number and time.",
-        "Close the test process and run any cleanup. Wait about 5 minutes before hunting."
-      ]
     },
     {
       "heading": "Hunt: thread and access",

@@ -2,6 +2,16 @@
   "module": "A18",
   "minutes": 90,
   "objective": "By the end of this module you can explain how Group Policy pushes settings and scripts, find a GPO change in directory service change events, see the file added to SYSVOL, trace which hosts ran it, and explain why GPO edits are a Tier 0 event.",
+  "attack": {
+    "goal": "Edit a test GPO linked to a test OU so it runs a benign script at logon.",
+    "tooling": "T1484.001",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Edit the test GPO so it runs a benign logon script, such as one that writes the date to a file in the user's Temp folder. Write the time.",
+      "On the lab host in the test OU, run gpupdate /force, then log off and on again.",
+      "Remove the script from the GPO afterwards. Wait about 5 minutes before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "Sysmon event 11 on the DC records new files in SYSVOL, giving you the script's name and path. On the target hosts, the script runs at user logon, often with the Group Policy client or userinit.exe in the process tree."
       ],
       "tip": "5136 names the GPO by its GUID, not its friendly name. Keep a list of your GPO GUIDs and names, or look them up with Get-GPO -All."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Edit the test GPO so it runs a benign logon script, such as one that writes the date to a file in the user's Temp folder. Write the time.",
-        "On the lab host in the test OU, run gpupdate /force, then log off and on again.",
-        "Remove the script from the GPO afterwards. Wait about 5 minutes before hunting."
-      ]
     },
     {
       "heading": "Hunt: change, file, execution",

@@ -2,6 +2,15 @@
   "module": "F12",
   "minutes": 80,
   "objective": "By the end of this module you can read an HTTP request in UDM, find a specific request by URL and status code, list the user agents that reach your web app, and tell an allowed request from one your WAF blocked, including which WAF rule matched.",
+  "attack": {
+    "goal": "No attack. Browse your lab web app normally, including a page that returns 404.",
+    "steps": [
+      "Write the current local and UTC time in your notes, and your public IP address.",
+      "Browse your lab web app normally: open the home page and two or three other pages.",
+      "Request a page that does not exist, such as /f12-test-page-does-not-exist, so the server answers 404. Write down the exact path you used.",
+      "Wait about 5 to 10 minutes for the WAF and web server logs to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -26,15 +35,6 @@
         "A WAF compares every request to a set of rules, for example rules that look for SQL injection patterns, known bad user agents or too many requests from one IP. For each request it takes an action: allow it, block it, or count it (log a match but let it through, which is how you test a new rule safely).",
         "In UDM the WAF's decision usually lands in security_result.action as ALLOW or BLOCK, and the rule that matched in security_result.rule_name. A counted request is normally ALLOW with a rule name filled in, so a rule name on an allowed request is worth a look.",
         "Scanners give themselves away in two ways: a tool-like user agent, and a high request rate with many 404 responses as they guess at paths that do not exist. Normal visitors make a few requests per page and rarely hit 404s."
-      ]
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, and your public IP address.",
-        "Browse your lab web app normally: open the home page and two or three other pages.",
-        "Request a page that does not exist, such as /f12-test-page-does-not-exist, so the server answers 404. Write down the exact path you used.",
-        "Wait about 5 to 10 minutes for the WAF and web server logs to reach your SIEM."
       ]
     },
     {

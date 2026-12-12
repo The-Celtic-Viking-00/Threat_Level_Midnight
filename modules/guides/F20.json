@@ -2,6 +2,16 @@
   "module": "F20",
   "minutes": 120,
   "objective": "By the end of this module you have proved you can run a full hunt alone: find three separate attacker-like activities without notes or hints, order them in time, name the accounts and hosts involved, and write a short incident report that someone else could act on.",
+  "attack": {
+    "goal": "Run the F14, F15 and F16 tests in a random order on a day you choose, then wait at least a day before hunting.",
+    "tooling": "T1082, T1059.001, T1110.001",
+    "steps": [
+      "Shuffle the three activities into a random order, for example by rolling a die.",
+      "Run them at different times of the day, with at least an hour between each.",
+      "Run any Atomic cleanup steps and remove the guessing test account.",
+      "Do not write down the order or times. Wait at least one day before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -18,15 +28,6 @@
         "Timebox yourself: if you have not found an activity after 30 minutes, write down what you searched and move on. Missing one is part of the learning, and the report should say so."
       ],
       "tip": "Start broad and cheap: stack event types per host per day to see when the lab was busier than your baseline, then narrow in."
-    },
-    {
-      "heading": "Lab: set the scenario (an earlier day)",
-      "steps": [
-        "Shuffle the three activities into a random order, for example by rolling a die.",
-        "Run them at different times of the day, with at least an hour between each.",
-        "Run any Atomic cleanup steps and remove the guessing test account.",
-        "Do not write down the order or times. Wait at least one day before hunting."
-      ]
     },
     {
       "heading": "Hunt: find all three",

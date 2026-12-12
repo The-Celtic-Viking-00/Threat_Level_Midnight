@@ -2,6 +2,15 @@
   "module": "A02",
   "minutes": 95,
   "objective": "By the end of this module you can walk through the Kerberos ticket flow, match each of your own actions to its 4768 or 4769 event on the DC, read encryption types and service names, and measure what normal Kerberos volume looks like for a user.",
+  "attack": {
+    "goal": "No attack. Log on, open a share, browse an intranet page and log off, noting the times.",
+    "steps": [
+      "Write each action's local and UTC time as you do it.",
+      "Log on to the workstation with your domain account.",
+      "Open a share on the server, then browse an intranet page if you have one (any domain-joined web service).",
+      "Log off. Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -26,15 +35,6 @@
         "Your parser may put the SPN in target.resource.name or in additional.fields, and the encryption type in additional.fields. Open one event and note where each value lives."
       ],
       "tip": "Computer accounts also request tickets constantly. Filter on your user name to keep your own flow readable."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write each action's local and UTC time as you do it.",
-        "Log on to the workstation with your domain account.",
-        "Open a share on the server, then browse an intranet page if you have one (any domain-joined web service).",
-        "Log off. Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: match actions to tickets",

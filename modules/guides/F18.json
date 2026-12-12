@@ -2,6 +2,14 @@
   "module": "F18",
   "minutes": 90,
   "objective": "By the end of this module you can start from one event and pivot on its host, user, IP, process ID or file hash to find every related event, keep a running pivot log so you never lose the thread, and merge what you find into a single ordered timeline.",
+  "attack": {
+    "goal": "No attack. Reuse your activity from F14 to F16.",
+    "steps": [
+      "From your F14 notes, pick one discovery command you ran, such as whoami, and write down its time, host, user and parent process ID.",
+      "From your F16 notes, write down the Kali IP address and the test account name.",
+      "Set your search window to cover both activities, with an hour of margin on each side."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,14 +32,6 @@
       "paragraphs": [
         "A timeline is a table of events from every source, sorted by time. Each row needs: time in UTC, host, user, what happened and why it matters. Writing why it matters forces you to decide which rows are evidence and which are noise.",
         "Mixed sources have different clocks and delays. Always use the event time (metadata.event_timestamp), not the time the SIEM received it, and note any host whose clock looks off."
-      ]
-    },
-    {
-      "heading": "Lab: gather your starting points",
-      "steps": [
-        "From your F14 notes, pick one discovery command you ran, such as whoami, and write down its time, host, user and parent process ID.",
-        "From your F16 notes, write down the Kali IP address and the test account name.",
-        "Set your search window to cover both activities, with an hour of margin on each side."
       ]
     },
     {

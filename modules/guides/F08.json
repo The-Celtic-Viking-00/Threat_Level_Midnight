@@ -2,6 +2,16 @@
   "module": "F08",
   "minutes": 80,
   "objective": "By the end of this module you can rebuild a process tree from UDM events, explain which fields link a child to its parent, and recognise parent and child pairs that should make a hunter look twice.",
+  "attack": {
+    "goal": "No attack. From Explorer, open cmd.exe, then run PowerShell inside it, then Notepad from PowerShell.",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "From the Start menu (so explorer.exe is the parent), open Command Prompt.",
+      "In Command Prompt, run: powershell",
+      "In PowerShell, run: notepad.exe",
+      "Close Notepad, then type exit in PowerShell, then exit in Command Prompt."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -28,16 +38,6 @@
       ]
     },
     {
-      "heading": "Lab: build a tree",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "From the Start menu (so explorer.exe is the parent), open Command Prompt.",
-        "In Command Prompt, run: powershell",
-        "In PowerShell, run: notepad.exe",
-        "Close Notepad, then type exit in PowerShell, then exit in Command Prompt."
-      ]
-    },
-    {
       "heading": "Hunt: rebuild the tree",
       "paragraphs": [
         "Replace WIN-WS01 with your hostname. Set the time range around your lab activity."
@@ -47,35 +47,68 @@
           "label": "The three launches",
           "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\(cmd|powershell|notepad)\\.exe$/ nocase",
           "explain": [
-            {"part": "target.process.file.full_path", "meaning": "The child: the program that was started."},
-            {"part": "(cmd|powershell|notepad)", "meaning": "Any of the three programs from the lab, using the regex choices from F05."},
-            {"part": "look at principal.process.file.full_path", "meaning": "In each result, this is the parent. You should see explorer.exe, then cmd.exe, then powershell.exe."}
+            {
+              "part": "target.process.file.full_path",
+              "meaning": "The child: the program that was started."
+            },
+            {
+              "part": "(cmd|powershell|notepad)",
+              "meaning": "Any of the three programs from the lab, using the regex choices from F05."
+            },
+            {
+              "part": "look at principal.process.file.full_path",
+              "meaning": "In each result, this is the parent. You should see explorer.exe, then cmd.exe, then powershell.exe."
+            }
           ]
         },
         {
           "label": "One exact parent and child pair",
           "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\explorer\\.exe$/ nocase AND target.process.file.full_path = /\\\\cmd\\.exe$/ nocase",
           "explain": [
-            {"part": "principal.process.file.full_path", "meaning": "The parent, fixed to explorer.exe."},
-            {"part": "target.process.file.full_path", "meaning": "The child, fixed to cmd.exe. Together they describe one edge of the tree."}
+            {
+              "part": "principal.process.file.full_path",
+              "meaning": "The parent, fixed to explorer.exe."
+            },
+            {
+              "part": "target.process.file.full_path",
+              "meaning": "The child, fixed to cmd.exe. Together they describe one edge of the tree."
+            }
           ]
         },
         {
           "label": "Every child of one process, by GUID",
           "query": "principal.hostname = \"WIN-WS01\" nocase AND principal.process.product_specific_process_id = \"PASTE_CMD_GUID_HERE\"",
           "explain": [
-            {"part": "PASTE_CMD_GUID_HERE", "meaning": "Copy target.process.product_specific_process_id from the cmd.exe launch event and paste it here."},
-            {"part": "principal.process.product_specific_process_id", "meaning": "Events where that cmd.exe was the actor: the PowerShell launch, and anything else cmd.exe did, such as network or file events."},
-            {"part": "no event type filter", "meaning": "Leaving it out shows every kind of action the process took, not just launches."}
+            {
+              "part": "PASTE_CMD_GUID_HERE",
+              "meaning": "Copy target.process.product_specific_process_id from the cmd.exe launch event and paste it here."
+            },
+            {
+              "part": "principal.process.product_specific_process_id",
+              "meaning": "Events where that cmd.exe was the actor: the PowerShell launch, and anything else cmd.exe did, such as network or file events."
+            },
+            {
+              "part": "no event type filter",
+              "meaning": "Leaving it out shows every kind of action the process took, not just launches."
+            }
           ]
         },
         {
           "label": "Suspicious pairs across the lab",
           "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\(winword|excel|powerpnt|outlook|w3wp|wmiprvse)\\.exe$/ nocase AND target.process.file.full_path = /\\\\(cmd|powershell|pwsh|wscript|cscript|mshta|rundll32)\\.exe$/ nocase",
           "explain": [
-            {"part": "parent list", "meaning": "Office programs, the IIS web server worker and the WMI provider host: programs that rarely need to start a shell."},
-            {"part": "child list", "meaning": "Shells and script hosts that attackers use to run code."},
-            {"part": "result", "meaning": "Any hit is a lead to investigate, not a verdict. Run it over the last 7 days."}
+            {
+              "part": "parent list",
+              "meaning": "Office programs, the IIS web server worker and the WMI provider host: programs that rarely need to start a shell."
+            },
+            {
+              "part": "child list",
+              "meaning": "Shells and script hosts that attackers use to run code."
+            },
+            {
+              "part": "result",
+              "meaning": "Any hit is a lead to investigate, not a verdict. Run it over the last 7 days."
+            }
           ]
         }
       ]

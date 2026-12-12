@@ -2,6 +2,12 @@
   "module": "R01",
   "minutes": 75,
   "objective": "By the end of this module you can name the stages of the incident response lifecycle, describe the roles in a response, check your lab's readiness to isolate hosts, restore them and keep their logs, and write a one-page incident response plan.",
+  "attack": {
+    "goal": "No attack. Review your lab's readiness: admin access, snapshots and logging.",
+    "steps": [
+      "No new attack to run in this module. Carry out the activity named in the goal above, or reuse evidence from earlier modules, then work the hunt below."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",

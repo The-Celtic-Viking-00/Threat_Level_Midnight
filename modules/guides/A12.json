@@ -2,6 +2,16 @@
   "module": "A12",
   "minutes": 95,
   "objective": "By the end of this module you can explain pass-the-ticket, find a service ticket request from a host that never requested the account's TGT, follow it to the logon on the target, and write correlation logic that pairs TGT and service ticket requests by host.",
+  "attack": {
+    "goal": "Export a test account's ticket and reuse it from a second session in your lab.",
+    "tooling": "T1550.003",
+    "steps": [
+      "Write the current local and UTC time in your notes, and the IPs of both hosts.",
+      "Log on as the test account on the first host so it gets a TGT.",
+      "Following the Atomic Red Team documentation for T1550.003, export that ticket and reuse it from a second session or host to open a share.",
+      "Purge the tickets afterwards (klist purge) and reset the test account's password. Wait about 5 minutes before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "DHCP changes and NAT can cause false positives, so check the hosts behind the IPs. VPN users who reconnect may also show this."
       ],
       "tip": "If your SIEM supports joins or rules, this pairing is an excellent first multi-event detection. If not, two searches and a comparison in a spreadsheet do the same job."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, and the IPs of both hosts.",
-        "Log on as the test account on the first host so it gets a TGT.",
-        "Following the Atomic Red Team documentation for T1550.003, export that ticket and reuse it from a second session or host to open a share.",
-        "Purge the tickets afterwards (klist purge) and reset the test account's password. Wait about 5 minutes before hunting."
-      ]
     },
     {
       "heading": "Hunt: tickets without a TGT",

@@ -2,6 +2,16 @@
   "module": "P05",
   "minutes": 100,
   "objective": "By the end of this module you can follow a Linux server compromise from the web request that ran the first command, through the persistence added, to the other Linux hosts reached over SSH, and write an eradication plan for each.",
+  "attack": {
+    "goal": "Chain earlier tests: test web shell, cron persistence, then SSH to another Linux box with a test key.",
+    "tooling": "T1190, T1505.003, T1053.003, T1021.004",
+    "steps": [
+      "Place the test web shell on the web server (C12) and request it to run a harmless command.",
+      "Through it, add a benign cron job (E16).",
+      "From the web server, SSH to the second Linux box with a test key you placed there.",
+      "Remove the web shell, cron job and key afterwards. Hunt on a later day with a fresh case log."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "Servers rarely SSH to each other unless they are part of automation. A new server-to-server SSH path is a lead, just like the RDP paths in A16."
       ],
       "tip": "Search for the web server's IP as principal.ip in USER_LOGIN events on every other host. Each hit is a host it logged on to."
-    },
-    {
-      "heading": "Lab: set the scenario (an earlier day)",
-      "steps": [
-        "Place the test web shell on the web server (C12) and request it to run a harmless command.",
-        "Through it, add a benign cron job (E16).",
-        "From the web server, SSH to the second Linux box with a test key you placed there.",
-        "Remove the web shell, cron job and key afterwards. Hunt on a later day with a fresh case log."
-      ]
     },
     {
       "heading": "Hunt: request, persistence, movement",

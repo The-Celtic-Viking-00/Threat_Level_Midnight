@@ -2,6 +2,16 @@
   "module": "P07",
   "minutes": 90,
   "objective": "By the end of this module you can link an endpoint event to a cloud event: find the process that read a cloud credentials file on a workstation, find the first use of that key from a new IP, merge both into one timeline and recommend how to keep cloud keys off endpoints.",
+  "attack": {
+    "goal": "Plant a lab AWS key in a file on the workstation, read it with a test script, then use it from Kali.",
+    "tooling": "T1552.001, T1078.004",
+    "steps": [
+      "Place a lab AWS key in the credentials file of a test user on the workstation. Optionally add a 4663 audit rule on that file.",
+      "Run a test script on the workstation that reads the file and prints it.",
+      "From Kali, use the key once with a harmless call.",
+      "Rotate the key and remove the file. Hunt on a later day with a fresh case log."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "The gap between exposure and first outside use, and the IP used, belong in the timeline. Both log sets must be in one SIEM with synchronised UTC times, which is why F01's time rules matter here."
       ],
       "tip": "If you cannot see the file read, search for processes on the workstation that mention .aws or credentials in their command line around the time the key was first used from outside."
-    },
-    {
-      "heading": "Lab: set the scenario (an earlier day)",
-      "steps": [
-        "Place a lab AWS key in the credentials file of a test user on the workstation. Optionally add a 4663 audit rule on that file.",
-        "Run a test script on the workstation that reads the file and prints it.",
-        "From Kali, use the key once with a harmless call.",
-        "Rotate the key and remove the file. Hunt on a later day with a fresh case log."
-      ]
     },
     {
       "heading": "Hunt: file to API call",

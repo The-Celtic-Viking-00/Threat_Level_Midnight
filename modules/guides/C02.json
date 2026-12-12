@@ -2,6 +2,16 @@
   "module": "C02",
   "minutes": 80,
   "objective": "By the end of this module you can find every console sign-in without MFA, spot sign-ins from IPs or user agents new for that user, check for failed attempts before a success, and recommend MFA and sign-in policies.",
+  "attack": {
+    "goal": "Sign in to the console as a lab IAM user without MFA from a new network, such as a phone hotspot.",
+    "tooling": "T1078.004",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Connect to a different network, such as a phone hotspot, and note its public IP.",
+      "Sign in to the console as the lab user without MFA. Optionally type a wrong password once first.",
+      "Switch back to your normal network. Wait about 10 minutes for CloudTrail delivery."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "Several failures followed by a success from one IP is password guessing, as in F16. A success from a new IP without MFA is the highest-priority combination."
       ],
       "tip": "GuardDuty may flag unusual console sign-ins, but it uses its own baseline. Your own per-user history catches what it misses."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Connect to a different network, such as a phone hotspot, and note its public IP.",
-        "Sign in to the console as the lab user without MFA. Optionally type a wrong password once first.",
-        "Switch back to your normal network. Wait about 10 minutes for CloudTrail delivery."
-      ]
     },
     {
       "heading": "Hunt: sign-ins",

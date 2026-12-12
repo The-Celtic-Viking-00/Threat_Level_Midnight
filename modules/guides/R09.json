@@ -2,6 +2,12 @@
   "module": "R09",
   "minutes": 85,
   "objective": "By the end of this module you can write a one-page executive summary and a technical timeline with evidence references, choose the detections that would have shortened the incident most, and run a blameless lessons-learned review with recorded actions.",
+  "attack": {
+    "goal": "No attack. Use your P15 and R03 to R08 notes.",
+    "steps": [
+      "No new attack to run in this module. Carry out the activity named in the goal above, or reuse evidence from earlier modules, then work the hunt below."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",

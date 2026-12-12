@@ -2,6 +2,15 @@
   "module": "P15",
   "minutes": 120,
   "objective": "By the end of this module you have hunted a full multi-day intrusion across endpoint, Active Directory and cloud entirely on your own: found initial access and patient zero, reconstructed the campaign with timestamps, scoped every affected host, account and cloud resource, and written a full report.",
+  "attack": {
+    "goal": "Plan a campaign of at least eight techniques across all tiers, run it over several days, then wait a week before hunting.",
+    "steps": [
+      "Write the campaign design: each step, its technique, the host or account and the order. Seal it.",
+      "Prepare any test accounts, keys, buckets and files the steps need.",
+      "Run the steps over several days at irregular times, then clean up as each module describes.",
+      "Wait at least one week before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -18,15 +27,6 @@
         "Hunt without your design note. Use your case log, the P01 models and everything you have learned."
       ],
       "tip": "Start with the highest-confidence signals from across the tiers: Office spawning shells, LSASS access, new admin group members, CreateAccessKey for another user, web server spawning shells. Each is a door into the campaign."
-    },
-    {
-      "heading": "Lab: plan and run (earlier days)",
-      "steps": [
-        "Write the campaign design: each step, its technique, the host or account and the order. Seal it.",
-        "Prepare any test accounts, keys, buckets and files the steps need.",
-        "Run the steps over several days at irregular times, then clean up as each module describes.",
-        "Wait at least one week before hunting."
-      ]
     },
     {
       "heading": "Hunt: the campaign",

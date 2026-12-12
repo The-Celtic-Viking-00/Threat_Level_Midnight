@@ -2,6 +2,16 @@
   "module": "C07",
   "minutes": 90,
   "objective": "By the end of this module you can tell S3 data events from management events, count object reads by identity and source, spot bucket policy or ACL changes that expose data, check GuardDuty S3 findings, and estimate what was taken.",
+  "attack": {
+    "goal": "Turn on S3 data events for a lab bucket of fake files, then read many objects from Kali with a lab key.",
+    "tooling": "T1530, T1537",
+    "steps": [
+      "Create a lab bucket, upload 20 or more fake files and enable CloudTrail data events for read operations on it.",
+      "Write the current local and UTC time in your notes, and the Kali IP.",
+      "From Kali, with a lab key that can read the bucket, download many of the objects (for example with aws s3 sync to a local folder).",
+      "Delete the downloaded copies, rotate the key and wait about 10 minutes for CloudTrail delivery."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "Replication to another account (PutBucketReplication) quietly copies every new object out."
       ],
       "tip": "network.sent_bytes on GetObject data events, if your parser maps bytesTransferredOut, lets you estimate how much data left. Sum it per identity and source."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Create a lab bucket, upload 20 or more fake files and enable CloudTrail data events for read operations on it.",
-        "Write the current local and UTC time in your notes, and the Kali IP.",
-        "From Kali, with a lab key that can read the bucket, download many of the objects (for example with aws s3 sync to a local folder).",
-        "Delete the downloaded copies, rotate the key and wait about 10 minutes for CloudTrail delivery."
-      ]
     },
     {
       "heading": "Hunt: reads and exposure",

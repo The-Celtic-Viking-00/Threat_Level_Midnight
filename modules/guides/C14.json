@@ -2,6 +2,16 @@
   "module": "C14",
   "minutes": 105,
   "objective": "By the end of this module you can spot beaconing by its regular intervals, measure average interval and jitter, use byte ratios to tell command and control from normal browsing, and recognise DNS tunnelling by long, random-looking subdomains and query volume.",
+  "attack": {
+    "goal": "Run a Sliver implant on a lab host calling back to Kali over HTTPS, then over DNS.",
+    "tooling": "T1071.001, T1071.004, T1573",
+    "steps": [
+      "Write the current local and UTC time in your notes, the Kali IP and the domain you use for DNS.",
+      "Following the framework's documentation, run an implant on a lab host that calls back to Kali over HTTPS. Let it beacon for at least 30 minutes.",
+      "Switch to, or start, a DNS channel and let it run for another 15 minutes.",
+      "Stop the implant and remove it from the host. Wait about 10 minutes before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "Signs: query names much longer than normal (over 50 characters is unusual), many unique subdomains under one parent domain, high query volume from one host to that domain, and TXT or NULL record types."
       ],
       "tip": "Allowlist the big, known domains before measuring: content networks and update services generate regular traffic that can look like beaconing."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, the Kali IP and the domain you use for DNS.",
-        "Following the framework's documentation, run an implant on a lab host that calls back to Kali over HTTPS. Let it beacon for at least 30 minutes.",
-        "Switch to, or start, a DNS channel and let it run for another 15 minutes.",
-        "Stop the implant and remove it from the host. Wait about 10 minutes before hunting."
-      ]
     },
     {
       "heading": "Hunt: rhythm and shape",

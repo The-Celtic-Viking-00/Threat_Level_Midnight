@@ -2,6 +2,16 @@
   "module": "C13",
   "minutes": 80,
   "objective": "By the end of this module you can recognise SYN, connect and UDP scans in firewall and flow logs, count ports per host and hosts per port, tell horizontal from vertical scanning, find which ports were allowed, and separate a scan from normal admin traffic.",
+  "attack": {
+    "goal": "Run an nmap discovery and service scan from Kali against the lab subnet only.",
+    "tooling": "T1046, T1595.001",
+    "steps": [
+      "Write the current local and UTC time in your notes, and the Kali IP.",
+      "Following the documentation for T1046, run a host discovery and service scan from Kali against your lab subnet only.",
+      "Write the end time.",
+      "Wait about 10 minutes for firewall and flow logs to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "Normal admin traffic touches a few known ports on known hosts. Monitoring systems may poll many hosts on one port, which looks horizontal; know their IPs."
       ],
       "tip": "Count distinct target.port per target.ip and distinct target.ip per target.port for one source in 10-minute windows. Those two numbers classify almost any scan."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, and the Kali IP.",
-        "Following the documentation for T1046, run a host discovery and service scan from Kali against your lab subnet only.",
-        "Write the end time.",
-        "Wait about 10 minutes for firewall and flow logs to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: shape of the scan",

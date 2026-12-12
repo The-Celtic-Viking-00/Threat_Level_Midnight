@@ -2,6 +2,16 @@
   "module": "F15",
   "minutes": 90,
   "objective": "By the end of this module you can find an encoded PowerShell command in process telemetry, decode it safely, match it to the script block that PowerShell logged, and explain each command-line flag and why attackers use it.",
+  "attack": {
+    "goal": "Run the Atomic tests for T1059.001 that use encoded commands.",
+    "tooling": "T1059.001, T1059.003, T1027",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "On the Windows workstation, run the Atomic Red Team test for T1059.001 that uses an encoded command. Write down the test number and time.",
+      "Run the test's cleanup if it has one.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "Sysmon event 1 records the command line exactly as typed, so you see the encoded blob, not what it does. PowerShell script block logging (event 4104 in the Microsoft-Windows-PowerShell/Operational log) records the code PowerShell actually ran, after decoding. That makes 4104 the better source for what happened.",
         "Script block logging must be turned on by Group Policy or the registry. If you find Sysmon 1 events with -enc but no matching 4104, that is a gap to fix and to record in your coverage sheet.",
         "In UDM, parsers commonly keep the Windows event ID in metadata.product_event_type, so 4104 is searched as the text \"4104\". The script text may land in a description or additional field depending on your parser, so open one event and note where it is."
-      ]
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "On the Windows workstation, run the Atomic Red Team test for T1059.001 that uses an encoded command. Write down the test number and time.",
-        "Run the test's cleanup if it has one.",
-        "Wait about 5 minutes for the events to reach your SIEM."
       ]
     },
     {

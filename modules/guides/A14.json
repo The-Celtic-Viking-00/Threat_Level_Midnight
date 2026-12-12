@@ -2,6 +2,16 @@
   "module": "A14",
   "minutes": 90,
   "objective": "By the end of this module you can explain how PsExec-style tools work, find the service they create and the command it ran, link it to the network logon and source host before it, spot the named pipes involved, and draw the whole chain with timestamps.",
+  "attack": {
+    "goal": "Run a benign command on the server with Sysinternals PsExec using a test admin account.",
+    "tooling": "T1569.002, T1021.002",
+    "steps": [
+      "Write the current local and UTC time in your notes, and the workstation's IP.",
+      "From the workstation, with the test admin account, use PsExec to run a benign command on the server, such as hostname.",
+      "Note the time again when it finishes.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "PsExec uses pipes whose names start with PSEXESVC. Many attack frameworks use their own recognisable pipe names, so pipe events are a useful extra signal."
       ],
       "tip": "A service whose binary sits directly in C:\\Windows (the ADMIN$ folder) with a short random name is a classic sign of a PsExec-like tool."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, and the workstation's IP.",
-        "From the workstation, with the test admin account, use PsExec to run a benign command on the server, such as hostname.",
-        "Note the time again when it finishes.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: follow the chain",

@@ -2,6 +2,16 @@
   "module": "E05",
   "minutes": 85,
   "objective": "By the end of this module you can find a new scheduled task in Windows Security and process events, read its name, trigger and action, name the account that created it, prove whether it ran, and explain how to baseline normal tasks.",
+  "attack": {
+    "goal": "Run the Atomic test for T1053.005 that creates a scheduled task running a benign program.",
+    "tooling": "T1053.005",
+    "steps": [
+      "Confirm that Audit Other Object Access Events is enabled on the workstation, or note that you will rely on Sysmon only.",
+      "Write the current local and UTC time in your notes.",
+      "Run the Atomic Red Team test for T1053.005 that creates a scheduled task running a benign program. Write down the test number and time.",
+      "Leave the task in place until you have found it run, then run the cleanup. Wait about 5 minutes before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "Red flags: an action in a user-writable folder, an action that is a script host or PowerShell with encoded arguments, a task outside the \\Microsoft\\ folder with a Microsoft-looking name, or a task running as SYSTEM that a normal user created."
       ],
       "tip": "When a task runs, its process is started by the Task Scheduler service, so the parent is svchost.exe. That is why the action's process does not point back to schtasks.exe."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Confirm that Audit Other Object Access Events is enabled on the workstation, or note that you will rely on Sysmon only.",
-        "Write the current local and UTC time in your notes.",
-        "Run the Atomic Red Team test for T1053.005 that creates a scheduled task running a benign program. Write down the test number and time.",
-        "Leave the task in place until you have found it run, then run the cleanup. Wait about 5 minutes before hunting."
-      ]
     },
     {
       "heading": "Hunt: find the task",

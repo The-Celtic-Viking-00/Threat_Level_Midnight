@@ -2,6 +2,12 @@
   "module": "P01",
   "minutes": 80,
   "objective": "By the end of this module you can lay a campaign onto the kill chain and ATT&CK tactics, fill in a Diamond Model, work forwards and backwards through an intrusion, and keep a case log that never loses a lead.",
+  "attack": {
+    "goal": "No attack. Pick one earlier checkpoint and re-read your report with these models in mind.",
+    "steps": [
+      "No new attack to run in this module. Carry out the activity named in the goal above, or reuse evidence from earlier modules, then work the hunt below."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",

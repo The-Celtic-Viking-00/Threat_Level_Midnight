@@ -2,6 +2,15 @@
   "module": "A01",
   "minutes": 90,
   "objective": "By the end of this module you can explain the parts of Active Directory a hunter cares about, tell which events a domain logon writes on the domain controller versus the workstation, check your audit policy for gaps, and list your Tier 0 accounts.",
+  "attack": {
+    "goal": "No attack. Log on to the workstation with a domain account and open a file share on the server.",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Log on to the workstation with a domain account.",
+      "Open a file share on the server, such as \\\\server\\share, and open one file.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -26,15 +35,6 @@
         "Tier 0 means anything that controls the domain: DCs, Domain and Enterprise Admins, the accounts that manage them, and systems such as backup or identity servers that can change them. Activity involving Tier 0 always deserves the closest look."
       ],
       "tip": "Event 4624 on the workstation records the logon to that machine. Events 4768, 4769 and 4776 on the DC record the domain checking the credentials. You need both sides to follow an attacker."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Log on to the workstation with a domain account.",
-        "Open a file share on the server, such as \\\\server\\share, and open one file.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: two sides of one logon",

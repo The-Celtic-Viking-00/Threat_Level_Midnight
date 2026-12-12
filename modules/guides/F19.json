@@ -2,6 +2,12 @@
   "module": "F19",
   "minutes": 90,
   "objective": "By the end of this module you can turn a worry into a testable hunting hypothesis, list the data and UDM fields needed to test it, run the hunt with a clear scope, and write a complete hunt report whether or not you found anything.",
+  "attack": {
+    "goal": "No attack. Choose one technique from your coverage sheet.",
+    "steps": [
+      "No new attack to run in this module. Carry out the activity named in the goal above, or reuse evidence from earlier modules, then work the hunt below."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",

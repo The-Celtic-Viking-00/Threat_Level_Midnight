@@ -2,6 +2,16 @@
   "module": "F11",
   "minutes": 85,
   "objective": "By the end of this module you can find any AWS API call in CloudTrail by name, identify who made it and from where, separate read calls from write calls, and list GuardDuty findings by severity in your SIEM.",
+  "attack": {
+    "goal": "No attack. Use the AWS console to list S3 buckets and view an EC2 instance.",
+    "steps": [
+      "Write the current local and UTC time in your notes, and your public IP address (search what is my IP in a browser).",
+      "Sign in to the AWS console with your normal lab IAM user, not root. Write down the user name.",
+      "Open S3 so the console lists your buckets.",
+      "Open EC2 and click into one instance's details.",
+      "Wait about 10 minutes before hunting: CloudTrail can take several minutes to deliver events."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -29,57 +39,80 @@
       ]
     },
     {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, and your public IP address (search what is my IP in a browser).",
-        "Sign in to the AWS console with your normal lab IAM user, not root. Write down the user name.",
-        "Open S3 so the console lists your buckets.",
-        "Open EC2 and click into one instance's details.",
-        "Wait about 10 minutes before hunting: CloudTrail can take several minutes to deliver events."
-      ]
-    },
-    {
       "heading": "Hunt: CloudTrail calls",
       "queries": [
         {
           "label": "Your ListBuckets call",
           "query": "metadata.product_event_type = \"ListBuckets\"",
           "explain": [
-            {"part": "metadata.product_event_type", "meaning": "The CloudTrail eventName, the API call."},
-            {"part": "\"ListBuckets\"", "meaning": "API names are case-sensitive and written exactly as AWS defines them."},
-            {"part": "look at principal.user.userid, principal.ip and network.http.user_agent", "meaning": "Who called it, from where, and with what tool. Compare them with your notes."}
+            {
+              "part": "metadata.product_event_type",
+              "meaning": "The CloudTrail eventName, the API call."
+            },
+            {
+              "part": "\"ListBuckets\"",
+              "meaning": "API names are case-sensitive and written exactly as AWS defines them."
+            },
+            {
+              "part": "look at principal.user.userid, principal.ip and network.http.user_agent",
+              "meaning": "Who called it, from where, and with what tool. Compare them with your notes."
+            }
           ]
         },
         {
           "label": "Every call from your IAM user",
           "query": "principal.user.userid = /labadmin/ nocase AND metadata.vendor_name = \"AMAZON\" nocase",
           "explain": [
-            {"part": "/labadmin/", "meaning": "A regex on the user, because the field may hold a full ARN such as arn:aws:iam::123456789012:user/labadmin. Replace labadmin with your user name."},
-            {"part": "metadata.vendor_name", "meaning": "Limits the results to AWS sources. Check one CloudTrail event for the exact vendor name your parser writes."}
+            {
+              "part": "/labadmin/",
+              "meaning": "A regex on the user, because the field may hold a full ARN such as arn:aws:iam::123456789012:user/labadmin. Replace labadmin with your user name."
+            },
+            {
+              "part": "metadata.vendor_name",
+              "meaning": "Limits the results to AWS sources. Check one CloudTrail event for the exact vendor name your parser writes."
+            }
           ]
         },
         {
           "label": "Write calls only",
           "query": "metadata.vendor_name = \"AMAZON\" nocase AND metadata.product_event_type = /^(Create|Delete|Put|Attach|Detach|Update|Stop|Disable|Modify)/",
           "explain": [
-            {"part": "^", "meaning": "The API name must start with one of the words in the group."},
-            {"part": "(Create|Delete|...)", "meaning": "Verbs that change things. Read calls start with List, Describe or Get and are left out."},
-            {"part": "no nocase", "meaning": "AWS API names have fixed capitals, so the match stays case-sensitive."}
+            {
+              "part": "^",
+              "meaning": "The API name must start with one of the words in the group."
+            },
+            {
+              "part": "(Create|Delete|...)",
+              "meaning": "Verbs that change things. Read calls start with List, Describe or Get and are left out."
+            },
+            {
+              "part": "no nocase",
+              "meaning": "AWS API names have fixed capitals, so the match stays case-sensitive."
+            }
           ]
         },
         {
           "label": "Failed calls",
           "query": "metadata.vendor_name = \"AMAZON\" nocase AND security_result.action = \"BLOCK\"",
           "explain": [
-            {"part": "security_result.action = \"BLOCK\"", "meaning": "Calls that AWS refused, such as AccessDenied. If your parser keeps errorCode elsewhere, open one failed event and adapt the search."}
+            {
+              "part": "security_result.action = \"BLOCK\"",
+              "meaning": "Calls that AWS refused, such as AccessDenied. If your parser keeps errorCode elsewhere, open one failed event and adapt the search."
+            }
           ]
         },
         {
           "label": "GuardDuty findings",
           "query": "metadata.product_name = /guardduty/ nocase",
           "explain": [
-            {"part": "/guardduty/ nocase", "meaning": "Matches however your parser spells the product name, such as GuardDuty or AWS GuardDuty."},
-            {"part": "then group by security_result.severity", "meaning": "Use your counting feature from F05, with the time range set to 30 days."}
+            {
+              "part": "/guardduty/ nocase",
+              "meaning": "Matches however your parser spells the product name, such as GuardDuty or AWS GuardDuty."
+            },
+            {
+              "part": "then group by security_result.severity",
+              "meaning": "Use your counting feature from F05, with the time range set to 30 days."
+            }
           ]
         }
       ],

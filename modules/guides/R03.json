@@ -2,6 +2,12 @@
   "module": "R03",
   "minutes": 95,
   "objective": "By the end of this module you can sweep every indicator from an investigation across all your data, find affected hosts that indicators missed by sweeping for behaviour, recognise when scoping is complete, and write a scoping statement with evidence.",
+  "attack": {
+    "goal": "No attack. Use the indicators from your P15 report.",
+    "steps": [
+      "No new attack to run in this module. Carry out the activity named in the goal above, or reuse evidence from earlier modules, then work the hunt below."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",

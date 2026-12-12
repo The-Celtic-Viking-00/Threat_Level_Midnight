@@ -2,6 +2,15 @@
   "module": "F10",
   "minutes": 80,
   "objective": "By the end of this module you can read network events from your firewall and VPC Flow Logs in UDM, find a blocked connection, rank hosts by data sent, and describe what normal traffic looks like for each lab host.",
+  "attack": {
+    "goal": "No attack. Browse a few sites and try connecting to a blocked port on a lab host.",
+    "steps": [
+      "Write the current local and UTC time, the workstation's IP and the server's IP in your notes.",
+      "Browse to three or four websites from the workstation.",
+      "In PowerShell, try a port the firewall or security group should block, such as Telnet on the server: Test-NetConnection SERVER_IP -Port 23. Write down the time and result.",
+      "Try an allowed port for comparison, such as Test-NetConnection SERVER_IP -Port 445."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -28,15 +37,6 @@
       "tip": "Private addresses (10.x.x.x, 172.16 to 172.31, 192.168.x.x) are inside your lab. Anything else is the internet. Learn your lab's address ranges by heart."
     },
     {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time, the workstation's IP and the server's IP in your notes.",
-        "Browse to three or four websites from the workstation.",
-        "In PowerShell, try a port the firewall or security group should block, such as Telnet on the server: Test-NetConnection SERVER_IP -Port 23. Write down the time and result.",
-        "Try an allowed port for comparison, such as Test-NetConnection SERVER_IP -Port 445."
-      ]
-    },
-    {
       "heading": "Hunt: blocked, allowed and big",
       "paragraphs": [
         "Replace the example IPs with your workstation's and server's addresses."
@@ -46,35 +46,68 @@
           "label": "Your blocked attempt",
           "query": "principal.ip = \"10.0.1.25\" AND target.ip = \"10.0.1.10\" AND target.port = 23",
           "explain": [
-            {"part": "principal.ip", "meaning": "Your workstation started the connection."},
-            {"part": "target.ip and target.port", "meaning": "The server and the port you tried."},
-            {"part": "look at security_result.action", "meaning": "Should be BLOCK on the firewall or flow log event. Sysmon on the workstation may also log the attempt, with no action field."}
+            {
+              "part": "principal.ip",
+              "meaning": "Your workstation started the connection."
+            },
+            {
+              "part": "target.ip and target.port",
+              "meaning": "The server and the port you tried."
+            },
+            {
+              "part": "look at security_result.action",
+              "meaning": "Should be BLOCK on the firewall or flow log event. Sysmon on the workstation may also log the attempt, with no action field."
+            }
           ]
         },
         {
           "label": "Every blocked connection in the lab today",
           "query": "security_result.action = \"BLOCK\" AND (metadata.event_type = \"NETWORK_CONNECTION\" OR metadata.event_type = \"GENERIC_EVENT\")",
           "explain": [
-            {"part": "security_result.action = \"BLOCK\"", "meaning": "Only connections the firewall or security group refused."},
-            {"part": "two event types", "meaning": "Some parsers file firewall records as NETWORK_CONNECTION and others as GENERIC_EVENT. Keep whichever yours uses."},
-            {"part": "then group by principal.ip", "meaning": "Which hosts are being blocked most? A sudden top blocked host is a lead."}
+            {
+              "part": "security_result.action = \"BLOCK\"",
+              "meaning": "Only connections the firewall or security group refused."
+            },
+            {
+              "part": "two event types",
+              "meaning": "Some parsers file firewall records as NETWORK_CONNECTION and others as GENERIC_EVENT. Keep whichever yours uses."
+            },
+            {
+              "part": "then group by principal.ip",
+              "meaning": "Which hosts are being blocked most? A sudden top blocked host is a lead."
+            }
           ]
         },
         {
           "label": "Large outbound transfers",
           "query": "network.direction = \"OUTBOUND\" AND network.sent_bytes > 10000000",
           "explain": [
-            {"part": "network.direction = \"OUTBOUND\"", "meaning": "Traffic leaving your network."},
-            {"part": "network.sent_bytes > 10000000", "meaning": "More than about 10 MB sent in one record. Adjust the number to your lab's normal."}
+            {
+              "part": "network.direction = \"OUTBOUND\"",
+              "meaning": "Traffic leaving your network."
+            },
+            {
+              "part": "network.sent_bytes > 10000000",
+              "meaning": "More than about 10 MB sent in one record. Adjust the number to your lab's normal."
+            }
           ]
         },
         {
           "label": "Outbound to anywhere outside your lab",
           "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND principal.ip = /^10\\./ AND NOT target.ip = /^10\\./",
           "explain": [
-            {"part": "/^10\\./", "meaning": "A regex for addresses starting with 10. The caret anchors it to the start, and the dot is escaped. Change it if your lab uses 172.16 or 192.168 ranges."},
-            {"part": "NOT target.ip = ...", "meaning": "The destination is not in your lab, so it is the internet."},
-            {"part": "then group by target.port", "meaning": "Use this to list the top destination ports leaving your lab."}
+            {
+              "part": "/^10\\./",
+              "meaning": "A regex for addresses starting with 10. The caret anchors it to the start, and the dot is escaped. Change it if your lab uses 172.16 or 192.168 ranges."
+            },
+            {
+              "part": "NOT target.ip = ...",
+              "meaning": "The destination is not in your lab, so it is the internet."
+            },
+            {
+              "part": "then group by target.port",
+              "meaning": "Use this to list the top destination ports leaving your lab."
+            }
           ]
         }
       ]

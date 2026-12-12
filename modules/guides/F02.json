@@ -2,6 +2,16 @@
   "module": "F02",
   "minutes": 80,
   "objective": "By the end of this module you can read any UDM event as a short story of who did what to what, seen by whom, and you can find one web visit in both your Sysmon and firewall data and explain why the two events look different.",
+  "attack": {
+    "goal": "No attack. Open a website from the workstation so both a process and a network event are created.",
+    "steps": [
+      "Write the current local and UTC time in your notes, as in F01.",
+      "On the workstation, open a command prompt and run: ipconfig. Write down the workstation's IPv4 address.",
+      "Run: nslookup example.com. Write down the IP address it returns. This is the web server you are about to visit.",
+      "Open Microsoft Edge and browse to https://example.com. Write down the time.",
+      "Close the browser tab. You now have a DNS lookup, a web connection and a firewall record to find."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -37,17 +47,6 @@
       ]
     },
     {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, as in F01.",
-        "On the workstation, open a command prompt and run: ipconfig. Write down the workstation's IPv4 address.",
-        "Run: nslookup example.com. Write down the IP address it returns. This is the web server you are about to visit.",
-        "Open Microsoft Edge and browse to https://example.com. Write down the time.",
-        "Close the browser tab. You now have a DNS lookup, a web connection and a firewall record to find."
-      ],
-      "tip": "Websites can use several IP addresses. If your searches find a different IP from the one nslookup showed, that's normal: note the one actually used."
-    },
-    {
       "heading": "Hunt: the workstation's view (Sysmon)",
       "paragraphs": [
         "Set the time range to a few minutes around your browser visit. Replace WIN-WS01 with your hostname and the example IP with the one you noted."
@@ -57,29 +56,62 @@
           "label": "The DNS lookup",
           "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"NETWORK_DNS\" AND network.dns.questions.name = \"example.com\" nocase",
           "explain": [
-            {"part": "\"NETWORK_DNS\"", "meaning": "A DNS lookup. Sysmon event 22 becomes this event type."},
-            {"part": "network", "meaning": "The block that describes the traffic itself rather than a participant."},
-            {"part": ".dns.questions.name", "meaning": "The name that was asked about. questions is a list, because one DNS request can ask several things."},
-            {"part": "nocase", "meaning": "DNS names are not case sensitive, so the search shouldn't be either."}
+            {
+              "part": "\"NETWORK_DNS\"",
+              "meaning": "A DNS lookup. Sysmon event 22 becomes this event type."
+            },
+            {
+              "part": "network",
+              "meaning": "The block that describes the traffic itself rather than a participant."
+            },
+            {
+              "part": ".dns.questions.name",
+              "meaning": "The name that was asked about. questions is a list, because one DNS request can ask several things."
+            },
+            {
+              "part": "nocase",
+              "meaning": "DNS names are not case sensitive, so the search shouldn't be either."
+            }
           ]
         },
         {
           "label": "The connection to the web server",
           "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"NETWORK_CONNECTION\" AND target.ip = \"93.184.215.14\" AND target.port = 443",
           "explain": [
-            {"part": "\"NETWORK_CONNECTION\"", "meaning": "One machine opened a connection to another. Sysmon event 3 becomes this event type."},
-            {"part": "principal.hostname", "meaning": "Your workstation started the connection, so it is the principal."},
-            {"part": "target.ip = \"93.184.215.14\"", "meaning": "The web server is what the connection went to, so it is the target. IP addresses are written in quotes. Use the IP you noted."},
-            {"part": "target.port = 443", "meaning": "443 is the HTTPS port. Ports are numbers, so there are no quotes."}
+            {
+              "part": "\"NETWORK_CONNECTION\"",
+              "meaning": "One machine opened a connection to another. Sysmon event 3 becomes this event type."
+            },
+            {
+              "part": "principal.hostname",
+              "meaning": "Your workstation started the connection, so it is the principal."
+            },
+            {
+              "part": "target.ip = \"93.184.215.14\"",
+              "meaning": "The web server is what the connection went to, so it is the target. IP addresses are written in quotes. Use the IP you noted."
+            },
+            {
+              "part": "target.port = 443",
+              "meaning": "443 is the HTTPS port. Ports are numbers, so there are no quotes."
+            }
           ]
         },
         {
           "label": "Which program made it",
           "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"NETWORK_CONNECTION\" AND target.port = 443 AND principal.process.file.full_path = /\\\\msedge\\.exe$/ nocase",
           "explain": [
-            {"part": "principal.process", "meaning": "In a network connection, the process that opened it belongs to the principal, because it is the actor."},
-            {"part": ".file.full_path", "meaning": "The full path of that process's program file."},
-            {"part": "/\\\\msedge\\.exe$/", "meaning": "The same pattern style as F01: a real backslash, the file name with an escaped dot, then the end of the value."}
+            {
+              "part": "principal.process",
+              "meaning": "In a network connection, the process that opened it belongs to the principal, because it is the actor."
+            },
+            {
+              "part": ".file.full_path",
+              "meaning": "The full path of that process's program file."
+            },
+            {
+              "part": "/\\\\msedge\\.exe$/",
+              "meaning": "The same pattern style as F01: a real backslash, the file name with an escaped dot, then the end of the value."
+            }
           ]
         }
       ]
@@ -94,17 +126,32 @@
           "label": "Every record of the connection, from any source",
           "query": "principal.ip = \"10.0.1.25\" AND target.ip = \"93.184.215.14\" AND target.port = 443",
           "explain": [
-            {"part": "principal.ip = \"10.0.1.25\"", "meaning": "Your workstation's address from ipconfig. principal.ip is a repeated field: it matches if any of the principal's addresses match."},
-            {"part": "no metadata.event_type", "meaning": "Leaving out the event type lets results from Sysmon, the firewall and flow logs all appear together."},
-            {"part": "no hostname", "meaning": "Firewalls usually see addresses, not names, so a hostname filter would hide their events."}
+            {
+              "part": "principal.ip = \"10.0.1.25\"",
+              "meaning": "Your workstation's address from ipconfig. principal.ip is a repeated field: it matches if any of the principal's addresses match."
+            },
+            {
+              "part": "no metadata.event_type",
+              "meaning": "Leaving out the event type lets results from Sysmon, the firewall and flow logs all appear together."
+            },
+            {
+              "part": "no hostname",
+              "meaning": "Firewalls usually see addresses, not names, so a hostname filter would hide their events."
+            }
           ]
         },
         {
           "label": "Show only the non-Sysmon records",
           "query": "principal.ip = \"10.0.1.25\" AND target.ip = \"93.184.215.14\" AND target.port = 443 AND NOT metadata.product_name = \"Sysmon\" nocase",
           "explain": [
-            {"part": "NOT", "meaning": "Removes events that match the condition after it."},
-            {"part": "metadata.product_name", "meaning": "Which product the event came from. Check one Sysmon event first to see the exact product name your parser writes."}
+            {
+              "part": "NOT",
+              "meaning": "Removes events that match the condition after it."
+            },
+            {
+              "part": "metadata.product_name",
+              "meaning": "Which product the event came from. Check one Sysmon event first to see the exact product name your parser writes."
+            }
           ]
         }
       ],

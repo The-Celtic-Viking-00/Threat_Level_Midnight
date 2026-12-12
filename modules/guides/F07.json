@@ -2,6 +2,17 @@
   "module": "F07",
   "minutes": 85,
   "objective": "By the end of this module you know what each important Sysmon event ID records, can find file, hash and DNS evidence in UDM, and have a list of which Sysmon events your lab collects and which it misses.",
+  "attack": {
+    "goal": "No attack. Download a small file, unzip it and run nslookup on a domain.",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Open PowerShell on the workstation and download a small web page to a file: Invoke-WebRequest -Uri https://example.com -OutFile $env:USERPROFILE\\Downloads\\practice.html",
+      "Compress it: Compress-Archive -Path $env:USERPROFILE\\Downloads\\practice.html -DestinationPath $env:USERPROFILE\\Downloads\\practice.zip",
+      "Unzip it into a new folder: Expand-Archive -Path $env:USERPROFILE\\Downloads\\practice.zip -DestinationPath $env:USERPROFILE\\Downloads\\practice_out",
+      "Look up a domain: nslookup example.org",
+      "Get the hash of the extracted file yourself, to compare later: Get-FileHash $env:USERPROFILE\\Downloads\\practice_out\\practice.html -Algorithm SHA256"
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -21,17 +32,6 @@
       "tip": "Sysmon 7 and 10 can be extremely noisy, so many configurations filter them heavily. If they seem missing, check the configuration before assuming Sysmon is broken."
     },
     {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Open PowerShell on the workstation and download a small web page to a file: Invoke-WebRequest -Uri https://example.com -OutFile $env:USERPROFILE\\Downloads\\practice.html",
-        "Compress it: Compress-Archive -Path $env:USERPROFILE\\Downloads\\practice.html -DestinationPath $env:USERPROFILE\\Downloads\\practice.zip",
-        "Unzip it into a new folder: Expand-Archive -Path $env:USERPROFILE\\Downloads\\practice.zip -DestinationPath $env:USERPROFILE\\Downloads\\practice_out",
-        "Look up a domain: nslookup example.org",
-        "Get the hash of the extracted file yourself, to compare later: Get-FileHash $env:USERPROFILE\\Downloads\\practice_out\\practice.html -Algorithm SHA256"
-      ]
-    },
-    {
       "heading": "Hunt: files, hashes and DNS",
       "paragraphs": [
         "Replace WIN-WS01 with your hostname."
@@ -41,42 +41,78 @@
           "label": "Files created in Downloads",
           "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /\\\\downloads\\\\/ nocase",
           "explain": [
-            {"part": "\"FILE_CREATION\"", "meaning": "Sysmon event 11: a file was created."},
-            {"part": "target.file.full_path", "meaning": "The file that was created is the target. The process that created it is under principal.process."},
-            {"part": "/\\\\downloads\\\\/", "meaning": "Any path containing a folder named Downloads, with backslashes on both sides."}
+            {
+              "part": "\"FILE_CREATION\"",
+              "meaning": "Sysmon event 11: a file was created."
+            },
+            {
+              "part": "target.file.full_path",
+              "meaning": "The file that was created is the target. The process that created it is under principal.process."
+            },
+            {
+              "part": "/\\\\downloads\\\\/",
+              "meaning": "Any path containing a folder named Downloads, with backslashes on both sides."
+            }
           ]
         },
         {
           "label": "Which process wrote them",
           "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /practice/ nocase",
           "explain": [
-            {"part": "/practice/", "meaning": "Short and unanchored on purpose: catches practice.html, practice.zip and the practice_out folder's file."},
-            {"part": "look at principal.process.file.full_path", "meaning": "In the results, this tells you which program wrote each file. Expect powershell.exe."}
+            {
+              "part": "/practice/",
+              "meaning": "Short and unanchored on purpose: catches practice.html, practice.zip and the practice_out folder's file."
+            },
+            {
+              "part": "look at principal.process.file.full_path",
+              "meaning": "In the results, this tells you which program wrote each file. Expect powershell.exe."
+            }
           ]
         },
         {
           "label": "Find a file anywhere by its hash",
           "query": "target.file.sha256 = \"PASTE_THE_HASH_HERE\" nocase OR target.process.file.sha256 = \"PASTE_THE_HASH_HERE\" nocase",
           "explain": [
-            {"part": "target.file.sha256", "meaning": "The SHA-256 hash of a file, when the source recorded one. Sysmon 11 often doesn't include a hash, but events such as 15 and some parsers do."},
-            {"part": "target.process.file.sha256", "meaning": "The hash of a program that was run. Sysmon 1 records this for every process."},
-            {"part": "OR", "meaning": "Accept either field, so the search works whether the file was written or run."}
+            {
+              "part": "target.file.sha256",
+              "meaning": "The SHA-256 hash of a file, when the source recorded one. Sysmon 11 often doesn't include a hash, but events such as 15 and some parsers do."
+            },
+            {
+              "part": "target.process.file.sha256",
+              "meaning": "The hash of a program that was run. Sysmon 1 records this for every process."
+            },
+            {
+              "part": "OR",
+              "meaning": "Accept either field, so the search works whether the file was written or run."
+            }
           ]
         },
         {
           "label": "Your DNS lookup and its answer",
           "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"NETWORK_DNS\" AND network.dns.questions.name = \"example.org\" nocase",
           "explain": [
-            {"part": "network.dns.questions.name", "meaning": "The name asked about."},
-            {"part": "look at network.dns.answers.data", "meaning": "In the results, the answers hold the IP addresses returned. Sysmon records the query and its result together."}
+            {
+              "part": "network.dns.questions.name",
+              "meaning": "The name asked about."
+            },
+            {
+              "part": "look at network.dns.answers.data",
+              "meaning": "In the results, the answers hold the IP addresses returned. Sysmon records the query and its result together."
+            }
           ]
         },
         {
           "label": "Which Sysmon event IDs your workstation sends",
           "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.product_name = \"Sysmon\" nocase",
           "explain": [
-            {"part": "metadata.product_name", "meaning": "Limits results to Sysmon. Check one Sysmon event to confirm the exact product name your parser writes, such as Microsoft-Windows-Sysmon."},
-            {"part": "then group by metadata.product_event_type", "meaning": "Use your SIEM's counting feature from F05 to list every Sysmon event ID seen in the last 24 hours."}
+            {
+              "part": "metadata.product_name",
+              "meaning": "Limits results to Sysmon. Check one Sysmon event to confirm the exact product name your parser writes, such as Microsoft-Windows-Sysmon."
+            },
+            {
+              "part": "then group by metadata.product_event_type",
+              "meaning": "Use your SIEM's counting feature from F05 to list every Sysmon event ID seen in the last 24 hours."
+            }
           ]
         }
       ]

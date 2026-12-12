@@ -2,6 +2,16 @@
   "module": "E12",
   "minutes": 85,
   "objective": "By the end of this module you can find a change to Microsoft Defender settings by its command, registry write or Defender event, measure whether a host's log volume dropped afterwards, and write a search that alerts when a host goes silent.",
+  "attack": {
+    "goal": "Run an Atomic test for T1562.001 that changes a Defender setting, then restore it.",
+    "tooling": "T1562.001",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Run an Atomic Red Team test for T1562.001 that changes a Defender setting. Write down the test number and time.",
+      "Restore the setting straight away with the test's cleanup, and confirm in Windows Security that protection is back on.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "Your SIEM may offer statistics over time (events per host per hour). If not, a scheduled search that lists hosts with zero events in the last hour, compared against a list of hosts that should report, does the same job."
       ],
       "tip": "Make sure the Defender Operational log is actually collected. Many forwarder configs only collect Security, System and Sysmon."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Run an Atomic Red Team test for T1562.001 that changes a Defender setting. Write down the test number and time.",
-        "Restore the setting straight away with the test's cleanup, and confirm in Windows Security that protection is back on.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: the change",

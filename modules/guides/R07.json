@@ -2,6 +2,12 @@
   "module": "R07",
   "minutes": 100,
   "objective": "By the end of this module you can analyse a memory image with Volatility 3: list processes and spot suspicious ones, match network connections to your C2 findings, find injected code and command lines, and confirm or extend what the SIEM showed.",
+  "attack": {
+    "goal": "No new attack. Use the memory image from R06.",
+    "steps": [
+      "No new attack to run in this module. Carry out the activity named in the goal above, or reuse evidence from earlier modules, then work the hunt below."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",

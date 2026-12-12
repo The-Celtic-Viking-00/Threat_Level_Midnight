@@ -2,6 +2,16 @@
   "module": "E17",
   "minutes": 85,
   "objective": "By the end of this module you can find a change to an SSH authorized_keys file and the process that made it, match a key-based logon to a new source IP, check for extra UID 0 accounts, and audit SSH keys across your Linux hosts.",
+  "attack": {
+    "goal": "Run the Atomic test for T1098.004 that adds a test key to authorized_keys.",
+    "tooling": "T1098.004, T1136.001",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Run the Atomic Red Team test for T1098.004 that adds a test key to authorized_keys. Write down the test number and time.",
+      "If you have the matching test private key, log on once with it from another host so there is a key-based logon to find.",
+      "Run the test's cleanup to remove the key. Wait about 5 minutes before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "Check with: awk -F: '$3 == 0' /etc/passwd. Only root should be listed."
       ],
       "tip": "Watch file writes to authorized_keys by anything other than the user's own shell or your configuration management tool."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Run the Atomic Red Team test for T1098.004 that adds a test key to authorized_keys. Write down the test number and time.",
-        "If you have the matching test private key, log on once with it from another host so there is a key-based logon to find.",
-        "Run the test's cleanup to remove the key. Wait about 5 minutes before hunting."
-      ]
     },
     {
       "heading": "Hunt: keys and logons",

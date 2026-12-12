@@ -2,6 +2,16 @@
   "module": "C05",
   "minutes": 80,
   "objective": "By the end of this module you can find new IAM users, access keys and console passwords in CloudTrail, name who created them and from where, spot users with two active keys, check whether new identities were used, and write a rule for identity creation outside your normal process.",
+  "attack": {
+    "goal": "With a lab admin key, create a test IAM user and a second access key on an existing lab user, then delete both.",
+    "tooling": "T1098.001, T1136.003",
+    "steps": [
+      "Write the current local and UTC time in your notes, and your IP.",
+      "With the lab admin key, create a test IAM user, and create a second access key on an existing lab user.",
+      "Use the new key once with a harmless call, such as aws sts get-caller-identity.",
+      "Delete the test user and the extra key. Wait about 10 minutes for CloudTrail delivery."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "CreateAccessKey for a different user, especially an admin or a service user, is a high-value signal."
       ],
       "tip": "The IAM credential report lists every user, how many keys each has and when each key was last used. Download it after the lab to check."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, and your IP.",
-        "With the lab admin key, create a test IAM user, and create a second access key on an existing lab user.",
-        "Use the new key once with a harmless call, such as aws sts get-caller-identity.",
-        "Delete the test user and the extra key. Wait about 10 minutes for CloudTrail delivery."
-      ]
     },
     {
       "heading": "Hunt: new identities",

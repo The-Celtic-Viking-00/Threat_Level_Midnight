@@ -2,6 +2,12 @@
   "module": "P14",
   "minutes": 90,
   "objective": "By the end of this module you can run a purple team loop: re-run tests you missed, check whether improved searches now catch them, measure time to detect, separate search gaps from telemetry gaps, and turn hunts into saved searches and alerts.",
+  "attack": {
+    "goal": "Re-run five tests you missed in earlier modules after improving your searches.",
+    "steps": [
+      "No new attack to run in this module. Carry out the activity named in the goal above, or reuse evidence from earlier modules, then work the hunt below."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",

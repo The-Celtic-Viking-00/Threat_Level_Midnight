@@ -2,6 +2,15 @@
   "module": "C10",
   "minutes": 85,
   "objective": "By the end of this module you can read a GuardDuty finding's type, severity and resource, see how findings map into UDM in your SIEM, validate a finding with CloudTrail and flow logs, decide when to suppress, and write a triage runbook.",
+  "attack": {
+    "goal": "No attack. Generate GuardDuty sample findings from the console.",
+    "steps": [
+      "In the GuardDuty console, open Settings and choose Generate sample findings.",
+      "Write the time.",
+      "Wait for the findings to reach your SIEM through your export pipeline (EventBridge or S3 export).",
+      "Archive the sample findings in the console when you are done."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +34,6 @@
         "Suppression rules auto-archive findings that match criteria, such as a known scanner IP. Use them only when the cause is understood and accepted. If you can fix the cause, such as a misconfigured app, fix it instead."
       ],
       "tip": "Sample findings carry a sample marker and point to example resources. Never act on them, but use them to check your parser maps every field."
-    },
-    {
-      "heading": "Lab: generate samples",
-      "steps": [
-        "In the GuardDuty console, open Settings and choose Generate sample findings.",
-        "Write the time.",
-        "Wait for the findings to reach your SIEM through your export pipeline (EventBridge or S3 export).",
-        "Archive the sample findings in the console when you are done."
-      ]
     },
     {
       "heading": "Triage: map and validate",

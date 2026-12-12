@@ -2,6 +2,16 @@
   "module": "E16",
   "minutes": 85,
   "objective": "By the end of this module you can name the main cron and systemd persistence locations, find files written there in your SIEM, read what a new job or service runs, prove when it first ran, and build a persistence checklist for Linux responses.",
+  "attack": {
+    "goal": "Run the Atomic tests for T1053.003 and T1543.002 that add a benign cron job and service.",
+    "tooling": "T1053.003, T1543.002",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Run the Atomic Red Team tests for T1053.003 and T1543.002 that add a benign cron job and service. Write down the test numbers and times.",
+      "Wait long enough for the cron job to run at least once, then run each test's cleanup.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "A new service is enabled with systemctl enable and started with systemctl start. Its processes have systemd (PID 1) as parent."
       ],
       "tip": "Packages install units under /lib or /usr/lib. A new unit in /etc/systemd/system/ that no package owns is worth a closer look."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Run the Atomic Red Team tests for T1053.003 and T1543.002 that add a benign cron job and service. Write down the test numbers and times.",
-        "Wait long enough for the cron job to run at least once, then run each test's cleanup.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: writes to persistence folders",

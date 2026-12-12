@@ -2,6 +2,16 @@
   "module": "A04",
   "minutes": 85,
   "objective": "By the end of this module you can find domain reconnaissance commands on a workstation, cluster them by user and time, tell which groups and trusts were queried, and separate attacker recon from a help desk admin's routine work.",
+  "attack": {
+    "goal": "Run the Atomic tests for T1087.002, T1069.002 and T1482.",
+    "tooling": "T1087.002, T1069.002, T1482",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "On the domain-joined workstation, run the Atomic Red Team tests for T1087.002, T1069.002 and T1482. Write down the test numbers and times.",
+      "Run any cleanups.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "On the DC, event 4661 (a handle to a SAM object was requested) can show remote enumeration of users and groups, but only if SAM auditing is configured, and it is noisy. The workstation's process events are usually the clearer signal."
       ],
       "tip": "net.exe often starts net1.exe to do the real work. Count them as one command, or you will double your numbers."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "On the domain-joined workstation, run the Atomic Red Team tests for T1087.002, T1069.002 and T1482. Write down the test numbers and times.",
-        "Run any cleanups.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: the recon burst",

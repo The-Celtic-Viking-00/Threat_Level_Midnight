@@ -2,6 +2,15 @@
   "module": "C01",
   "minutes": 90,
   "objective": "By the end of this module you can explain IAM users, roles, groups and policies, tell long-lived access keys from temporary role credentials, find your own console, role and CLI activity in CloudTrail, read how each identity type appears in UDM, and check for root use.",
+  "attack": {
+    "goal": "No attack. Sign in to the console, assume a lab role and run one CLI command with an access key.",
+    "steps": [
+      "Write the current local and UTC time in your notes, and your public IP.",
+      "Sign in to the console as your lab IAM user.",
+      "Assume a lab role, either with Switch Role in the console or aws sts assume-role in the CLI.",
+      "Run one read-only CLI command with your access key, such as aws sts get-caller-identity. Wait about 10 minutes for CloudTrail delivery."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -26,15 +35,6 @@
         "The session name in an assumed-role ARN is often set by whoever assumed the role, so it can identify the person behind a shared role."
       ],
       "tip": "Search for the access key ID when you need to know exactly which credential was used. Two calls from the same user with different key IDs came from different credentials."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, and your public IP.",
-        "Sign in to the console as your lab IAM user.",
-        "Assume a lab role, either with Switch Role in the console or aws sts assume-role in the CLI.",
-        "Run one read-only CLI command with your access key, such as aws sts get-caller-identity. Wait about 10 minutes for CloudTrail delivery."
-      ]
     },
     {
       "heading": "Hunt: three identities",

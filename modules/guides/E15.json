@@ -2,6 +2,16 @@
   "module": "E15",
   "minutes": 85,
   "objective": "By the end of this module you can follow a Linux process tree from download to execution, find curl or wget fetching a script and a shell running it, spot a download piped straight into a shell, and compare Linux and Windows process ancestry.",
+  "attack": {
+    "goal": "Run the Atomic tests for T1059.004 and T1105 on Linux that fetch and run a harmless script.",
+    "tooling": "T1059.004, T1105",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "On the Linux box, run the Atomic Red Team tests for T1059.004 and T1105 that fetch and run a harmless script. Write down the test numbers and times.",
+      "Run each test's cleanup.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "One-step: curl URL piped into bash or sh. You see curl and bash start at the same moment with the same parent, and no script file on disk. The command line of the parent shell may hold the whole pipe."
       ],
       "tip": "Downloads into /tmp or /dev/shm followed by chmod +x are a classic Linux attacker pattern. /dev/shm is held in memory, so files there vanish on reboot."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "On the Linux box, run the Atomic Red Team tests for T1059.004 and T1105 that fetch and run a harmless script. Write down the test numbers and times.",
-        "Run each test's cleanup.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: download and execution",

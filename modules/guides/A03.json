@@ -2,6 +2,15 @@
   "module": "A03",
   "minutes": 85,
   "objective": "By the end of this module you can explain NTLM at a high level, force and find an NTLM logon, compare it with a Kerberos logon, list which hosts and accounts still use NTLM, and write a plan to reduce it.",
+  "attack": {
+    "goal": "No attack. Open a share by IP address instead of by name to force NTLM.",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "On the workstation, open the server's share by name, then open it again by IP address.",
+      "Note the server's IP and both times.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +34,6 @@
         "Every fallback is an opportunity for an attacker, so knowing where NTLM is used, and why, lets you reduce it."
       ],
       "tip": "Windows can audit NTLM use before you block it, using the Network security: Restrict NTLM policies in audit mode. The results appear in the NTLM Operational log."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "On the workstation, open the server's share by name, then open it again by IP address.",
-        "Note the server's IP and both times.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: NTLM against Kerberos",

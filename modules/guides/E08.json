@@ -2,6 +2,16 @@
   "module": "E08",
   "minutes": 85,
   "objective": "By the end of this module you can find new local accounts on Windows and Linux, tell who created them and when, spot one being added to an admin group, check whether it was then used to log on, and respond to an unexpected new admin account.",
+  "attack": {
+    "goal": "Run the Atomic tests for T1136.001 on Windows and Linux to create a test account.",
+    "tooling": "T1136.001, T1098",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Run the Atomic Red Team tests for T1136.001 on Windows and on Linux to create a test account. Write down the account names and times.",
+      "Log on once with the Windows test account if the test gives it a password, so there is a logon to find.",
+      "Run each test's cleanup to delete the accounts. Wait about 5 minutes before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "With Sysmon for Linux, you also see the useradd process launch and the file writes. auditd, if configured to watch /etc/passwd, records every change to it."
       ],
       "tip": "A new admin account created outside a change window, by an account that does not normally manage users, is one of the strongest leads in endpoint hunting."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Run the Atomic Red Team tests for T1136.001 on Windows and on Linux to create a test account. Write down the account names and times.",
-        "Log on once with the Windows test account if the test gives it a password, so there is a logon to find.",
-        "Run each test's cleanup to delete the accounts. Wait about 5 minutes before hunting."
-      ]
     },
     {
       "heading": "Hunt: new accounts",

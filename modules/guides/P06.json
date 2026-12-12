@@ -2,6 +2,16 @@
   "module": "P06",
   "minutes": 95,
   "objective": "By the end of this module you can follow an intrusion that never touches an endpoint, tracing every API call an original key and its backdoor made, listing the resources touched, finding where an alert could have stopped it, and measuring blast radius by permissions.",
+  "attack": {
+    "goal": "Chain earlier cloud tests: lab key use from Kali, enumeration, a backdoor key, then reading a fake-data bucket.",
+    "tooling": "T1078.004, T1580, T1098.001, T1530",
+    "steps": [
+      "From Kali, use a lab key with enough rights to enumerate and create keys (C03).",
+      "Enumerate (C04), create a backdoor key on a lab admin user (C05), then read many objects from the fake-data bucket with the backdoor key (C07).",
+      "Delete the backdoor key and rotate the original key.",
+      "Hunt on a later day with a fresh case log."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "Use the IAM policy simulator or IAM Access Analyzer to list what each compromised identity could access, and include that in the report. It drives which resources you must review and which secrets you must rotate."
       ],
       "tip": "GuardDuty findings in this case are timestamps you can line up against your timeline: the gap between the first malicious call and the first finding is your time to detect."
-    },
-    {
-      "heading": "Lab: set the scenario (an earlier day)",
-      "steps": [
-        "From Kali, use a lab key with enough rights to enumerate and create keys (C03).",
-        "Enumerate (C04), create a backdoor key on a lab admin user (C05), then read many objects from the fake-data bucket with the backdoor key (C07).",
-        "Delete the backdoor key and rotate the original key.",
-        "Hunt on a later day with a fresh case log."
-      ]
     },
     {
       "heading": "Hunt: two keys, one story",

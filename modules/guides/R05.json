@@ -2,6 +2,15 @@
   "module": "R05",
   "minutes": 85,
   "objective": "By the end of this module you can deactivate a compromised access key and revoke role sessions, snapshot and quarantine an EC2 instance, verify both in CloudTrail and flow logs, list other identities needing action, and write a cloud containment playbook.",
+  "attack": {
+    "goal": "Use a lab access key from Kali again so there is activity to contain.",
+    "steps": [
+      "From Kali, use a lab access key for a few harmless calls. Note the key ID and the Kali IP.",
+      "Set the key to Inactive, and write the time. Try the same call again from Kali.",
+      "Snapshot the lab instance's volume, then attach a quarantine security group. Write the time.",
+      "Restore the instance's normal security group and reactivate or rotate the key when finished."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +34,6 @@
         "If the instance's role credentials were stolen (C09), revoke the role's sessions as well, because the credentials work from anywhere until they expire."
       ],
       "tip": "Tag quarantined resources, for example with an incident ID, so nobody restarts or deletes them by mistake."
-    },
-    {
-      "heading": "Lab: create something to contain",
-      "steps": [
-        "From Kali, use a lab access key for a few harmless calls. Note the key ID and the Kali IP.",
-        "Set the key to Inactive, and write the time. Try the same call again from Kali.",
-        "Snapshot the lab instance's volume, then attach a quarantine security group. Write the time.",
-        "Restore the instance's normal security group and reactivate or rotate the key when finished."
-      ]
     },
     {
       "heading": "Verify: did it work?",

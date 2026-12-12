@@ -2,6 +2,16 @@
   "module": "C12",
   "minutes": 85,
   "objective": "By the end of this module you can explain what a web shell is and how it is planted, find new script files in a web root, spot the web server process launching shells or commands, name the IP that used the web shell, and respond to a suspected web shell.",
+  "attack": {
+    "goal": "Place a harmless test script in the lab web root that runs whoami, then request it.",
+    "tooling": "T1505.003",
+    "steps": [
+      "Write the current local and UTC time in your notes, and your client IP.",
+      "Place a harmless test script in the lab web root that runs whoami and prints the result.",
+      "Request it once or twice from your client.",
+      "Delete the script. Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "Joining the three by host and time tells the whole story: when it arrived, who used it and what they ran."
       ],
       "tip": "Web server process to shell is one of the highest-confidence endpoint signals. A saved search for it pays off in every environment."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, and your client IP.",
-        "Place a harmless test script in the lab web root that runs whoami and prints the result.",
-        "Request it once or twice from your client.",
-        "Delete the script. Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: file, request, process",

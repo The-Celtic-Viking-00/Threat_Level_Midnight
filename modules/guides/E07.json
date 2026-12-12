@@ -2,6 +2,16 @@
   "module": "E07",
   "minutes": 90,
   "objective": "By the end of this module you can explain the three parts of a WMI event subscription, find them in Sysmon events 19, 20 and 21, read the command a consumer runs, hunt for processes started by WmiPrvSE.exe, and remove a subscription during a response.",
+  "attack": {
+    "goal": "Run the Atomic test for T1546.003 that creates a benign WMI event subscription.",
+    "tooling": "T1546.003",
+    "steps": [
+      "Confirm your Sysmon config logs events 19, 20 and 21. Many configs do by default.",
+      "Write the current local and UTC time in your notes.",
+      "Run the Atomic Red Team test for T1546.003 that creates a benign WMI event subscription. Write down the test number and time.",
+      "Leave it in place until you have finished hunting, then remove it as described in the write-up. Wait about 5 minutes before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "Some management tools legitimately use WMI to run commands, so baseline what WmiPrvSE.exe normally starts in your lab before you alert on it."
       ],
       "tip": "Permanent subscriptions survive reboots because they are stored in the WMI repository on disk. Deleting the file the consumer runs does not remove the subscription."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Confirm your Sysmon config logs events 19, 20 and 21. Many configs do by default.",
-        "Write the current local and UTC time in your notes.",
-        "Run the Atomic Red Team test for T1546.003 that creates a benign WMI event subscription. Write down the test number and time.",
-        "Leave it in place until you have finished hunting, then remove it as described in the write-up. Wait about 5 minutes before hunting."
-      ]
     },
     {
       "heading": "Hunt: the three parts",

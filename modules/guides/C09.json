@@ -2,6 +2,16 @@
   "module": "C09",
   "minutes": 90,
   "objective": "By the end of this module you can explain the instance metadata service, find a process on an instance querying it for role credentials, detect those credentials used from outside the instance, read the GuardDuty finding, and recommend enforcing IMDSv2.",
+  "attack": {
+    "goal": "Read a lab instance's role credentials from its metadata service, then use them once from Kali.",
+    "tooling": "T1552.005",
+    "steps": [
+      "Write the current local and UTC time in your notes, and the Kali IP.",
+      "On the lab instance, read the role credentials from the metadata service, for example with curl to the security-credentials path.",
+      "Use them once from Kali with a harmless call such as aws sts get-caller-identity, setting the key, secret and session token as environment variables.",
+      "Stop using them; they expire on their own. Optionally restart the instance to rotate them. Wait about 10 minutes before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "GuardDuty raises UnauthorizedAccess:IAMUser/InstanceCredentialExfiltration.OutsideAWS (high severity) when instance credentials are used from outside AWS, and an InsideAWS variant when used from another AWS account."
       ],
       "tip": "On the instance, curl or wget to 169.254.169.254 by anything other than the AWS agents and SDKs is worth a look."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, and the Kali IP.",
-        "On the lab instance, read the role credentials from the metadata service, for example with curl to the security-credentials path.",
-        "Use them once from Kali with a harmless call such as aws sts get-caller-identity, setting the key, secret and session token as environment variables.",
-        "Stop using them; they expire on their own. Optionally restart the instance to rotate them. Wait about 10 minutes before hunting."
-      ]
     },
     {
       "heading": "Hunt: from instance to outside",

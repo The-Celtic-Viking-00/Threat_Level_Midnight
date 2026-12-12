@@ -2,6 +2,17 @@
   "module": "F01",
   "minutes": 75,
   "objective": "By the end of this module you can explain how one action on a Windows host becomes a searchable event in your SIEM, find that event with a simple UDM search, and measure how long the trip took.",
+  "attack": {
+    "goal": "No attack. Lock and unlock your workstation, open Notepad, then close it, and write down the exact times.",
+    "steps": [
+      "Write the current local time and the UTC time in your notes. On Windows you can see UTC by running the command: w32tm /tz",
+      "Press Windows key + L to lock the workstation. Wait about 10 seconds. Write down the time.",
+      "Unlock the workstation with your password. Write down the time.",
+      "Open Notepad from the Start menu. Write down the time.",
+      "Wait about 30 seconds, then close Notepad. Write down the time.",
+      "Write your workstation's exact hostname in your notes. You can see it by running the command: hostname"
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -28,18 +39,6 @@
       ]
     },
     {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local time and the UTC time in your notes. On Windows you can see UTC by running the command: w32tm /tz",
-        "Press Windows key + L to lock the workstation. Wait about 10 seconds. Write down the time.",
-        "Unlock the workstation with your password. Write down the time.",
-        "Open Notepad from the Start menu. Write down the time.",
-        "Wait about 30 seconds, then close Notepad. Write down the time.",
-        "Write your workstation's exact hostname in your notes. You can see it by running the command: hostname"
-      ],
-      "tip": "Don't do anything else on the workstation for the next minute. Fewer events make your first search much easier to read."
-    },
-    {
       "heading": "Hunt: find your workstation's events",
       "paragraphs": [
         "Set your SIEM's time range to start a few minutes before your first note and end a few minutes after your last. In every search below, replace WIN-WS01 with your workstation's real hostname."
@@ -49,49 +48,106 @@
           "label": "Everything from your workstation",
           "query": "principal.hostname = \"WIN-WS01\" nocase",
           "explain": [
-            {"part": "principal", "meaning": "The UDM noun for the actor or the machine where the action started. You will meet all the nouns in F02."},
-            {"part": ".hostname", "meaning": "The dot walks one level down into principal, like opening a folder. principal.hostname is the computer's name."},
-            {"part": "=", "meaning": "Equals: keep only events where the field matches the value exactly."},
-            {"part": "\"WIN-WS01\"", "meaning": "Text values go in double quotes. Numbers don't. Replace this with your hostname."},
-            {"part": "nocase", "meaning": "Ignore upper and lower case, so win-ws01 and WIN-WS01 both match. Hostnames are often logged in different cases by different sources."}
+            {
+              "part": "principal",
+              "meaning": "The UDM noun for the actor or the machine where the action started. You will meet all the nouns in F02."
+            },
+            {
+              "part": ".hostname",
+              "meaning": "The dot walks one level down into principal, like opening a folder. principal.hostname is the computer's name."
+            },
+            {
+              "part": "=",
+              "meaning": "Equals: keep only events where the field matches the value exactly."
+            },
+            {
+              "part": "\"WIN-WS01\"",
+              "meaning": "Text values go in double quotes. Numbers don't. Replace this with your hostname."
+            },
+            {
+              "part": "nocase",
+              "meaning": "Ignore upper and lower case, so win-ws01 and WIN-WS01 both match. Hostnames are often logged in different cases by different sources."
+            }
           ]
         },
         {
           "label": "The lock and unlock",
           "query": "principal.hostname = \"WIN-WS01\" nocase AND (metadata.product_event_type = \"4800\" OR metadata.product_event_type = \"4801\")",
           "explain": [
-            {"part": "AND", "meaning": "Both sides must be true. It narrows the results."},
-            {"part": "metadata.product_event_type", "meaning": "Holds the source's own event ID, kept as text. 4800 is locked and 4801 is unlocked in the Windows Security log."},
-            {"part": "( ... OR ... )", "meaning": "OR means either side can be true. The brackets make the OR happen first, so the hostname filter applies to both event IDs."}
+            {
+              "part": "AND",
+              "meaning": "Both sides must be true. It narrows the results."
+            },
+            {
+              "part": "metadata.product_event_type",
+              "meaning": "Holds the source's own event ID, kept as text. 4800 is locked and 4801 is unlocked in the Windows Security log."
+            },
+            {
+              "part": "( ... OR ... )",
+              "meaning": "OR means either side can be true. The brackets make the OR happen first, so the hostname filter applies to both event IDs."
+            }
           ]
         },
         {
           "label": "The unlock as a logon",
           "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"USER_LOGIN\" AND extensions.auth.mechanism = \"UNLOCK\"",
           "explain": [
-            {"part": "metadata.event_type", "meaning": "UDM's own category for the event. Values are fixed words in capitals, called enums."},
-            {"part": "\"USER_LOGIN\"", "meaning": "Windows logs an unlock as a logon too: event 4624 with logon type 7. UDM files every logon under USER_LOGIN."},
-            {"part": "extensions.auth.mechanism", "meaning": "How the logon happened. Logon type 7 is normally mapped to UNLOCK. If your parser maps it differently, look inside one 4624 event to see the value it uses."}
+            {
+              "part": "metadata.event_type",
+              "meaning": "UDM's own category for the event. Values are fixed words in capitals, called enums."
+            },
+            {
+              "part": "\"USER_LOGIN\"",
+              "meaning": "Windows logs an unlock as a logon too: event 4624 with logon type 7. UDM files every logon under USER_LOGIN."
+            },
+            {
+              "part": "extensions.auth.mechanism",
+              "meaning": "How the logon happened. Logon type 7 is normally mapped to UNLOCK. If your parser maps it differently, look inside one 4624 event to see the value it uses."
+            }
           ]
         },
         {
           "label": "Notepad starting",
           "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\notepad\\.exe$/ nocase",
           "explain": [
-            {"part": "\"PROCESS_LAUNCH\"", "meaning": "A new process started. Sysmon event 1 becomes this event type."},
-            {"part": "target.process", "meaning": "In a launch, the new process is the target and the process that started it is the principal. That rule matters in every endpoint hunt."},
-            {"part": ".file.full_path", "meaning": "The full path of the program's file on disk, such as C:\\Windows\\System32\\notepad.exe."},
-            {"part": "/ ... /", "meaning": "Slashes mean the value is a regular expression: a pattern instead of an exact match."},
-            {"part": "\\\\", "meaning": "A backslash is special in patterns, so a real backslash is written as two. This one matches the folder separator just before the file name."},
-            {"part": "notepad\\.exe", "meaning": "A dot in a pattern means any character, so a real dot is written with a backslash before it."},
-            {"part": "$", "meaning": "The end of the value. The path must end with notepad.exe, so a file named notepad.exe.bak would not match."}
+            {
+              "part": "\"PROCESS_LAUNCH\"",
+              "meaning": "A new process started. Sysmon event 1 becomes this event type."
+            },
+            {
+              "part": "target.process",
+              "meaning": "In a launch, the new process is the target and the process that started it is the principal. That rule matters in every endpoint hunt."
+            },
+            {
+              "part": ".file.full_path",
+              "meaning": "The full path of the program's file on disk, such as C:\\Windows\\System32\\notepad.exe."
+            },
+            {
+              "part": "/ ... /",
+              "meaning": "Slashes mean the value is a regular expression: a pattern instead of an exact match."
+            },
+            {
+              "part": "\\\\",
+              "meaning": "A backslash is special in patterns, so a real backslash is written as two. This one matches the folder separator just before the file name."
+            },
+            {
+              "part": "notepad\\.exe",
+              "meaning": "A dot in a pattern means any character, so a real dot is written with a backslash before it."
+            },
+            {
+              "part": "$",
+              "meaning": "The end of the value. The path must end with notepad.exe, so a file named notepad.exe.bak would not match."
+            }
           ]
         },
         {
           "label": "Notepad closing",
           "query": "principal.hostname = \"WIN-WS01\" nocase AND metadata.event_type = \"PROCESS_TERMINATION\" AND target.process.file.full_path = /\\\\notepad\\.exe$/ nocase",
           "explain": [
-            {"part": "\"PROCESS_TERMINATION\"", "meaning": "A process ended. Sysmon event 5 becomes this event type. Everything else in this search works exactly like the previous one."}
+            {
+              "part": "\"PROCESS_TERMINATION\"",
+              "meaning": "A process ended. Sysmon event 5 becomes this event type. Everything else in this search works exactly like the previous one."
+            }
           ]
         }
       ],

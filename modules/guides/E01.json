@@ -2,6 +2,16 @@
   "module": "E01",
   "minutes": 90,
   "objective": "By the end of this module you can explain what a LOLBin is, find a built-in Windows binary that downloaded a file, follow it from process launch to network connection to file on disk, and judge whether a given use of certutil or bitsadmin is admin work or attacker work.",
+  "attack": {
+    "goal": "Run the Atomic tests for T1105 that use certutil and bitsadmin to fetch a harmless file.",
+    "tooling": "T1105, T1218",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "On the Windows workstation, run the Atomic Red Team tests for T1105 that use certutil and bitsadmin to fetch a harmless file. Write down each test number and time.",
+      "Run each test's cleanup to remove the downloaded file.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -26,15 +36,6 @@
         "One action leaves three traces with Sysmon: event 1 (the process and its command line), event 3 (the network connection it made) and event 11 (the file it created). Joining them by host, process ID and time tells the whole story."
       ],
       "tip": "Sysmon event 3 is often filtered heavily by config to reduce noise. If you find the process and the file but no connection, check whether your Sysmon config logs network events for certutil."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "On the Windows workstation, run the Atomic Red Team tests for T1105 that use certutil and bitsadmin to fetch a harmless file. Write down each test number and time.",
-        "Run each test's cleanup to remove the downloaded file.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: process, connection, file",

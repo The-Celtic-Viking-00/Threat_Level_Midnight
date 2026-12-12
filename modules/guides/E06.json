@@ -2,6 +2,16 @@
   "module": "E06",
   "minutes": 85,
   "objective": "By the end of this module you can find a newly installed Windows service in System and Security events, read the binary it runs and the account that installed it, sweep your lab for services in unusual paths, and turn that into a tested hunt hypothesis.",
+  "attack": {
+    "goal": "Run the Atomic test for T1543.003 that installs a benign service.",
+    "tooling": "T1543.003",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "On the Windows server, run the Atomic Red Team test for T1543.003 that installs a benign service. Write down the test number and time.",
+      "Run the test's cleanup to remove the service.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "A service whose image path is cmd.exe or powershell.exe with arguments is a classic sign of remote execution tools: the service exists only to run one command. So is a random-looking service name that appears and is deleted within a minute."
       ],
       "tip": "services.exe as the parent of cmd.exe or powershell.exe is a strong, low-noise signal on most servers. It is worth keeping as a saved search."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "On the Windows server, run the Atomic Red Team test for T1543.003 that installs a benign service. Write down the test number and time.",
-        "Run the test's cleanup to remove the service.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: find the service",

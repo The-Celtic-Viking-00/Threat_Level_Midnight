@@ -2,6 +2,16 @@
   "module": "A13",
   "minutes": 85,
   "objective": "By the end of this module you can explain the Windows admin shares, find share access in events 5140 and 5145, tell which file was written to a remote admin share, baseline normal admin share use and write a rule for outliers.",
+  "attack": {
+    "goal": "Copy a benign file to the server's ADMIN$ share with a test admin account.",
+    "tooling": "T1021.002",
+    "steps": [
+      "Confirm File Share and Detailed File Share auditing are on for the server.",
+      "Write the current local and UTC time in your notes.",
+      "From the workstation, with the test admin account, copy a benign file (for example a renamed text file) to \\\\server\\ADMIN$\\Temp.",
+      "Delete the file afterwards. Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "Staging looks like: a workstation or unusual host connecting to ADMIN$ or C$ on a server, writing an executable or script, often followed within seconds by a service creation (A14) or scheduled task to run it."
       ],
       "tip": "A write of an .exe, .dll, .bat or .ps1 into ADMIN$ from a non-management host is a strong lateral movement signal."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Confirm File Share and Detailed File Share auditing are on for the server.",
-        "Write the current local and UTC time in your notes.",
-        "From the workstation, with the test admin account, copy a benign file (for example a renamed text file) to \\\\server\\ADMIN$\\Temp.",
-        "Delete the file afterwards. Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: share access",

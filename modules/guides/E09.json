@@ -2,6 +2,16 @@
   "module": "E09",
   "minutes": 90,
   "objective": "By the end of this module you can explain User Account Control and integrity levels, find the registry change that sets up a UAC bypass, spot an auto-elevating binary becoming an unexpected parent, and explain why this is a detection problem rather than a vulnerability.",
+  "attack": {
+    "goal": "Run an Atomic test for T1548.002 that uses a registry-based bypass to launch a benign program.",
+    "tooling": "T1548.002",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Run an Atomic Red Team test for T1548.002 that uses a registry-based bypass to launch a benign program. Write down the test number and time.",
+      "Run the test's cleanup, which removes the registry value.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "Sysmon event 1 includes IntegrityLevel. If your parser keeps it (often in additional fields), you can see the child run at High."
       ],
       "tip": "Microsoft does not treat UAC as a security boundary, so bypasses are not always fixed. Detection is the defence, and the registry write plus the odd parent is the reliable signal."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Run an Atomic Red Team test for T1548.002 that uses a registry-based bypass to launch a benign program. Write down the test number and time.",
-        "Run the test's cleanup, which removes the registry value.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: the bypass chain",

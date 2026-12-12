@@ -2,6 +2,16 @@
   "module": "A17",
   "minutes": 80,
   "objective": "By the end of this module you can find additions to and removals from privileged AD groups, name who changed what and when, measure how long an account held privileges, review what it did while privileged, and write a rule for every Tier 0 group change.",
+  "attack": {
+    "goal": "Add a test account to a privileged lab group, then remove it.",
+    "tooling": "T1098",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "On the DC, add the test account to a privileged lab group, such as Domain Admins. Write the time.",
+      "Log on once with the test account and do something small, such as opening a share, so there is activity to find.",
+      "Remove the account from the group. Write the time and wait about 5 minutes before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "Legitimate changes to these groups are rare and should follow a change request. A change outside a change window, by an unexpected account, is a strong lead."
       ],
       "tip": "Pair each add (4728, 4732, 4756) with the matching remove (4729, 4733, 4757) to measure how long the membership lasted. Minutes-long memberships are suspicious."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "On the DC, add the test account to a privileged lab group, such as Domain Admins. Write the time.",
-        "Log on once with the test account and do something small, such as opening a share, so there is activity to find.",
-        "Remove the account from the group. Write the time and wait about 5 minutes before hunting."
-      ]
     },
     {
       "heading": "Hunt: the change and the window",

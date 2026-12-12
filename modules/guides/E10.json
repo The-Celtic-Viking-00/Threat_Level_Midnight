@@ -2,6 +2,16 @@
   "module": "E10",
   "minutes": 90,
   "objective": "By the end of this module you can explain how Windows finds DLLs, find a program loading a DLL from an unusual folder in Sysmon event 7, trace when and by what that DLL was written, compare it with the genuine file by hash and signature, and tune image-load logging.",
+  "attack": {
+    "goal": "Run the Atomic test for T1574.001 that places a benign DLL next to a program.",
+    "tooling": "T1574.001",
+    "steps": [
+      "Confirm your Sysmon config logs event 7 for at least the folder the test uses, or temporarily enable it on the workstation.",
+      "Write the current local and UTC time in your notes.",
+      "Run the Atomic Red Team test for T1574.001 that places a benign DLL next to a program. Write down the test number and time.",
+      "Run the test's cleanup. Wait about 5 minutes before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "The signal is a well-known system DLL name loaded from somewhere other than System32 or SysWOW64, or an unsigned DLL loaded by a signed Microsoft program."
       ],
       "tip": "Sysmon event 11 for the DLL's file creation gives you the when and the who, by the process that wrote it. Join it to event 7 by the DLL path."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Confirm your Sysmon config logs event 7 for at least the folder the test uses, or temporarily enable it on the workstation.",
-        "Write the current local and UTC time in your notes.",
-        "Run the Atomic Red Team test for T1574.001 that places a benign DLL next to a program. Write down the test number and time.",
-        "Run the test's cleanup. Wait about 5 minutes before hunting."
-      ]
     },
     {
       "heading": "Hunt: unusual loads",

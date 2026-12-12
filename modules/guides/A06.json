@@ -2,6 +2,16 @@
   "module": "A06",
   "minutes": 85,
   "objective": "By the end of this module you can tell password spraying from brute force, count unique failed accounts per source, check whether any account succeeded, read Windows failure codes, and write a spraying search with every part explained.",
+  "attack": {
+    "goal": "Spray one weak test password across test accounts you created, staying under the lockout threshold.",
+    "tooling": "T1110.003",
+    "steps": [
+      "Create five to ten test accounts. Give one a weak password; give the others strong ones. Note your domain's lockout threshold and stay well under it.",
+      "Write the current local and UTC time in your notes, and the Kali IP.",
+      "Following the Atomic Red Team documentation for T1110.003, spray one weak test password across the test accounts from Kali.",
+      "Disable or delete the test accounts afterwards. Wait about 5 minutes before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -18,15 +28,6 @@
         "A spray shows many different accounts with wrong-password codes from one source. Many no-such-user codes mean the attacker guessed user names, which tells you how much they know."
       ],
       "tip": "Your parser may put the failure reason in security_result.description or keep the raw code in additional fields. Find one failure and note where it lives."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Create five to ten test accounts. Give one a weak password; give the others strong ones. Note your domain's lockout threshold and stay well under it.",
-        "Write the current local and UTC time in your notes, and the Kali IP.",
-        "Following the Atomic Red Team documentation for T1110.003, spray one weak test password across the test accounts from Kali.",
-        "Disable or delete the test accounts afterwards. Wait about 5 minutes before hunting."
-      ]
     },
     {
       "heading": "Hunt: count by source",

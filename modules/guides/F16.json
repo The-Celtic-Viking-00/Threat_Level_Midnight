@@ -2,6 +2,16 @@
   "module": "F16",
   "minutes": 85,
   "objective": "By the end of this module you can find failed and successful logons in UDM, count failures by source and account, spot the moment a guessing attempt succeeds, and choose a sensible alert threshold for your own lab.",
+  "attack": {
+    "goal": "Run a short password-guessing test from Kali against a test account you created for it.",
+    "tooling": "T1110.001",
+    "steps": [
+      "On the Linux target, create a dedicated test account with a weak password you choose. Write down the account name. Never use a real account for this.",
+      "Write the current local and UTC time in your notes, and the Kali box's IP address.",
+      "Following your lab's Atomic Red Team or tool documentation for T1110.001, run a short guessing test from Kali against only that test account, with a small password list that includes the real password near the end.",
+      "Delete or disable the test account when you are done, then wait about 5 minutes for the auth logs to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -26,15 +36,6 @@
         "The most important event is a success right after many failures, from the same IP for the same account. That means the guessing worked. Lockout policies stop guessing on Windows domain accounts, but Linux SSH has no lockout by default unless you add a tool such as fail2ban."
       ],
       "tip": "Attackers also spray: one or two passwords against many accounts (T1110.003). That pattern hides under a per-account threshold, so count failures per IP across accounts too."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "On the Linux target, create a dedicated test account with a weak password you choose. Write down the account name. Never use a real account for this.",
-        "Write the current local and UTC time in your notes, and the Kali box's IP address.",
-        "Following your lab's Atomic Red Team or tool documentation for T1110.001, run a short guessing test from Kali against only that test account, with a small password list that includes the real password near the end.",
-        "Delete or disable the test account when you are done, then wait about 5 minutes for the auth logs to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: count the failures",

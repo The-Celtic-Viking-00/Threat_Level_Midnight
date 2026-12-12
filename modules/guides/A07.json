@@ -2,6 +2,16 @@
   "module": "A07",
   "minutes": 80,
   "objective": "By the end of this module you can explain why Kerberos pre-authentication protects accounts, find TGT requests made without it in event 4768, name the source that asked, and list and fix every account in your domain with pre-authentication disabled.",
+  "attack": {
+    "goal": "Disable pre-auth on one test account, then request its AS-REP from Kali using Impacket.",
+    "tooling": "T1558.004",
+    "steps": [
+      "On the DC, tick Do not require Kerberos preauthentication on one test account with a weak password. Write the account name.",
+      "Write the current local and UTC time in your notes, and the Kali IP.",
+      "Following the Atomic Red Team documentation for T1558.004, request that account's AS-REP from Kali.",
+      "Untick the setting again and disable the test account. Wait about 5 minutes before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -18,15 +28,6 @@
         "Because the attacker only asks once per account and the request succeeds, nothing fails. The 4768 with pre-auth type 0 from an unusual source is the event to find."
       ],
       "tip": "Prevention is easy: find every account with the flag and clear it. That removes the technique entirely."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "On the DC, tick Do not require Kerberos preauthentication on one test account with a weak password. Write the account name.",
-        "Write the current local and UTC time in your notes, and the Kali IP.",
-        "Following the Atomic Red Team documentation for T1558.004, request that account's AS-REP from Kali.",
-        "Untick the setting again and disable the test account. Wait about 5 minutes before hunting."
-      ]
     },
     {
       "heading": "Hunt: pre-auth type 0",

@@ -2,6 +2,16 @@
   "module": "F09",
   "minutes": 80,
   "objective": "By the end of this module you can find SSH logons, sudo use and file changes from your Linux hosts in UDM, and explain how Linux evidence differs from the Windows evidence you have hunted so far.",
+  "attack": {
+    "goal": "No attack. SSH into a Linux box, run sudo once and edit a file.",
+    "steps": [
+      "Write the current local and UTC time in your notes, and the Linux box's hostname and IP address.",
+      "From your workstation, SSH to the Linux box: ssh youruser@LINUX_IP. Write down the time and your workstation's IP.",
+      "Run: sudo whoami. It should print root. Write down the time.",
+      "Create and edit a file: echo practice | tee ~/practice.txt, then nano ~/practice.txt, change a word, save and exit.",
+      "Exit the SSH session."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -28,16 +38,6 @@
       "tip": "Linux log formats vary by distribution and by forwarder. If a search finds nothing, open one raw Linux event in your SIEM and check which fields your parser actually filled."
     },
     {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, and the Linux box's hostname and IP address.",
-        "From your workstation, SSH to the Linux box: ssh youruser@LINUX_IP. Write down the time and your workstation's IP.",
-        "Run: sudo whoami. It should print root. Write down the time.",
-        "Create and edit a file: echo practice | tee ~/practice.txt, then nano ~/practice.txt, change a word, save and exit.",
-        "Exit the SSH session."
-      ]
-    },
-    {
       "heading": "Hunt: Linux logons, sudo and files",
       "paragraphs": [
         "Replace linux01 with your Linux box's hostname and 10.0.1.25 with your workstation's IP."
@@ -47,34 +47,64 @@
           "label": "Your SSH logon",
           "query": "metadata.event_type = \"USER_LOGIN\" AND principal.ip = \"10.0.1.25\" AND (target.hostname = \"linux01\" nocase OR principal.hostname = \"linux01\" nocase OR observer.hostname = \"linux01\" nocase)",
           "explain": [
-            {"part": "principal.ip", "meaning": "Where the SSH connection came from: your workstation."},
-            {"part": "( ... OR ... OR ... )", "meaning": "Linux parsers place the box's own name in different nouns, so this accepts any of the three. Once you know which one yours uses, keep only that one."},
-            {"part": "look at target.user.userid", "meaning": "The account you logged in as."}
+            {
+              "part": "principal.ip",
+              "meaning": "Where the SSH connection came from: your workstation."
+            },
+            {
+              "part": "( ... OR ... OR ... )",
+              "meaning": "Linux parsers place the box's own name in different nouns, so this accepts any of the three. Once you know which one yours uses, keep only that one."
+            },
+            {
+              "part": "look at target.user.userid",
+              "meaning": "The account you logged in as."
+            }
           ]
         },
         {
           "label": "sudo being run",
           "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.hostname = \"linux01\" nocase AND target.process.file.full_path = \"/usr/bin/sudo\"",
           "explain": [
-            {"part": "\"/usr/bin/sudo\"", "meaning": "An exact path, so no regex is needed. Linux paths use forward slashes."},
-            {"part": "look at principal.user.userid", "meaning": "The user who ran sudo: your account."},
-            {"part": "look at target.process.command_line", "meaning": "The full command, such as sudo whoami."}
+            {
+              "part": "\"/usr/bin/sudo\"",
+              "meaning": "An exact path, so no regex is needed. Linux paths use forward slashes."
+            },
+            {
+              "part": "look at principal.user.userid",
+              "meaning": "The user who ran sudo: your account."
+            },
+            {
+              "part": "look at target.process.command_line",
+              "meaning": "The full command, such as sudo whoami."
+            }
           ]
         },
         {
           "label": "What ran as root under sudo",
           "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.hostname = \"linux01\" nocase AND principal.process.file.full_path = \"/usr/bin/sudo\"",
           "explain": [
-            {"part": "principal.process.file.full_path = sudo", "meaning": "Now sudo is the parent, so these are the commands it started: whoami in your lab."},
-            {"part": "look at the user field", "meaning": "These children run as root. Check whether your parser stores that in principal.user.userid or target.user.userid."}
+            {
+              "part": "principal.process.file.full_path = sudo",
+              "meaning": "Now sudo is the parent, so these are the commands it started: whoami in your lab."
+            },
+            {
+              "part": "look at the user field",
+              "meaning": "These children run as root. Check whether your parser stores that in principal.user.userid or target.user.userid."
+            }
           ]
         },
         {
           "label": "Your file being written",
           "query": "principal.hostname = \"linux01\" nocase AND (metadata.event_type = \"FILE_CREATION\" OR metadata.event_type = \"FILE_MODIFICATION\") AND target.file.full_path = /practice/",
           "explain": [
-            {"part": "FILE_CREATION or FILE_MODIFICATION", "meaning": "Editors often save by writing a new temporary file and renaming it, so a change can look like a creation."},
-            {"part": "/practice/", "meaning": "Any path containing practice, to catch the file and any temporary copies nano made."}
+            {
+              "part": "FILE_CREATION or FILE_MODIFICATION",
+              "meaning": "Editors often save by writing a new temporary file and renaming it, so a change can look like a creation."
+            },
+            {
+              "part": "/practice/",
+              "meaning": "Any path containing practice, to catch the file and any temporary copies nano made."
+            }
           ]
         }
       ]

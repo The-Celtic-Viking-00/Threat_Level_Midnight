@@ -2,6 +2,16 @@
   "module": "E20",
   "minutes": 120,
   "objective": "By the end of this module you have proved you can hunt across Windows and Linux without hints: find four separate endpoint activities, order them, name the hosts and accounts, judge which an attacker would do first, and write an incident report.",
+  "attack": {
+    "goal": "Run four tests from this tier, two on Windows and two on Linux, in a random order, then wait at least a day before hunting.",
+    "tooling": "T1059.001, T1547.001, T1053.003, T1070.003",
+    "steps": [
+      "Shuffle the four tests into a random order.",
+      "Run them at different times, at least an hour apart.",
+      "Run each test's cleanup.",
+      "Do not record the order or times. Wait at least one day before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -18,15 +28,6 @@
         "Timebox each activity to 25 minutes. If you cannot find one, write down what you searched and move on."
       ],
       "tip": "Start with the persistence changes, because they leave a durable artefact: a registry write and a file in a cron folder. Then work outwards in time from each one."
-    },
-    {
-      "heading": "Lab: set the scenario (an earlier day)",
-      "steps": [
-        "Shuffle the four tests into a random order.",
-        "Run them at different times, at least an hour apart.",
-        "Run each test's cleanup.",
-        "Do not record the order or times. Wait at least one day before hunting."
-      ]
     },
     {
       "heading": "Hunt: find all four",

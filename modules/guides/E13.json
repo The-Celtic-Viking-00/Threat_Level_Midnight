@@ -2,6 +2,16 @@
   "module": "E13",
   "minutes": 85,
   "objective": "By the end of this module you can find a cleared Windows event log and who cleared it, rebuild what happened before the clear from the SIEM copy, and detect a file whose timestamps were changed to hide when it arrived.",
+  "attack": {
+    "goal": "Run the Atomic tests for T1070.001 and T1070.006 against test files and logs.",
+    "tooling": "T1070.001, T1070.006",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Run the Atomic Red Team tests for T1070.006 against a test file and T1070.001 against a test log. Write down the test numbers and times.",
+      "If a test clears a real log on the workstation, that is fine in your lab: the SIEM holds the copy.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "Sysmon event 2 (A process changed a file creation time) records the file, the new creation time and the previous creation time. Some installers do this legitimately, so look at which process did it and to which file."
       ],
       "tip": "Timestomping often changes only the times shown by standard tools. Deeper forensic records on disk keep the real time, which incident response modules use later."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Run the Atomic Red Team tests for T1070.006 against a test file and T1070.001 against a test log. Write down the test numbers and times.",
-        "If a test clears a real log on the workstation, that is fine in your lab: the SIEM holds the copy.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: the clear and what came before",

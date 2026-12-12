@@ -2,6 +2,16 @@
   "module": "A15",
   "minutes": 90,
   "objective": "By the end of this module you can find commands run remotely through WMI and WinRM by their parent processes, find the source host by its connections on 135 or 5985 and 5986, read what PowerShell remoting ran from script block logs, and compare the footprints of three remote execution methods.",
+  "attack": {
+    "goal": "Run the Atomic tests for T1047 and T1021.006 against the server.",
+    "tooling": "T1047, T1021.006",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Run the Atomic Red Team tests for T1047 and T1021.006 from the workstation against the server. Write down the test numbers and times.",
+      "Run any cleanups.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "Script block logging (4104) on the target records the PowerShell code that ran in the session, which is often the best evidence of what was done. The WinRM Operational log on both ends records the session itself."
       ],
       "tip": "Many admins use PowerShell remoting daily. Baseline which sources connect on 5985 and 5986 before you alert."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Run the Atomic Red Team tests for T1047 and T1021.006 from the workstation against the server. Write down the test numbers and times.",
-        "Run any cleanups.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: parents and ports",

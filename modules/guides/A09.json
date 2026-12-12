@@ -2,6 +2,16 @@
   "module": "A09",
   "minutes": 90,
   "objective": "By the end of this module you can explain what LSASS holds, find a process opening lsass.exe with dangerous access rights, locate a memory dump written to disk, baseline which processes normally touch LSASS, and decide which credentials to reset.",
+  "attack": {
+    "goal": "Run the Atomic test for T1003.001 that dumps LSASS with comsvcs.dll.",
+    "tooling": "T1003.001",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Run the Atomic Red Team test for T1003.001 that uses comsvcs.dll. Defender may block it, which is fine: a block is also evidence.",
+      "Run the test's cleanup to delete any dump file.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "Antivirus and EDR open LSASS legitimately. Your baseline tells you which ones."
       ],
       "tip": "Make sure your Sysmon config includes a ProcessAccess rule for lsass.exe. Without it, this module has nothing to hunt."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Run the Atomic Red Team test for T1003.001 that uses comsvcs.dll. Defender may block it, which is fine: a block is also evidence.",
-        "Run the test's cleanup to delete any dump file.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: who touched LSASS",

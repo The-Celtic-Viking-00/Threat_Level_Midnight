@@ -2,6 +2,15 @@
   "module": "F04",
   "minutes": 80,
   "objective": "By the end of this module you can write UDM searches from scratch: one filter at a time, with the right quoting for each kind of value, combined with AND, OR and NOT, and bracketed so they mean exactly what you intend.",
+  "attack": {
+    "goal": "No attack. Generate a few logons and some web browsing for search practice.",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "From the workstation, open Remote Desktop Connection and sign in to the domain controller with your lab admin account. Sign out after a minute.",
+      "On the workstation, browse to two or three websites.",
+      "Write down the domain controller's exact hostname (run hostname on it while you're signed in)."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -36,15 +45,6 @@
       ]
     },
     {
-      "heading": "Lab: create practice data",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "From the workstation, open Remote Desktop Connection and sign in to the domain controller with your lab admin account. Sign out after a minute.",
-        "On the workstation, browse to two or three websites.",
-        "Write down the domain controller's exact hostname (run hostname on it while you're signed in)."
-      ]
-    },
-    {
       "heading": "Practice: one filter at a time",
       "paragraphs": [
         "Run each search below, look at the results, and make sure you can say in plain words what it asked for. Replace DC01 with your domain controller's hostname."
@@ -54,50 +54,92 @@
           "label": "A number filter",
           "query": "target.port = 3389",
           "explain": [
-            {"part": "target.port", "meaning": "The port that was connected to. 3389 is Remote Desktop."},
-            {"part": "=", "meaning": "Equals."},
-            {"part": "3389", "meaning": "A number, so no quotes."}
+            {
+              "part": "target.port",
+              "meaning": "The port that was connected to. 3389 is Remote Desktop."
+            },
+            {
+              "part": "=",
+              "meaning": "Equals."
+            },
+            {
+              "part": "3389",
+              "meaning": "A number, so no quotes."
+            }
           ]
         },
         {
           "label": "A comparison filter",
           "query": "network.sent_bytes > 1000000",
           "explain": [
-            {"part": "network.sent_bytes", "meaning": "How many bytes the principal sent in the connection. Sources that record bytes include firewalls and flow logs."},
-            {"part": ">", "meaning": "Greater than: keep events where the field is more than the value. Only works on numbers."},
-            {"part": "1000000", "meaning": "One million bytes, about 1 MB. Large uploads are worth a look in many hunts."}
+            {
+              "part": "network.sent_bytes",
+              "meaning": "How many bytes the principal sent in the connection. Sources that record bytes include firewalls and flow logs."
+            },
+            {
+              "part": ">",
+              "meaning": "Greater than: keep events where the field is more than the value. Only works on numbers."
+            },
+            {
+              "part": "1000000",
+              "meaning": "One million bytes, about 1 MB. Large uploads are worth a look in many hunts."
+            }
           ]
         },
         {
           "label": "Text with nocase",
           "query": "metadata.event_type = \"USER_LOGIN\" AND target.hostname = \"DC01\" nocase",
           "explain": [
-            {"part": "\"USER_LOGIN\"", "meaning": "An enum: text, in quotes, in capitals."},
-            {"part": "target.hostname", "meaning": "In a logon, the machine being logged on to is usually the target."},
-            {"part": "\"DC01\" nocase", "meaning": "Text in quotes, case ignored, so dc01 and DC01.lab.local style differences in case don't matter. A full domain name would still need its own filter."}
+            {
+              "part": "\"USER_LOGIN\"",
+              "meaning": "An enum: text, in quotes, in capitals."
+            },
+            {
+              "part": "target.hostname",
+              "meaning": "In a logon, the machine being logged on to is usually the target."
+            },
+            {
+              "part": "\"DC01\" nocase",
+              "meaning": "Text in quotes, case ignored, so dc01 and DC01.lab.local style differences in case don't matter. A full domain name would still need its own filter."
+            }
           ]
         },
         {
           "label": "OR with brackets",
           "query": "metadata.event_type = \"USER_LOGIN\" AND (target.hostname = \"DC01\" nocase OR principal.hostname = \"DC01\" nocase)",
           "explain": [
-            {"part": "( ... OR ... )", "meaning": "Some parsers record the logged-on machine as target, others as principal. The bracketed OR accepts either."},
-            {"part": "AND before the brackets", "meaning": "Because of the brackets, the USER_LOGIN filter applies to both sides of the OR."}
+            {
+              "part": "( ... OR ... )",
+              "meaning": "Some parsers record the logged-on machine as target, others as principal. The bracketed OR accepts either."
+            },
+            {
+              "part": "AND before the brackets",
+              "meaning": "Because of the brackets, the USER_LOGIN filter applies to both sides of the OR."
+            }
           ]
         },
         {
           "label": "The same search without brackets, to see the mistake",
           "query": "metadata.event_type = \"USER_LOGIN\" AND target.hostname = \"DC01\" nocase OR principal.hostname = \"DC01\" nocase",
           "explain": [
-            {"part": "no brackets", "meaning": "AND is applied first, so this means: logons to DC01, or anything at all where the principal is DC01. Compare the result count with the previous search: it should be much bigger."}
+            {
+              "part": "no brackets",
+              "meaning": "AND is applied first, so this means: logons to DC01, or anything at all where the principal is DC01. Compare the result count with the previous search: it should be much bigger."
+            }
           ]
         },
         {
           "label": "NOT with a group",
           "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND NOT (target.port = 80 OR target.port = 443)",
           "explain": [
-            {"part": "NOT", "meaning": "Removes everything that matches what follows it."},
-            {"part": "(target.port = 80 OR target.port = 443)", "meaning": "The group to remove: web traffic on either port. The brackets make NOT apply to the whole group, not just the first filter."}
+            {
+              "part": "NOT",
+              "meaning": "Removes everything that matches what follows it."
+            },
+            {
+              "part": "(target.port = 80 OR target.port = 443)",
+              "meaning": "The group to remove: web traffic on either port. The brackets make NOT apply to the whole group, not just the first filter."
+            }
           ]
         }
       ],

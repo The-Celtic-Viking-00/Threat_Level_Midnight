@@ -2,6 +2,15 @@
   "module": "R04",
   "minutes": 90,
   "objective": "By the end of this module you can isolate a compromised host and disable a compromised account, verify in the SIEM that the C2 traffic and new logons stopped, see what the host tried after isolation, and write a containment playbook.",
+  "attack": {
+    "goal": "Restart a C2 implant from C14 on one host so there is something to contain.",
+    "steps": [
+      "Restart the C14 implant on one lab host so it beacons to Kali. Note the host, account and Kali IP.",
+      "Write the time and confirm the beacon appears in your SIEM.",
+      "Isolate the host, keeping the forwarder path open. Write the time.",
+      "Disable the account the implant runs as, and reset its password. Write the time."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +34,6 @@
         "What the host tries after isolation is useful evidence: repeated failed connections to the C2, to other hosts or to backup C2 addresses you had not seen."
       ],
       "tip": "Keep the SIEM forwarder path open when isolating, or you lose visibility of what the host does next."
-    },
-    {
-      "heading": "Lab: create something to contain",
-      "steps": [
-        "Restart the C14 implant on one lab host so it beacons to Kali. Note the host, account and Kali IP.",
-        "Write the time and confirm the beacon appears in your SIEM.",
-        "Isolate the host, keeping the forwarder path open. Write the time.",
-        "Disable the account the implant runs as, and reset its password. Write the time."
-      ]
     },
     {
       "heading": "Verify: did it work?",

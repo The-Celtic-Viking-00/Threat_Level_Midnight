@@ -2,6 +2,16 @@
   "module": "C11",
   "minutes": 85,
   "objective": "By the end of this module you can recognise SQL injection, path traversal and command injection probes in WAF and web server logs, read which WAF rule blocked each, find probes that got through, fingerprint a scanner, and recommend WAF and app fixes.",
+  "attack": {
+    "goal": "Scan the lab web app with Nikto, then send a few SQL injection test strings to a form.",
+    "tooling": "T1190, T1595.002",
+    "steps": [
+      "Write the current local and UTC time in your notes, and the Kali IP.",
+      "From Kali, following the documentation for T1595.002, run a web vulnerability scan against your lab web app only.",
+      "Send a few SQL injection test strings to one form field on the app.",
+      "Wait about 10 minutes for WAF and web logs to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "Response codes after a probe tell you how the app reacted. 403 from the WAF means blocked. 404 means the path does not exist. 200 means the app answered, which needs checking. 500 means the probe broke something in the app, which is the most interesting result of all."
       ],
       "tip": "A 500 response to a request containing a single quote is a classic sign of a SQL injection weakness, even if no data came back."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, and the Kali IP.",
-        "From Kali, following the documentation for T1595.002, run a web vulnerability scan against your lab web app only.",
-        "Send a few SQL injection test strings to one form field on the app.",
-        "Wait about 10 minutes for WAF and web logs to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: probes and outcomes",

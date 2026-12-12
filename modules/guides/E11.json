@@ -2,6 +2,16 @@
   "module": "E11",
   "minutes": 85,
   "objective": "By the end of this module you can find commands that search a host for passwords, spot unexpected processes touching the browser credential store, explain what file access auditing adds and costs, and clean up credentials left on disk in your lab.",
+  "attack": {
+    "goal": "Run the Atomic tests for T1552.001 that search for test credential files you planted.",
+    "tooling": "T1552.001, T1555.003",
+    "steps": [
+      "Plant two fake credential files on the workstation: for example a passwords.txt in Documents and a .config file with a fake connection string. Use obviously fake values.",
+      "Optionally enable a 4663 audit rule on your browser's Login Data file.",
+      "Write the time, then run the Atomic Red Team tests for T1552.001 that search for credential files. Write down the test numbers and times.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "Turning on 4663 everywhere is very noisy. Set it only on high-value files, such as the browser credential databases, and expect a lot of events from the browser itself."
       ],
       "tip": "If you cannot see reads, the command line of the search is often your best evidence. That is why this module starts with process events."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Plant two fake credential files on the workstation: for example a passwords.txt in Documents and a .config file with a fake connection string. Use obviously fake values.",
-        "Optionally enable a 4663 audit rule on your browser's Login Data file.",
-        "Write the time, then run the Atomic Red Team tests for T1552.001 that search for credential files. Write down the test numbers and times.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: the search and the store",

@@ -2,6 +2,16 @@
   "module": "A16",
   "minutes": 85,
   "objective": "By the end of this module you can find RDP logons by logon type and RDP-specific logs, map every hop of an RDP chain with source, target, account and time, spot hops that are new for an account, and recommend RDP restrictions.",
+  "attack": {
+    "goal": "RDP from the workstation to the server with a test account, then on to another lab host.",
+    "tooling": "T1021.001",
+    "steps": [
+      "Write the current local and UTC time in your notes, and the IP of each host.",
+      "RDP from the workstation to the server with the test account. Write the time.",
+      "From inside that session, RDP on to a third lab host. Write the time.",
+      "Log off both sessions. Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "An account using RDP to a host for the first time is the strongest single lead, especially for admin accounts."
       ],
       "tip": "Keep a running table of account, source and target for type 10 logons. It doubles as your RDP baseline and your lateral movement map."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, and the IP of each host.",
-        "RDP from the workstation to the server with the test account. Write the time.",
-        "From inside that session, RDP on to a third lab host. Write the time.",
-        "Log off both sessions. Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: map the hops",

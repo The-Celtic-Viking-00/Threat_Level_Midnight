@@ -2,6 +2,15 @@
   "module": "P13",
   "minutes": 120,
   "objective": "By the end of this module you can run a subset of a second published emulation plan, hunt its steps, compare a financially motivated group's tradecraft with an espionage group's, and choose the detections that cover both.",
+  "attack": {
+    "goal": "Run a subset of steps from MITRE CTID's public FIN6 emulation plan in your lab.",
+    "steps": [
+      "Download the FIN6 plan from CTID's public library and read its overview.",
+      "Choose a subset of steps that fit your lab and set up what they need, following the plan's instructions.",
+      "Run the chosen steps in order. Write down only which steps you ran.",
+      "Clean up per the plan. Hunt on a later day with a fresh case log."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +33,6 @@
         "Your coverage sheet from F13 is where this decision lives."
       ],
       "tip": "Discovery and credential access steps appear in almost every intrusion. Detections there usually cover the most steps across groups."
-    },
-    {
-      "heading": "Lab: set the scenario (an earlier day)",
-      "steps": [
-        "Download the FIN6 plan from CTID's public library and read its overview.",
-        "Choose a subset of steps that fit your lab and set up what they need, following the plan's instructions.",
-        "Run the chosen steps in order. Write down only which steps you ran.",
-        "Clean up per the plan. Hunt on a later day with a fresh case log."
-      ]
     },
     {
       "heading": "Hunt: find the steps",

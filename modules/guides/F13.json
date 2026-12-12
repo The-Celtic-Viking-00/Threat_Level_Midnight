@@ -2,6 +2,14 @@
   "module": "F13",
   "minutes": 70,
   "objective": "By the end of this module you can read a MITRE ATT&CK technique page, name the data an analyst needs to see that technique, check that data against what your SIEM collects, and start a coverage sheet that you will keep growing through every later module.",
+  "attack": {
+    "goal": "No attack. List the Atomic tests available in your lab for T1082 and T1059.",
+    "steps": [
+      "On your Atomic Red Team box, list the tests available for T1082 and T1059 using the Atomic Red Team documentation or its test listing. Do not run them yet: F14 and F15 do that.",
+      "Write down, for each test: its number, name, platform (Windows or Linux) and whether it needs administrator rights.",
+      "Open the ATT&CK page for T1059.001 PowerShell and read the detection section."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -33,14 +41,6 @@
       "paragraphs": [
         "Atomic Red Team is a library of small, safe tests, each filed under the technique it imitates. The tests for T1082 live under the T1082 folder, and each test has a number, a name and the platforms it runs on.",
         "This is why the red side of every module is just a technique ID: you run the matching Atomic test, then spend your time on the defender side, finding and explaining what it left behind."
-      ]
-    },
-    {
-      "heading": "Lab: plan, do not attack",
-      "steps": [
-        "On your Atomic Red Team box, list the tests available for T1082 and T1059 using the Atomic Red Team documentation or its test listing. Do not run them yet: F14 and F15 do that.",
-        "Write down, for each test: its number, name, platform (Windows or Linux) and whether it needs administrator rights.",
-        "Open the ATT&CK page for T1059.001 PowerShell and read the detection section."
       ]
     },
     {

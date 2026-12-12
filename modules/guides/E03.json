@@ -2,6 +2,16 @@
   "module": "E03",
   "minutes": 85,
   "objective": "By the end of this module you can find Office or PDF reader processes that launched a shell or script host, read what the child ran and who opened the document, and write a parent and child search that would catch a malicious document.",
+  "attack": {
+    "goal": "Run the Atomic test for T1204.002 that simulates a document opening a command shell.",
+    "tooling": "T1204.002, T1059.001",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Run the Atomic Red Team test for T1204.002 that simulates a document opening a command shell. Write down the test number and time.",
+      "Close any Office windows it opened and run the test's cleanup.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -18,15 +28,6 @@
         "In UDM the Office app is principal.process.file.full_path and the shell is target.process.file.full_path, the same parent and child direction you have used since F06."
       ],
       "tip": "Attackers sometimes break the chain by having the document create a scheduled task or use WMI, so the shell's parent becomes svchost.exe or wmiprvse.exe. E05 and E07 cover those."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Run the Atomic Red Team test for T1204.002 that simulates a document opening a command shell. Write down the test number and time.",
-        "Close any Office windows it opened and run the test's cleanup.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: Office spawning shells",

@@ -2,6 +2,16 @@
   "module": "P09",
   "minutes": 95,
   "objective": "By the end of this module you can find a campaign that uses only built-in Windows tools and leaves no hash or IP indicators, identify the sequence of tools that gave it away, name the steps your SIEM still misses, and write behaviour-based detections.",
+  "attack": {
+    "goal": "Chain earlier tests that use only built-in tools: certutil download, WMI and WinRM to the server.",
+    "tooling": "T1218, T1047, T1021.006, T1105",
+    "steps": [
+      "Run, in order: the E01 certutil download test on the workstation, the A15 WMI test against the server, then the A15 WinRM test running a harmless discovery command on the server.",
+      "Run each test's cleanup.",
+      "Do not record times.",
+      "Hunt on a later day with a fresh case log."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "Your baselines from F17, E01 and A15 are the inputs here."
       ],
       "tip": "Write each detection as: tool, plus unusual argument or parent, plus unusual user or host. Two of three is a lead; three of three is an alert."
-    },
-    {
-      "heading": "Lab: set the scenario (an earlier day)",
-      "steps": [
-        "Run, in order: the E01 certutil download test on the workstation, the A15 WMI test against the server, then the A15 WinRM test running a harmless discovery command on the server.",
-        "Run each test's cleanup.",
-        "Do not record times.",
-        "Hunt on a later day with a fresh case log."
-      ]
     },
     {
       "heading": "Hunt: the behaviours",

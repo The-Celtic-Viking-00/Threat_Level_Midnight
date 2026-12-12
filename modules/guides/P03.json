@@ -2,6 +2,16 @@
   "module": "P03",
   "minutes": 100,
   "objective": "By the end of this module you can rebuild the hours before a ransomware attack, from first recon to shadow copy deletion, identify where an alert would have stopped it, and predict which hosts were next.",
+  "attack": {
+    "goal": "Chain earlier recon, LSASS and admin share tests, then run the Atomic test for T1490 on a snapshotted test server.",
+    "tooling": "T1087.002, T1003.001, T1021.002, T1490",
+    "steps": [
+      "Take a snapshot of the test server.",
+      "Run, in order: the A04 recon tests on the workstation, the A09 LSASS test, the A13 admin share copy to the server, then the Atomic test for T1490 on the test server.",
+      "Restore the test server from the snapshot afterwards.",
+      "Hunt on a later day, starting a fresh case log."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "So the detections to build first are the early ones, even though they are noisier than the late ones."
       ],
       "tip": "Run the T1490 test only on a test server you can restore from a snapshot. It deletes recovery data for real."
-    },
-    {
-      "heading": "Lab: set the scenario (an earlier day)",
-      "steps": [
-        "Take a snapshot of the test server.",
-        "Run, in order: the A04 recon tests on the workstation, the A09 LSASS test, the A13 admin share copy to the server, then the Atomic test for T1490 on the test server.",
-        "Restore the test server from the snapshot afterwards.",
-        "Hunt on a later day, starting a fresh case log."
-      ]
     },
     {
       "heading": "Hunt: build the timeline",

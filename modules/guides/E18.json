@@ -2,6 +2,16 @@
   "module": "E18",
   "minutes": 85,
   "objective": "By the end of this module you can find sudo use and the user it ran as, spot a file gaining the SUID bit, list and judge every SUID binary in your lab, and recommend sudo and SUID hardening using GTFOBins as a reference.",
+  "attack": {
+    "goal": "Run the Atomic tests for T1548.001 and T1548.003 that set a SUID bit and use sudo on test files.",
+    "tooling": "T1548.001, T1548.003",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Run the Atomic Red Team tests for T1548.001 and T1548.003 that set a SUID bit and use sudo on test files. Write down the test numbers and times.",
+      "Run each test's cleanup to remove the SUID bit.",
+      "Wait about 5 minutes for the events to reach your SIEM."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -26,15 +36,6 @@
         "GTFOBins (gtfobins.github.io) lists Unix programs that can be abused when allowed by sudo or set SUID. Use it to judge whether a sudo rule or SUID file is dangerous."
       ],
       "tip": "A chmod with u+s or a 4 in the first of four digits is rare in normal admin work. It makes a low-noise saved search."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Run the Atomic Red Team tests for T1548.001 and T1548.003 that set a SUID bit and use sudo on test files. Write down the test numbers and times.",
-        "Run each test's cleanup to remove the SUID bit.",
-        "Wait about 5 minutes for the events to reach your SIEM."
-      ]
     },
     {
       "heading": "Hunt: sudo and SUID",

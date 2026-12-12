@@ -2,6 +2,16 @@
   "module": "F06",
   "minutes": 85,
   "objective": "By the end of this module you know the Windows Security events that matter most to hunters, can tell logon types apart in UDM, can spot privileged sessions with 4672, and can work out how long a session lasted.",
+  "attack": {
+    "goal": "No attack. Log on locally, over RDP and over a network share with a test account.",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Interactive: sign out of the workstation and sign in as labuser. Write down the time. Sign out again after a minute and sign back in as yourself.",
+      "Remote Desktop: from the workstation, RDP to the server or domain controller as labuser (it may need to be allowed to RDP; if not, use your lab admin account and note that). Write down the time. Sign out after a minute.",
+      "Network: from the workstation, open a file share on the server, for example \\\\SERVER\\C$ or a share you created, using labuser's credentials. Write down the time. Close the window.",
+      "Write down which account you used for each and which machine you connected to."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -27,16 +37,6 @@
       "tip": "4672 appears right after a 4624 for the same session when the account has admin-level rights. Normal for admins, very interesting for an account that should never be privileged."
     },
     {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Interactive: sign out of the workstation and sign in as labuser. Write down the time. Sign out again after a minute and sign back in as yourself.",
-        "Remote Desktop: from the workstation, RDP to the server or domain controller as labuser (it may need to be allowed to RDP; if not, use your lab admin account and note that). Write down the time. Sign out after a minute.",
-        "Network: from the workstation, open a file share on the server, for example \\\\SERVER\\C$ or a share you created, using labuser's credentials. Write down the time. Close the window.",
-        "Write down which account you used for each and which machine you connected to."
-      ]
-    },
-    {
       "heading": "Hunt: logons and their types",
       "paragraphs": [
         "Replace labuser with your test account name. Set the time range to cover your lab activity."
@@ -46,40 +46,70 @@
           "label": "Every successful logon by the test account",
           "query": "metadata.product_event_type = \"4624\" AND target.user.userid = \"labuser\" nocase",
           "explain": [
-            {"part": "\"4624\"", "meaning": "Successful logon, as text."},
-            {"part": "target.user.userid", "meaning": "In a logon, the account being logged on to is the target. That is the identity that now holds a session."},
-            {"part": "nocase", "meaning": "Usernames may appear as LABUSER, labuser or LAB\\labuser depending on the source. nocase handles the case; if your parser includes the domain, add it or use a regex such as /labuser$/ nocase."}
+            {
+              "part": "\"4624\"",
+              "meaning": "Successful logon, as text."
+            },
+            {
+              "part": "target.user.userid",
+              "meaning": "In a logon, the account being logged on to is the target. That is the identity that now holds a session."
+            },
+            {
+              "part": "nocase",
+              "meaning": "Usernames may appear as LABUSER, labuser or LAB\\labuser depending on the source. nocase handles the case; if your parser includes the domain, add it or use a regex such as /labuser$/ nocase."
+            }
           ]
         },
         {
           "label": "Only Remote Desktop logons",
           "query": "metadata.product_event_type = \"4624\" AND extensions.auth.mechanism = \"REMOTE_INTERACTIVE\"",
           "explain": [
-            {"part": "extensions.auth.mechanism", "meaning": "How the logon happened, as a UDM enum."},
-            {"part": "\"REMOTE_INTERACTIVE\"", "meaning": "Logon type 10, Remote Desktop. Swap in NETWORK for type 3 or INTERACTIVE for type 2."}
+            {
+              "part": "extensions.auth.mechanism",
+              "meaning": "How the logon happened, as a UDM enum."
+            },
+            {
+              "part": "\"REMOTE_INTERACTIVE\"",
+              "meaning": "Logon type 10, Remote Desktop. Swap in NETWORK for type 3 or INTERACTIVE for type 2."
+            }
           ]
         },
         {
           "label": "Privileged sessions",
           "query": "metadata.product_event_type = \"4672\" AND (principal.user.userid = \"labuser\" nocase OR target.user.userid = \"labuser\" nocase)",
           "explain": [
-            {"part": "\"4672\"", "meaning": "Special privileges assigned to a new logon."},
-            {"part": "( ... OR ... )", "meaning": "Parsers disagree on which noun holds the account in a 4672, so this accepts either."}
+            {
+              "part": "\"4672\"",
+              "meaning": "Special privileges assigned to a new logon."
+            },
+            {
+              "part": "( ... OR ... )",
+              "meaning": "Parsers disagree on which noun holds the account in a 4672, so this accepts either."
+            }
           ]
         },
         {
           "label": "Session ends",
           "query": "(metadata.product_event_type = \"4634\" OR metadata.product_event_type = \"4647\") AND target.user.userid = \"labuser\" nocase",
           "explain": [
-            {"part": "4634 and 4647", "meaning": "Logged off, and user-started logoff. Network logons often end with only a 4634, a few seconds after they start."},
-            {"part": "brackets around the OR", "meaning": "Keeps the username filter applied to both event IDs, as in F04."}
+            {
+              "part": "4634 and 4647",
+              "meaning": "Logged off, and user-started logoff. Network logons often end with only a 4634, a few seconds after they start."
+            },
+            {
+              "part": "brackets around the OR",
+              "meaning": "Keeps the username filter applied to both event IDs, as in F04."
+            }
           ]
         },
         {
           "label": "Failed logons for context",
           "query": "metadata.product_event_type = \"4625\" AND target.user.userid = \"labuser\" nocase",
           "explain": [
-            {"part": "\"4625\"", "meaning": "A failed logon. If you mistyped a password in the lab, you will see it here. You'll study failures properly in F16."}
+            {
+              "part": "\"4625\"",
+              "meaning": "A failed logon. If you mistyped a password in the lab, you will see it here. You'll study failures properly in F16."
+            }
           ]
         }
       ]

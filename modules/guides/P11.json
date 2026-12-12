@@ -2,6 +2,16 @@
   "module": "P11",
   "minutes": 95,
   "objective": "By the end of this module you can explain golden and silver tickets, find service tickets used without a matching TGT, spot logons under a forged identity, recognise odd ticket properties, and explain why the krbtgt reset is done twice.",
+  "attack": {
+    "goal": "Using the krbtgt hash from P10's lab DCSync, forge a golden ticket for a test account and use it once.",
+    "tooling": "T1558.001, T1558.002",
+    "steps": [
+      "Write the current local and UTC time in your notes.",
+      "Following the Atomic Red Team documentation for T1558.001, forge a golden ticket for a test account using the lab krbtgt hash from P10, and use it once to open a share.",
+      "Purge tickets with klist purge.",
+      "Reset krbtgt twice as described in the tip, then hunt with a fresh case log."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "Newer Windows updates add checks (PAC validation and the account's real SID) that make some forged tickets fail. Failures with result codes in 4769 can be a sign of attempts."
       ],
       "tip": "Reset krbtgt twice because the DC keeps the current and the previous krbtgt key. After one reset, tickets signed with the old key still validate; after the second, they do not. Wait at least the maximum ticket lifetime and full replication between resets."
-    },
-    {
-      "heading": "Lab: set the scenario",
-      "steps": [
-        "Write the current local and UTC time in your notes.",
-        "Following the Atomic Red Team documentation for T1558.001, forge a golden ticket for a test account using the lab krbtgt hash from P10, and use it once to open a share.",
-        "Purge tickets with klist purge.",
-        "Reset krbtgt twice as described in the tip, then hunt with a fresh case log."
-      ]
     },
     {
       "heading": "Hunt: tickets from nowhere",

@@ -2,6 +2,16 @@
   "module": "C04",
   "minutes": 85,
   "objective": "By the end of this module you can find a burst of cloud enumeration calls from one identity, count distinct API calls and AccessDenied failures in a window, name the services probed, and write an enumeration search with every part explained.",
+  "attack": {
+    "goal": "From Kali, list IAM users, S3 buckets and EC2 instances with the lab key.",
+    "tooling": "T1580, T1526, T1087.004",
+    "steps": [
+      "Write the current local and UTC time in your notes, and the Kali IP.",
+      "From Kali, with the lab key, list IAM users, S3 buckets and EC2 instances (aws iam list-users, aws s3 ls, aws ec2 describe-instances). Some will fail if the key lacks rights; that is the point.",
+      "Rotate the key afterwards.",
+      "Wait about 10 minutes for CloudTrail delivery."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "Some automated tools, such as security scanners and infrastructure as code, also enumerate. Know their identities so you can exclude them."
       ],
       "tip": "GetAccountAuthorizationDetails returns every IAM user, group, role and policy in one call. It is rare in normal work and valuable to an attacker."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Write the current local and UTC time in your notes, and the Kali IP.",
-        "From Kali, with the lab key, list IAM users, S3 buckets and EC2 instances (aws iam list-users, aws s3 ls, aws ec2 describe-instances). Some will fail if the key lacks rights; that is the point.",
-        "Rotate the key afterwards.",
-        "Wait about 10 minutes for CloudTrail delivery."
-      ]
     },
     {
       "heading": "Hunt: the burst",

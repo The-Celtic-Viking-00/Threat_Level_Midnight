@@ -2,6 +2,16 @@
   "module": "A20",
   "minutes": 120,
   "objective": "By the end of this module you have proved you can follow one attacker across hosts and identities without hints: find the first malicious event, trace every account and host touched, find where admin rights were gained, and write an incident report.",
+  "attack": {
+    "goal": "Chain four techniques from this tier in an order you pick, then wait at least a day before hunting.",
+    "tooling": "T1110.003, T1558.003, T1550.002, T1021.002",
+    "steps": [
+      "Create the test accounts the chain needs, including a test service account with an SPN and a weak password.",
+      "Run the four techniques in the order you chose, following each module's lab steps.",
+      "Clean up: reset or disable the test accounts, remove the SPN and delete any copied file.",
+      "Do not record times. Wait at least one day."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -18,15 +28,6 @@
         "Timebox each step of the chain to 25 minutes, and write down what you searched if you get stuck."
       ],
       "tip": "Work forwards from the first event and backwards from the last. The spray is noisy and easy to find; the admin share write is the end of the chain. Meet in the middle."
-    },
-    {
-      "heading": "Lab: set the scenario (an earlier day)",
-      "steps": [
-        "Create the test accounts the chain needs, including a test service account with an SPN and a weak password.",
-        "Run the four techniques in the order you chose, following each module's lab steps.",
-        "Clean up: reset or disable the test accounts, remove the SPN and delete any copied file.",
-        "Do not record times. Wait at least one day."
-      ]
     },
     {
       "heading": "Hunt: the chain",

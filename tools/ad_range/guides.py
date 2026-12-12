@@ -111,12 +111,38 @@ class Answer(BaseModel):
         return _clean_text(v)
 
 
+class AttackPhase(BaseModel):
+    """The red-team phase a learner runs first, before hunting what it left behind.
+
+    Content stays at orchestration altitude: an objective, the published test or
+    tool to run against the learner's own lab, and ordered run steps. It is not a
+    place for novel exploit or evasion code, which the text validators also refuse.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    goal: Para
+    steps: list[Para] = Field(min_length=1, max_length=16)
+    tooling: Short | None = None
+
+    @field_validator("goal", "tooling")
+    @classmethod
+    def _text(cls, v: str | None) -> str | None:
+        return None if v is None else _clean_text(v)
+
+    @field_validator("steps")
+    @classmethod
+    def _texts(cls, v: list[str]) -> list[str]:
+        return _clean_all(v)
+
+
 class Guide(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     module: str
     minutes: int = Field(ge=45, le=120)  # modules are designed for 1 to 1.5 hours
     objective: Para
+    attack: AttackPhase | None = None
     sections: list[Section] = Field(min_length=2, max_length=12)
     answer_key: list[Answer] = Field(min_length=1, max_length=10)
 

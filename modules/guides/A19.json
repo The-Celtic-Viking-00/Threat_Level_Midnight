@@ -2,6 +2,16 @@
   "module": "A19",
   "minutes": 90,
   "objective": "By the end of this module you can explain directory replication and why only DCs should request it, find replication requests in event 4662 by their rights GUIDs, flag requests from non-DC hosts or accounts, audit who holds replication rights, and write domain recovery steps.",
+  "attack": {
+    "goal": "Run a DCSync for one test account from the workstation with Impacket or Mimikatz.",
+    "tooling": "T1003.006",
+    "steps": [
+      "Confirm Directory Service Access auditing is on and the domain object has an audit rule for these rights.",
+      "Write the current local and UTC time in your notes, and the workstation's IP.",
+      "Following the Atomic Red Team documentation for T1003.006, request one test account's hash by DCSync from the workstation with the test admin account.",
+      "Reset the test account's password afterwards. Wait about 5 minutes before hunting."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -25,15 +35,6 @@
         "On the network, replication uses RPC: port 135, then a high port, from the requester to the DC."
       ],
       "tip": "If your lab has a single DC, every replication 4662 that is not from the DC's own computer account is suspicious."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Confirm Directory Service Access auditing is on and the domain object has an audit rule for these rights.",
-        "Write the current local and UTC time in your notes, and the workstation's IP.",
-        "Following the Atomic Red Team documentation for T1003.006, request one test account's hash by DCSync from the workstation with the test admin account.",
-        "Reset the test account's password afterwards. Wait about 5 minutes before hunting."
-      ]
     },
     {
       "heading": "Hunt: replication from the wrong place",

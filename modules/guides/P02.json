@@ -2,6 +2,16 @@
   "module": "P02",
   "minutes": 100,
   "objective": "By the end of this module you can hunt a commodity intrusion end to end: find patient zero and the first suspicious process, link it to its first network connection, find the C2 destination and start time, and scope whether any other host is involved.",
+  "attack": {
+    "goal": "Chain these earlier tests: simulated document child process, PowerShell, discovery, then a C2 callback to Kali.",
+    "tooling": "T1204.002, T1059.001, T1082, T1071.001",
+    "steps": [
+      "Run, in order: the Atomic T1204.002 test that simulates a document opening a shell (E03), an encoded PowerShell test (F15), the discovery tests (F14), then start a C2 implant that calls back to Kali over HTTPS (C14).",
+      "Let the implant beacon for 30 minutes, then remove it.",
+      "Do not record the times.",
+      "Hunt on a later day, starting a fresh case log."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "Also search for the same file hash, process name or command line pattern on other hosts. Attackers reuse what works."
       ],
       "tip": "Write the C2 IP and domain at the top of your case log as indicators. Every scope search starts there."
-    },
-    {
-      "heading": "Lab: set the scenario (an earlier day)",
-      "steps": [
-        "Run, in order: the Atomic T1204.002 test that simulates a document opening a shell (E03), an encoded PowerShell test (F15), the discovery tests (F14), then start a C2 implant that calls back to Kali over HTTPS (C14).",
-        "Let the implant beacon for 30 minutes, then remove it.",
-        "Do not record the times.",
-        "Hunt on a later day, starting a fresh case log."
-      ]
     },
     {
       "heading": "Hunt: from first process to C2",

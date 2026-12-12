@@ -2,6 +2,16 @@
   "module": "P04",
   "minutes": 95,
   "objective": "By the end of this module you can investigate an insider data theft: find files a user accessed for the first time, the archive they built and where it went, measure how much data left and when, and write a facts-only report fit for HR and legal.",
+  "attack": {
+    "goal": "As a test user, gather fake sensitive files from a share, compress them and upload them to a lab S3 bucket.",
+    "tooling": "T1078, T1560.001, T1567.002",
+    "steps": [
+      "Put a folder of fake sensitive files on the share that the test user has never opened, and enable S3 data events on the lab bucket.",
+      "As the test user, copy many of the files to the workstation, compress them into one archive and upload it to the lab bucket with the AWS CLI.",
+      "Delete the local copies and the archive. Keep the uploaded object for evidence.",
+      "Hunt on a later day, starting a fresh case log."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "Transfer to cloud storage shows as a process connecting to a storage endpoint with large network.sent_bytes, and, if the bucket is in your account, PutObject events in CloudTrail."
       ],
       "tip": "Insider cases can end up in front of HR, lawyers or a court. Record only facts with evidence, keep exact timestamps and event IDs, and do not guess at motive."
-    },
-    {
-      "heading": "Lab: set the scenario (an earlier day)",
-      "steps": [
-        "Put a folder of fake sensitive files on the share that the test user has never opened, and enable S3 data events on the lab bucket.",
-        "As the test user, copy many of the files to the workstation, compress them into one archive and upload it to the lab bucket with the AWS CLI.",
-        "Delete the local copies and the archive. Keep the uploaded object for evidence.",
-        "Hunt on a later day, starting a fresh case log."
-      ]
     },
     {
       "heading": "Hunt: access, archive, upload",

@@ -2,6 +2,12 @@
   "module": "R02",
   "minutes": 85,
   "objective": "By the end of this module you can turn an alert into a case by answering what, where, who and when, rate its severity by impact and confidence, classify it as a true positive, false positive or benign true positive, and write a severity matrix and triage checklist.",
+  "attack": {
+    "goal": "No attack. Use alerts and findings from earlier modules as your queue.",
+    "steps": [
+      "No new attack to run in this module. Carry out the activity named in the goal above, or reuse evidence from earlier modules, then work the hunt below."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",

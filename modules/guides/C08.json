@@ -2,6 +2,16 @@
   "module": "C08",
   "minutes": 80,
   "objective": "By the end of this module you can find a CloudTrail trail being stopped, deleted or changed, measure how long logging was off, check GuardDuty detector changes, and explain how to make cloud logging harder to disable.",
+  "attack": {
+    "goal": "Stop logging on a test trail (not your main trail), then restart it.",
+    "tooling": "T1562.008",
+    "steps": [
+      "Create a test trail that logs to its own bucket. Do not touch your main trail.",
+      "Write the current local and UTC time in your notes.",
+      "With the lab admin key, stop logging on the test trail, wait 5 minutes, then start it again.",
+      "Wait about 10 minutes for CloudTrail delivery from your main trail."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,15 +34,6 @@
         "Alert on the attempt, not just success: a denied StopLogging from an unexpected identity is still a strong sign of an attacker testing what they can do."
       ],
       "tip": "GuardDuty has its own finding for this: Stealth:IAMUser/CloudTrailLoggingDisabled. Check that it fires when you stop the test trail."
-    },
-    {
-      "heading": "Lab: create the evidence",
-      "steps": [
-        "Create a test trail that logs to its own bucket. Do not touch your main trail.",
-        "Write the current local and UTC time in your notes.",
-        "With the lab admin key, stop logging on the test trail, wait 5 minutes, then start it again.",
-        "Wait about 10 minutes for CloudTrail delivery from your main trail."
-      ]
     },
     {
       "heading": "Hunt: stop and restart",

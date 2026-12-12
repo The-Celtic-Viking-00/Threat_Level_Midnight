@@ -2,6 +2,14 @@
   "module": "F17",
   "minutes": 90,
   "objective": "By the end of this module you can stack-count any UDM field to find its rarest values, build a simple baseline of normal processes, logons and outbound connections for each lab host, and use that baseline to decide which odd values deserve a closer look.",
+  "attack": {
+    "goal": "No attack. Use the lab normally for a day to build a baseline.",
+    "steps": [
+      "For at least one day before this module, use your lab as you normally would. Do not run any Atomic tests on that day.",
+      "Write the start and end of that day in your notes, in local and UTC time. That window is your baseline period.",
+      "Note anything unusual you did on purpose, such as installing software, so you can explain it when it appears in the counts."
+    ]
+  },
   "sections": [
     {
       "heading": "Briefing",
@@ -24,14 +32,6 @@
       "paragraphs": [
         "A lab-wide baseline hides differences: PowerShell is normal on the domain controller during admin work, and rare on a Linux box. So keep a short profile per host: which processes run, which accounts log on, which external IPs it talks to.",
         "A per-user baseline asks the same about people: which hosts does this account normally use, at what hours? An account that suddenly logs on to a new host is one of the strongest signs of lateral movement, which the Active Directory tier covers in depth."
-      ]
-    },
-    {
-      "heading": "Lab: build the normal",
-      "steps": [
-        "For at least one day before this module, use your lab as you normally would. Do not run any Atomic tests on that day.",
-        "Write the start and end of that day in your notes, in local and UTC time. That window is your baseline period.",
-        "Note anything unusual you did on purpose, such as installing software, so you can explain it when it appears in the counts."
       ]
     },
     {
