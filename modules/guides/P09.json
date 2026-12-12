@@ -1,0 +1,95 @@
+{
+  "module": "P09",
+  "minutes": 95,
+  "objective": "By the end of this module you can find a campaign that uses only built-in Windows tools and leaves no hash or IP indicators, identify the sequence of tools that gave it away, name the steps your SIEM still misses, and write behaviour-based detections.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Some campaigns bring no malware at all: every step uses a tool Windows already has. certutil downloads (E01, T1105, T1218), WMI runs commands remotely (A15, T1047) and WinRM moves the session to the server (T1021.006). There is no bad hash to block and maybe no bad IP. Only the behaviour and its sequence remain.",
+        "You need: Atomic Red Team access to the workstation and server, your SIEM, a fresh case log and your notes. Plan on 15 minutes of reading, 15 minutes of setup on an earlier day, 50 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: hunting by sequence",
+      "paragraphs": [
+        "Each step alone may be something an admin does. The sequence is not: a LOLBin download, followed by remote WMI to a server, followed by a WinRM session that runs discovery, all by one account within an hour.",
+        "So hunt each behaviour, then join them by account, host and time. Your case log becomes a list of behaviours with times, and the pattern appears when you sort it."
+      ]
+    },
+    {
+      "heading": "Concepts: allowlists versus baselines",
+      "paragraphs": [
+        "An allowlist says which tools may run at all. It is strong but hard to maintain, and these built-in tools usually must stay. A behavioural baseline says how each tool is normally used: by whom, from where, with which arguments. Deviations from it are the detections.",
+        "Your baselines from F17, E01 and A15 are the inputs here."
+      ],
+      "tip": "Write each detection as: tool, plus unusual argument or parent, plus unusual user or host. Two of three is a lead; three of three is an alert."
+    },
+    {
+      "heading": "Lab: set the scenario (an earlier day)",
+      "steps": [
+        "Run, in order: the E01 certutil download test on the workstation, the A15 WMI test against the server, then the A15 WinRM test running a harmless discovery command on the server.",
+        "Run each test's cleanup.",
+        "Do not record times.",
+        "Hunt on a later day with a fresh case log."
+      ]
+    },
+    {
+      "heading": "Hunt: the behaviours",
+      "queries": [
+        {
+          "label": "LOLBin downloads",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\(certutil|bitsadmin)\\.exe$/ nocase AND target.process.command_line = /https?:\\/\\// nocase",
+          "explain": [
+            {
+              "part": "From E01",
+              "meaning": "Built-in binaries fetching from a URL."
+            }
+          ]
+        },
+        {
+          "label": "Remote execution parents",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\(wmiprvse|wsmprovhost)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "From A15",
+              "meaning": "Commands started by remote WMI or WinRM."
+            }
+          ]
+        },
+        {
+          "label": "Join by account",
+          "query": "principal.user.userid = \"LAB\\\\user\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Replace with the account from the first two searches and sort everything by time across both hosts to see the sequence."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the sequence of built-in tools with times, hosts and account.",
+        "List which steps your SIEM still misses, such as WMI without process telemetry on the server, or WinRM without script block logging.",
+        "List behaviour-based detections that would catch this campaign, each as tool plus unusual argument or parent plus unusual user or host."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find the campaign with no hash or IP indicators",
+      "answer": "No unique hash or IP, but a sequence: certutil with a URL on the workstation, then WmiPrvSE.exe and wsmprovhost.exe starting commands on the server, all by the same account within the test window."
+    },
+    {
+      "question": "Which sequence of built-in tools gave it away?",
+      "answer": "certutil with -urlcache and a URL, then a remote WMI process launch, then a WinRM session running discovery. The combination by one account in a short time is what gives it away."
+    },
+    {
+      "question": "Which of these steps does your SIEM still miss?",
+      "answer": "Unique to your lab. Common gaps: no 4104 on the server, no Sysmon network events for certutil, and no baseline of who normally uses WinRM."
+    }
+  ]
+}
