@@ -1,0 +1,103 @@
+{
+  "module": "E19",
+  "minutes": 80,
+  "objective": "By the end of this module you can find a command that cleared shell history or truncated a log on Linux, prove the SIEM still holds what came before, spot gaps in a host's log timeline, and explain why real-time forwarding defeats local cleanup.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "On Linux, covering tracks usually means two things: clearing shell history so the commands typed are gone (T1070.003) and wiping or truncating log files under /var/log (T1070.002). Both are simple, and both are defeated by logs that already left the host.",
+        "You need: Atomic Red Team access to a Linux box with Sysmon for Linux, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: shell history",
+      "paragraphs": [
+        "bash saves each user's commands to ~/.bash_history when the shell exits. It can be cleared with history -c, by deleting or emptying the file, by setting HISTFILE to /dev/null, or by setting HISTSIZE to 0 so nothing is saved.",
+        "history -c is a shell built-in, so it does not start a new process and Sysmon cannot see it. Deleting or truncating the file, and commands such as unset HISTFILE in scripts, can leave process or file events. auditd rules on the history file catch more."
+      ]
+    },
+    {
+      "heading": "Concepts: log truncation and gaps",
+      "paragraphs": [
+        "Log files can be deleted with rm, emptied with truncate -s 0 or a redirect, or overwritten. The systemd journal can be wiped with journalctl --vacuum options. Each leaves a process launch.",
+        "Even if the command is not seen, the effect is: the host stops sending events from that log for a period, or the SIEM receives a burst of events and then nothing. A gap in a host that normally sends steady logs is evidence by itself."
+      ],
+      "tip": "Sysmon for Linux and auditd send events as they happen, so everything up to the moment of the wipe is already in your SIEM."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, then run a few harmless commands so there is something in history and the logs.",
+        "Run the Atomic Red Team tests for T1070.003 and T1070.002 against test history and log files. Write down the test numbers and times.",
+        "Run each test's cleanup.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: the cleanup",
+      "queries": [
+        {
+          "label": "History cleared or disabled",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /bash_history|histfile|histsize|history -c/ nocase",
+          "explain": [
+            {
+              "part": "bash_history|histfile|histsize|history -c",
+              "meaning": "Any mention of the history file or the variables that control it, or the clear command when it appears inside a script's command line."
+            },
+            {
+              "part": "Limitation",
+              "meaning": "history -c typed directly in a shell does not create a process, so it will not appear here. That is why the next search matters."
+            }
+          ]
+        },
+        {
+          "label": "Log files truncated or removed",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(truncate|rm|shred|journalctl --vacuum).*\\/var\\/log/",
+          "explain": [
+            {
+              "part": "(truncate|rm|shred|journalctl --vacuum)",
+              "meaning": "Commands that empty, delete or wipe."
+            },
+            {
+              "part": ".*\\/var\\/log",
+              "meaning": "Followed later in the command line by the log folder path. The slashes are escaped."
+            }
+          ]
+        },
+        {
+          "label": "Event counts from the host",
+          "query": "principal.hostname = /linux/ nocase",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Group by time in 5-minute buckets over the two hours around your test. Steady counts then a drop or a gap show the effect of the cleanup."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the cleanup commands, what was cleared and the times.",
+        "Show that the SIEM still holds the commands from before the clear: search the Linux box for the harmless commands you ran before the test.",
+        "Explain why forwarding logs off the host in real time defeats this technique, and add T1070.002 and T1070.003 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which command cleared history or truncated a log?",
+      "answer": "A PROCESS_LAUNCH with a command line touching .bash_history or HISTFILE, and one with truncate, rm or similar against a file under /var/log, both from the test's shell. A bare history -c may not appear at all."
+    },
+    {
+      "question": "Does the SIEM still hold the events from before?",
+      "answer": "Yes. The harmless commands you ran before the test are still in the SIEM as PROCESS_LAUNCH events from Sysmon for Linux, because they were forwarded as they happened."
+    },
+    {
+      "question": "Is there a gap in the host's log timeline?",
+      "answer": "If the test truncated a log the forwarder reads, expect a short gap or drop for that source after the test time. If not, record that the counts stayed steady, which is also a valid result."
+    }
+  ]
+}
