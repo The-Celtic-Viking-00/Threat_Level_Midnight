@@ -1,0 +1,102 @@
+{
+  "module": "A19",
+  "minutes": 90,
+  "objective": "By the end of this module you can explain directory replication and why only DCs should request it, find replication requests in event 4662 by their rights GUIDs, flag requests from non-DC hosts or accounts, audit who holds replication rights, and write domain recovery steps.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Domain controllers copy changes to each other through replication. An account with replication rights can ask a DC to send it any account's password hash, pretending to be another DC. This is DCSync (T1003.006): domain-wide credential theft without touching NTDS.dit or logging on to a DC.",
+        "You need: a test admin account, the domain-joined workstation, the DC with Directory Service Access auditing on, firewall logs, your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: replication rights",
+      "paragraphs": [
+        "Three extended rights control replication: DS-Replication-Get-Changes (GUID 1131f6aa-9c07-11d1-f79f-00c04fc2dcd2), DS-Replication-Get-Changes-All (1131f6ad-9c07-11d1-f79f-00c04fc2dcd2, which includes secrets such as password hashes) and DS-Replication-Get-Changes-In-Filtered-Set (89e95b76-444d-4c62-991a-0facbeda640c).",
+        "By default, Domain Controllers, Domain Admins, Enterprise Admins and Administrators hold them. Some tools, such as Entra Connect (Azure AD Connect) sync accounts, are granted them too."
+      ]
+    },
+    {
+      "heading": "Concepts: what the DC logs",
+      "paragraphs": [
+        "When replication rights are used, the DC writes 4662 (An operation was performed on an object) with the Properties field containing the GUIDs above. This needs Directory Service Access auditing and an audit rule on the domain object, which a default domain may not have.",
+        "Normal replication comes from other DCs, using DC computer accounts (names ending in a dollar sign) and DC IP addresses. A 4662 with Get-Changes-All from a user account or a workstation IP is almost certainly an attack.",
+        "On the network, replication uses RPC: port 135, then a high port, from the requester to the DC."
+      ],
+      "tip": "If your lab has a single DC, every replication 4662 that is not from the DC's own computer account is suspicious."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Confirm Directory Service Access auditing is on and the domain object has an audit rule for these rights.",
+        "Write the current local and UTC time in your notes, and the workstation's IP.",
+        "Following the Atomic Red Team documentation for T1003.006, request one test account's hash by DCSync from the workstation with the test admin account.",
+        "Reset the test account's password afterwards. Wait about 5 minutes before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: replication from the wrong place",
+      "queries": [
+        {
+          "label": "Replication rights used",
+          "query": "metadata.product_event_type = \"4662\" AND additional.fields[\"Properties\"] = /1131f6ad-9c07-11d1-f79f-00c04fc2dcd2|1131f6aa-9c07-11d1-f79f-00c04fc2dcd2|89e95b76-444d-4c62-991a-0facbeda640c/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = \"4662\"",
+              "meaning": "An operation on a directory object."
+            },
+            {
+              "part": "additional.fields[\"Properties\"]",
+              "meaning": "The field that lists the rights used. The key name depends on your parser; check one event."
+            },
+            {
+              "part": "The three GUIDs",
+              "meaning": "Any of the replication rights. Get-Changes-All (1131f6ad) is the one that returns secrets."
+            }
+          ]
+        },
+        {
+          "label": "Not from a DC account",
+          "query": "metadata.product_event_type = \"4662\" AND additional.fields[\"Properties\"] = /1131f6ad/ nocase AND NOT principal.user.userid = /\\$$/",
+          "explain": [
+            {
+              "part": "NOT principal.user.userid = /\\$$/",
+              "meaning": "Removes computer accounts (DCs replicate as their computer accounts). A user account here is the lead."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: who holds the rights",
+      "steps": [
+        "On the DC, list who holds replication rights on the domain object, for example with (Get-Acl \"AD:DC=lab,DC=local\").Access filtered on the three GUIDs.",
+        "For each holder, write why it needs them. Anything beyond the default groups and known sync accounts should be removed.",
+        "Check the firewall for RPC from the workstation to the DC around the test time."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the 4662, the requesting account and source.",
+        "Write the domain recovery steps: remove the rights, reset the requesting account, reset every password whose hash may have been taken, reset krbtgt twice with enough time between for replication, and hunt for forged ticket use.",
+        "Add T1003.006 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find the 4662 events with replication rights",
+      "answer": "A 4662 on the DC with Properties containing 1131f6ad-9c07-11d1-f79f-00c04fc2dcd2 (Get-Changes-All) and usually 1131f6aa-... too, at your test time."
+    },
+    {
+      "question": "Which non-DC host or account made the request?",
+      "answer": "The test admin account (a user, not a computer account ending in a dollar sign), from the workstation's IP, which is not a DC."
+    },
+    {
+      "question": "Which accounts hold replication rights in your domain?",
+      "answer": "By default: Domain Controllers, Enterprise Domain Controllers, Domain Admins, Enterprise Admins and Administrators. Plus any sync account. Anything else is a finding."
+    }
+  ]
+}
