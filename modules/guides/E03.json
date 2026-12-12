@@ -1,0 +1,103 @@
+{
+  "module": "E03",
+  "minutes": 85,
+  "objective": "By the end of this module you can find Office or PDF reader processes that launched a shell or script host, read what the child ran and who opened the document, and write a parent and child search that would catch a malicious document.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Phishing with a malicious document is still one of the most common ways in. The user opens a Word or Excel file, a macro or exploit runs, and the Office program starts a shell to do the real work. That parent and child pair is one of the strongest single signals in endpoint hunting.",
+        "You need: Atomic Red Team access to the Windows workstation, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: bad pairs",
+      "paragraphs": [
+        "Office apps (winword.exe, excel.exe, powerpnt.exe, outlook.exe) and PDF readers rarely need to start powershell.exe, cmd.exe, wscript.exe, cscript.exe, mshta.exe or rundll32.exe. When they do, it is usually a macro or an exploit (T1204.002 Malicious File, followed by T1059 execution).",
+        "Some legitimate add-ins do start helpers, so build an allowlist: known parent, known child, known command line. Anything outside it is a lead.",
+        "In UDM the Office app is principal.process.file.full_path and the shell is target.process.file.full_path, the same parent and child direction you have used since F06."
+      ],
+      "tip": "Attackers sometimes break the chain by having the document create a scheduled task or use WMI, so the shell's parent becomes svchost.exe or wmiprvse.exe. E05 and E07 cover those."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Run the Atomic Red Team test for T1204.002 that simulates a document opening a command shell. Write down the test number and time.",
+        "Close any Office windows it opened and run the test's cleanup.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: Office spawning shells",
+      "queries": [
+        {
+          "label": "Office or PDF reader launched a shell",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\(winword|excel|powerpnt|outlook|acrord32|acrobat)\\.exe$/ nocase AND target.process.file.full_path = /\\\\(powershell|cmd|wscript|cscript|mshta|rundll32|regsvr32)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "principal.process.file.full_path = /.../ nocase",
+              "meaning": "The parent is one of the Office or Adobe reader programs."
+            },
+            {
+              "part": "target.process.file.full_path = /.../ nocase",
+              "meaning": "The child is a shell, script host or proxy binary."
+            },
+            {
+              "part": "AND",
+              "meaning": "Both must be true in the same event: the pair is the signal, not either name alone."
+            },
+            {
+              "part": "Time range",
+              "meaning": "Set to the last 7 days to answer the first hunt question."
+            }
+          ]
+        },
+        {
+          "label": "Everything that user did around then",
+          "query": "principal.user.userid = \"LAB\\\\user\" AND principal.hostname = /workstation/ nocase",
+          "explain": [
+            {
+              "part": "principal.user.userid",
+              "meaning": "Replace with the user from the result, with the backslash doubled inside quotes."
+            },
+            {
+              "part": "Why",
+              "meaning": "Look for what the user opened just before: a file creation in Downloads or an Outlook attachment folder points to the document."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: build the allowlist",
+      "steps": [
+        "Run the first search over 30 days. For each result, write parent, child and command line.",
+        "Mark which are expected (your Atomic test, a known add-in) and which are not.",
+        "Write the expected ones as an allowlist: exact parent, child and command line pattern."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write a UDM search that catches this pattern, with each part explained in your own words, and add your allowlist as NOT conditions.",
+        "Record the child's command and the user from your test.",
+        "Add T1204.002 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find every Office process that launched a shell or script host in the last week",
+      "answer": "Your Atomic test should be the only result in a fresh lab: an Office process (often winword.exe) as principal and cmd.exe or powershell.exe as target. Any other result needs an explanation."
+    },
+    {
+      "question": "What command did the child run?",
+      "answer": "In target.process.command_line of the child. For the Atomic test it is a harmless command from the test definition. In a real attack it is often encoded PowerShell, so use your F15 skills."
+    },
+    {
+      "question": "Which user opened the document?",
+      "answer": "principal.user.userid on the launch event: the account you ran the test as. For a real attack this is the person who opened the email or file, and the next step is to find the document and how it arrived."
+    }
+  ]
+}
