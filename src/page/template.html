@@ -132,7 +132,7 @@ a.row .rp{font-size:13px;color:var(--mute);white-space:nowrap}
       <div class="stat"><b id="mdone">0/0</b><span>modules cleared</span></div>
       <div class="stat"><b id="hrs">0</b><span>hours logged</span></div>
     </div>
-    <div class="stat rk"><span>Rank: <strong id="rank">Recruit</strong> <span id="rnext"></span></span></div>
+    <div class="stat rk"><span>Rank: <strong id="rank">Pawn</strong> <span id="rnext"></span></span></div>
     <div class="rankbar"><i id="rbar"></i></div>
   </div>
 </div></header>
@@ -179,8 +179,12 @@ const TIERS=RAW.tiers.map(t=>({n:t.id,name:t.name,sub:t.summary,pts:t.points_per
 const M=RAW.modules.map(m=>({id:m.id,tier:m.tier,t:m.title,att:m.attack,host:m.host,learn:m.learn,red:m.red_objective,logs:m.telemetry,udm:m.udm_fields,note:m.udm_note||"",guide:m.guide||null,hunt:m.hunt,wr:m.write_up}));
 const tierOf=n=>TIERS.find(t=>t.n===n);
 const tasksOf=m=>{const p=tierOf(m.tier).pts;return [{k:"r",tag:"Attack",txt:m.red,p},...m.hunt.map(h=>({k:"b",tag:"Hunt",txt:h,p})),{k:"g",tag:"Write-up",txt:m.wr,p}]};
-const MAXPTS=M.reduce((s,m)=>s+tasksOf(m).reduce((a,t)=>a+t.p,0),0);
-const RANKS=[[0,"Recruit"],[1000,"Analyst"],[3000,"Hunter"],[6000,"Operator"],[10000,"Threat hunter"],[15000,"APT operator"],[19000,"Principal hunter"]];
+// Rank is a chess piece earned by clearing tiers in order: Pawn at the start, then
+// one promotion per tier cleared (Bishop, Knight, Rook, Queen), up to King at the APT campaigns tier.
+const CHESS=["Pawn","Bishop","Knight","Rook","Queen","King"];
+const RANKTIERS=["F","E","A","C","P"];
+const tierDone=id=>{const ms=M.filter(m=>m.tier===id);return ms.length>0&&ms.every(isDone)};
+const promotions=()=>{let n=0;for(const t of RANKTIERS){if(tierDone(t))n++;else break}return n};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const KEY="adrange.v2";
 const IDS=new Set(M.map(m=>m.id));
@@ -206,12 +210,14 @@ function stats(){
   let pts=0,hrs=0,md=0;
   for(const m of M){const ts=tasksOf(m),s=st(m.id);for(const i of s.done)if(ts[i])pts+=ts[i].p;hrs+=Number(s.hours)||0;if(isDone(m))md++}
   $("pts").textContent=pts;$("mdone").textContent=md+"/"+M.length;$("hrs").textContent=Math.round(hrs*10)/10;
-  let ri=0;RANKS.forEach((r,i)=>{if(pts>=r[0])ri=i});
-  $("rank").textContent=RANKS[ri][1];
-  const nx=RANKS[ri+1];
-  $("rnext").textContent=nx?"· "+(nx[0]-pts)+" pts to "+nx[1]:"· top rank";
-  const lo=RANKS[ri][0],hi=nx?nx[0]:MAXPTS;
-  $("rbar").style.width=(nx?Math.min(100,(pts-lo)/(hi-lo)*100):100)+"%";
+  const pr=promotions();
+  $("rank").textContent=CHESS[pr];
+  if(pr>=RANKTIERS.length){$("rnext").textContent="· top rank (King)";$("rbar").style.width="100%"}
+  else{
+    const t=tierOf(RANKTIERS[pr]),ms=M.filter(m=>m.tier===RANKTIERS[pr]),d=ms.filter(isDone).length;
+    $("rnext").textContent="· finish "+t.name+" to reach "+CHESS[pr+1];
+    $("rbar").style.width=(ms.length?d/ms.length*100:0)+"%";
+  }
 }
 function nextId(){const m=M.find(m=>!isDone(m));return m&&m.id}
 function drawMap(){
