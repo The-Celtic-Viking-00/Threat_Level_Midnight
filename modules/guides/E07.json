@@ -1,0 +1,102 @@
+{
+  "module": "E07",
+  "minutes": 90,
+  "objective": "By the end of this module you can explain the three parts of a WMI event subscription, find them in Sysmon events 19, 20 and 21, read the command a consumer runs, hunt for processes started by WmiPrvSE.exe, and remove a subscription during a response.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Windows Management Instrumentation (WMI) lets programs ask about and manage almost everything on a machine. It also lets them say: when this happens, run that. Attackers use this to create persistence that lives inside the WMI database rather than in a file or a Run key (T1546.003).",
+        "You need: Atomic Red Team access to the Windows workstation, your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: filter, consumer, binding",
+      "paragraphs": [
+        "A subscription has three parts. The filter is the trigger, written as a WMI query, for example: when the system has been up for 5 minutes, or when a user logs on. The consumer is the action, for example run this command line (a CommandLineEventConsumer) or run this script (an ActiveScriptEventConsumer). The binding joins one filter to one consumer.",
+        "All three are needed: a filter or a consumer alone does nothing. That is why you look for all three events close together.",
+        "Sysmon event 19 records a filter being created, event 20 a consumer and event 21 a binding. Their details, such as the query or the command line, may be kept in additional.fields or a description by your parser, so open one event and note where they are."
+      ]
+    },
+    {
+      "heading": "Concepts: WmiPrvSE.exe as a parent",
+      "paragraphs": [
+        "When a WMI consumer runs a command, or when someone runs a command remotely through WMI (T1047), the new process's parent is WmiPrvSE.exe, the WMI provider host. On many workstations, WmiPrvSE.exe starting cmd.exe or powershell.exe is rare.",
+        "Some management tools legitimately use WMI to run commands, so baseline what WmiPrvSE.exe normally starts in your lab before you alert on it."
+      ],
+      "tip": "Permanent subscriptions survive reboots because they are stored in the WMI repository on disk. Deleting the file the consumer runs does not remove the subscription."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Confirm your Sysmon config logs events 19, 20 and 21. Many configs do by default.",
+        "Write the current local and UTC time in your notes.",
+        "Run the Atomic Red Team test for T1546.003 that creates a benign WMI event subscription. Write down the test number and time.",
+        "Leave it in place until you have finished hunting, then remove it as described in the write-up. Wait about 5 minutes before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: the three parts",
+      "queries": [
+        {
+          "label": "Filter, consumer and binding",
+          "query": "metadata.product_event_type = \"19\" OR metadata.product_event_type = \"20\" OR metadata.product_event_type = \"21\"",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = \"19\"",
+              "meaning": "Sysmon WmiEventFilter activity. Quoted, because the event ID is stored as text."
+            },
+            {
+              "part": "OR",
+              "meaning": "Any one of the three IDs matches, so you see all three parts together."
+            },
+            {
+              "part": "Note",
+              "meaning": "Make sure the log type is Sysmon: other logs may reuse these numbers. Add metadata.log_type or a product condition if needed."
+            },
+            {
+              "part": "What to read",
+              "meaning": "For 20, the consumer's command line or script. For 19, the filter query. For 21, the names of the filter and consumer it joins."
+            }
+          ]
+        },
+        {
+          "label": "What WmiPrvSE.exe starts",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\wmiprvse\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "principal.process.file.full_path = /\\\\wmiprvse\\.exe$/",
+              "meaning": "The parent is the WMI provider host."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Run over 30 days and stack by target.process.file.full_path. Shells and script hosts at the bottom of the stack are leads."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the filter query, the consumer command and the binding from your test.",
+        "Document how to list and remove subscriptions during a response: in PowerShell, Get-CimInstance against the root\\subscription namespace for the classes __EventFilter, CommandLineEventConsumer and __FilterToConsumerBinding, then remove the binding, consumer and filter with Remove-CimInstance.",
+        "Remove your test subscription that way, confirm it is gone by listing again, and add T1546.003 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find the filter, consumer and binding events",
+      "answer": "Three Sysmon events within seconds of each other: 19 for the filter (with its WMI query), 20 for the consumer (with its command line) and 21 for the binding (naming both). All carry the names the Atomic test used."
+    },
+    {
+      "question": "What command does the consumer run?",
+      "answer": "In the event 20 details: the CommandLineTemplate of the consumer, a benign program from the Atomic test definition."
+    },
+    {
+      "question": "Which processes in your lab have WmiPrvSE.exe as a parent?",
+      "answer": "Unique to your lab. Expect some management and monitoring tools. When the subscription's trigger fires you should also see the consumer's command with WmiPrvSE.exe or scrcons.exe (for script consumers) as the parent."
+    }
+  ]
+}
