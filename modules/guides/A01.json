@@ -1,0 +1,107 @@
+{
+  "module": "A01",
+  "minutes": 90,
+  "objective": "By the end of this module you can explain the parts of Active Directory a hunter cares about, tell which events a domain logon writes on the domain controller versus the workstation, check your audit policy for gaps, and list your Tier 0 accounts.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Active Directory (AD) is the phone book and the gatekeeper of a Windows network. It holds every user, computer and group, and its domain controllers (DCs) decide who can log on where. Nearly every serious Windows intrusion ends with the attacker controlling AD.",
+        "This tier assumes Foundations and Endpoint. You need: a domain account, the workstation, the server, access to the DC's Security log in your SIEM and your notes. Plan on 30 minutes of reading, 10 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the parts of a domain",
+      "paragraphs": [
+        "A domain is a group of users and computers that share one directory, such as lab.local. Domain controllers are the servers that hold the directory and answer logon requests. Users and computers are both accounts; computer accounts end with a dollar sign, such as WS01$.",
+        "Groups collect accounts so permissions can be given once. Domain Admins, Enterprise Admins and Administrators on the DC can control the whole domain.",
+        "When you log on to a workstation with a domain account, the workstation asks the DC to check your password. That means the DC sees every domain logon in the network, which is why its Security log is the most valuable log you have."
+      ]
+    },
+    {
+      "heading": "Concepts: audit policy and Tier 0",
+      "paragraphs": [
+        "Windows only logs what its audit policy says. The important subcategories for AD hunting are: Credential Validation, Kerberos Authentication Service and Kerberos Service Ticket Operations (logon checks on the DC), Logon and Special Logon (on every host), Security Group Management and User Account Management (account changes), and Directory Service Changes and Directory Service Access (changes to AD objects).",
+        "Check the current policy on a host with auditpol /get /category:* in an admin prompt. Success and Failure should both be on for the subcategories above.",
+        "Tier 0 means anything that controls the domain: DCs, Domain and Enterprise Admins, the accounts that manage them, and systems such as backup or identity servers that can change them. Activity involving Tier 0 always deserves the closest look."
+      ],
+      "tip": "Event 4624 on the workstation records the logon to that machine. Events 4768, 4769 and 4776 on the DC record the domain checking the credentials. You need both sides to follow an attacker."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Log on to the workstation with a domain account.",
+        "Open a file share on the server, such as \\\\server\\share, and open one file.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: two sides of one logon",
+      "queries": [
+        {
+          "label": "Your logon on the DC",
+          "query": "target.user.userid = \"youruser\" AND principal.hostname = /dc/ nocase",
+          "explain": [
+            {
+              "part": "target.user.userid = \"youruser\"",
+              "meaning": "Replace with your domain account name, without the domain part, as your parser stores it."
+            },
+            {
+              "part": "principal.hostname = /dc/ nocase",
+              "meaning": "Events written by the domain controller. Replace dc with part of your DC's name. Some parsers put the logging host in observer.hostname instead."
+            },
+            {
+              "part": "What to read",
+              "meaning": "Stack by metadata.product_event_type: expect 4768, 4769 and possibly 4776."
+            }
+          ]
+        },
+        {
+          "label": "Your logon on the workstation and server",
+          "query": "target.user.userid = \"youruser\" AND metadata.product_event_type = \"4624\"",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = \"4624\"",
+              "meaning": "Successful logon on the machine you logged on to."
+            },
+            {
+              "part": "What to read",
+              "meaning": "target.hostname shows which machine. Expect the workstation (interactive logon) and the server (network logon for the share)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: audit policy and admins",
+      "steps": [
+        "Run auditpol /get /category:* on the DC and write down which of the subcategories in the concepts section are not set to Success and Failure.",
+        "List Domain Admins with net group \"Domain Admins\" /domain, or in Active Directory Users and Computers.",
+        "For each member, search USER_LOGIN with that account over 30 days and note the last logon time and host."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write an audit policy gap list for your DC: each missing subcategory and the Group Policy setting that turns it on.",
+        "Write your Tier 0 list: DCs, admin accounts and anything that can change them.",
+        "Apply the audit policy fixes in your lab and confirm the new events appear."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which event IDs did your logon create on the DC versus the workstation?",
+      "answer": "On the DC: 4768 (TGT for your logon), 4769 (service tickets for the workstation and the server share) and possibly 4776 if NTLM was used. On the workstation: 4624 logon type 2 or 11, and 4672 if the account is an admin. On the server: 4624 type 3 for the share."
+    },
+    {
+      "question": "Check your audit policy: which Kerberos, logon and directory service subcategories are enabled?",
+      "answer": "Answers vary. Default Windows domains often leave Directory Service Changes and detailed Kerberos subcategories off, and some lack Failure auditing. Any subcategory from the concepts section not set to Success and Failure is a gap."
+    },
+    {
+      "question": "List every account in Domain Admins and when each last logged on",
+      "answer": "Your own admin account, the built-in Administrator and any other admin you created. Each should have a known last logon; a Domain Admin logging on to workstations is itself a finding."
+    }
+  ]
+}
