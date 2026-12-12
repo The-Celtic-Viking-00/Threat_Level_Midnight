@@ -1,0 +1,108 @@
+{
+  "module": "E05",
+  "minutes": 85,
+  "objective": "By the end of this module you can find a new scheduled task in Windows Security and process events, read its name, trigger and action, name the account that created it, prove whether it ran, and explain how to baseline normal tasks.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Scheduled tasks run a program at a time or on an event, such as every hour or at logon. Windows uses hundreds of them for updates and maintenance, which makes them a good hiding place for attacker persistence (T1053.005).",
+        "You need: Atomic Red Team access to the Windows workstation, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: tasks and their events",
+      "paragraphs": [
+        "A task has a name and folder (such as \\Microsoft\\Windows\\UpdateOrchestrator), one or more triggers (when it runs) and one or more actions (what it runs). It is stored as XML, and Windows logs the XML when the task is created.",
+        "Security event 4698 means a task was created, 4699 deleted, 4700 enabled, 4701 disabled and 4702 updated. These need the audit policy Audit Other Object Access Events turned on. In UDM a creation is often SCHEDULED_TASK_CREATION, with the event ID in metadata.product_event_type.",
+        "Tasks are created with schtasks.exe, PowerShell (Register-ScheduledTask) or directly through the Task Scheduler interface, so the process launch event varies but the 4698 event does not."
+      ]
+    },
+    {
+      "heading": "Concepts: reading the task XML",
+      "paragraphs": [
+        "In the XML, the Exec element's Command and Arguments are the action. The trigger elements, such as LogonTrigger or TimeTrigger, say when. The Principal element says which account it runs as: SYSTEM means full control of the machine.",
+        "Red flags: an action in a user-writable folder, an action that is a script host or PowerShell with encoded arguments, a task outside the \\Microsoft\\ folder with a Microsoft-looking name, or a task running as SYSTEM that a normal user created."
+      ],
+      "tip": "When a task runs, its process is started by the Task Scheduler service, so the parent is svchost.exe. That is why the action's process does not point back to schtasks.exe."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Confirm that Audit Other Object Access Events is enabled on the workstation, or note that you will rely on Sysmon only.",
+        "Write the current local and UTC time in your notes.",
+        "Run the Atomic Red Team test for T1053.005 that creates a scheduled task running a benign program. Write down the test number and time.",
+        "Leave the task in place until you have found it run, then run the cleanup. Wait about 5 minutes before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: find the task",
+      "queries": [
+        {
+          "label": "Task created (Security 4698)",
+          "query": "metadata.product_event_type = \"4698\"",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = \"4698\"",
+              "meaning": "The Windows event ID for task created, as text in quotes."
+            },
+            {
+              "part": "What to read",
+              "meaning": "The task name and XML, which your parser may put in target.resource.name and a description or additional field. Note the account in principal.user.userid."
+            }
+          ]
+        },
+        {
+          "label": "schtasks.exe creating a task",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\schtasks\\.exe$/ nocase AND target.process.command_line = /\\/create/ nocase",
+          "explain": [
+            {
+              "part": "\\/create",
+              "meaning": "The /create switch. The slash is escaped because slashes mark the edges of a regex."
+            },
+            {
+              "part": "What to read",
+              "meaning": "The command line holds /tn (task name), /tr (task run, the action) and /sc (schedule, the trigger)."
+            }
+          ]
+        },
+        {
+          "label": "Did it run?",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\svchost\\.exe$/ nocase AND target.process.file.full_path = /benign-program-name/ nocase",
+          "explain": [
+            {
+              "part": "principal.process.file.full_path = /\\\\svchost\\.exe$/",
+              "meaning": "Tasks are started by the Task Scheduler service, which runs inside svchost.exe."
+            },
+            {
+              "part": "target.process.file.full_path",
+              "meaning": "Replace benign-program-name with the program from the task's action."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the task's name, trigger, action and creator, and the time it first ran.",
+        "Explain how you would baseline normal scheduled tasks on a server: export the task list with its XML now, store it, and compare against it regularly. New tasks, changed actions and tasks outside \\Microsoft\\ are the leads.",
+        "Add T1053.005 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "What is the task's name, trigger and action?",
+      "answer": "From the 4698 XML or the schtasks command line: the task name from /tn, the trigger from /sc (for example ONLOGON or MINUTE) and the action from /tr, all as set by the Atomic test."
+    },
+    {
+      "question": "Which account created it?",
+      "answer": "principal.user.userid on the 4698 event and on the schtasks process launch: the account you ran the test as."
+    },
+    {
+      "question": "Did the task actually run? Find the process it launched",
+      "answer": "A PROCESS_LAUNCH of the action's program with svchost.exe as parent, at the time the trigger fired. If the trigger is at logon, it appears at your next logon."
+    }
+  ]
+}
