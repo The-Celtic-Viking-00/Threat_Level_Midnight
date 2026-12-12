@@ -1,0 +1,75 @@
+{
+  "module": "R01",
+  "minutes": 75,
+  "objective": "By the end of this module you can name the stages of the incident response lifecycle, describe the roles in a response, check your lab's readiness to isolate hosts, restore them and keep their logs, and write a one-page incident response plan.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Hunting finds the attacker. Incident response (IR) removes them and gets you back to normal, without losing evidence or tipping them off too early. This final tier walks the whole lifecycle using the campaign you hunted in P15.",
+        "There is no attack. You need: admin access to every lab host and the AWS console, your snapshot or backup settings, your SIEM and your notes. Plan on 30 minutes of reading, 30 minutes checking readiness and 15 minutes of writing."
+      ]
+    },
+    {
+      "heading": "Concepts: the lifecycle",
+      "paragraphs": [
+        "NIST's incident handling guide (SP 800-61) describes the classic lifecycle: preparation; detection and analysis; containment, eradication and recovery; and post-incident activity (lessons learned). Revision 3 of the guide, published in 2025, maps response onto the NIST Cybersecurity Framework 2.0 functions, but the same stages still describe the work.",
+        "Preparation is everything you do before an incident: plans, access, tools, backups, logging. Detection and analysis is what the hunting tiers taught. Containment stops the spread, eradication removes the attacker, recovery restores normal service, and lessons learned make the next incident shorter."
+      ]
+    },
+    {
+      "heading": "Concepts: roles and preparation in a lab",
+      "paragraphs": [
+        "In a team: an incident lead who makes decisions and keeps the timeline, analysts who investigate, someone for communications, and decision makers who approve disruptive actions such as taking systems offline. In your lab you play every role, but writing them down reminds you which decisions you are making.",
+        "Preparation for a home lab means: you can reach and isolate every host quickly (security groups, firewall rules), you have snapshots or backups to restore from, logs leave every host in real time so a wipe does not erase them, and you have short playbooks for the common cases."
+      ],
+      "tip": "Test a restore before you need it. A backup you have never restored is a hope, not a plan."
+    },
+    {
+      "heading": "Check: readiness",
+      "steps": [
+        "For each lab host, write how you would isolate it in under five minutes: for EC2, a quarantine security group with no rules; for on-premises style hosts, a firewall rule or disabling the network adapter.",
+        "For each host, confirm a recent snapshot or backup exists and when it was taken. Restore one test snapshot to prove it works.",
+        "For each host, list the logs that are forwarded to the SIEM and the ones that are not. Anything not forwarded would be lost if the host were wiped.",
+        "Confirm you have admin access to every host and to the AWS account through a break-glass account that does not depend on the lab's AD."
+      ]
+    },
+    {
+      "heading": "Check: logs that would be lost",
+      "queries": [
+        {
+          "label": "Which hosts send which sources",
+          "query": "principal.hostname != \"\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Over the last 24 hours, group by principal.hostname and metadata.log_type. Each host should show every source you expect. A missing source is a log that only lives on the host."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write your lab's incident response plan on one page: roles, how to declare an incident, how to isolate each host type, where backups are, where evidence goes, and who approves what (you, for now).",
+        "List the readiness gaps you found and how you will fix them.",
+        "Keep the plan with your case log template from P01."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Can you isolate each lab host quickly? How?",
+      "answer": "Per host: an EC2 quarantine security group, a firewall rule, or disabling the adapter, with the exact steps. If any host cannot be isolated quickly, that is a gap."
+    },
+    {
+      "question": "Do you have snapshots or backups of every host?",
+      "answer": "Your snapshot or backup schedule per host, with the date of the latest and the result of your test restore."
+    },
+    {
+      "question": "Which logs would you lose if a host were wiped?",
+      "answer": "Any log source not forwarded in real time, for example application logs, PowerShell logs if not collected, or Linux logs outside the forwarder's configuration."
+    }
+  ]
+}
