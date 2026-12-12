@@ -1,0 +1,95 @@
+{
+  "module": "P10",
+  "minutes": 110,
+  "objective": "By the end of this module you can follow the classic AD attack path from one user to the whole domain, pinpoint the moment admin rights were gained, list every credential the attacker could now hold, and write a domain recovery plan in the right order.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "This is the attack path behind many of the worst real incidents: guess one password (A06), crack a service account (A08), use it to reach a server (A13 or A11), then pull every hash from the DC (A19). From one weak password to total control.",
+        "You need: Kali, the workstation, server and DC, test accounts and a test service account with an SPN, your SIEM, a fresh case log and your notes. Plan on 15 minutes of reading, 30 minutes of setup on an earlier day, 50 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: privilege steps",
+      "paragraphs": [
+        "Write each step as: from identity, to identity, by technique. For example: no access to user1 by spraying; user1 to svc_test by Kerberoasting and offline cracking; svc_test to admin on the server by its local admin rights; admin to all hashes by DCSync, if svc_test held replication rights or led to an account that did.",
+        "The moment admin rights were gained is the first event performed with an admin credential. Everything after it is in scope for a full reset."
+      ]
+    },
+    {
+      "heading": "Concepts: what the attacker now holds",
+      "paragraphs": [
+        "After DCSync, assume every password hash in the domain is known, including krbtgt (which allows forged tickets, P11), all service accounts, all computer accounts and the DSRM password if it was synced.",
+        "After LSASS or SAM access on any host, add the credentials of everyone who logged on there and the local admin password."
+      ],
+      "tip": "Recovery order matters: remove the attacker's access paths first, then reset krbtgt twice, then everything else. Resetting user passwords while the attacker still has a foothold just gives them the new ones."
+    },
+    {
+      "heading": "Lab: set the scenario (an earlier day)",
+      "steps": [
+        "Prepare test accounts, including a test service account with an SPN and a weak password that is admin on the server and, for the lab only, has replication rights.",
+        "Run in order: spray (A06), Kerberoast the service account (A08), use it to reach the server's admin share (A13), then DCSync one test account (A19).",
+        "Remove the replication rights and SPN, reset all test passwords.",
+        "Hunt on a later day with a fresh case log."
+      ]
+    },
+    {
+      "heading": "Hunt: from one user to the domain",
+      "queries": [
+        {
+          "label": "The spray (first compromised account)",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"BLOCK\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Group by principal.ip and count distinct target.user.userid. Then find the ALLOW from that IP: the first compromised account."
+            }
+          ]
+        },
+        {
+          "label": "Kerberoast by that account",
+          "query": "metadata.product_event_type = \"4769\" AND principal.user.userid = /user1/ nocase",
+          "explain": [
+            {
+              "part": "principal.user.userid",
+              "meaning": "Replace with the first compromised account. Look for RC4 tickets for the service account."
+            }
+          ]
+        },
+        {
+          "label": "Service account use and DCSync",
+          "query": "target.user.userid = /svc_test/ nocase OR principal.user.userid = /svc_test/ nocase OR metadata.product_event_type = \"4662\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Shows the service account's logons and admin share use, plus replication events. Narrow 4662 to replication GUIDs as in A19."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write the privilege path as a list of steps, each with identity, technique, time and evidence.",
+        "List every credential the attacker could now hold.",
+        "Write a full domain recovery plan with an order of operations: contain the entry points, remove attacker persistence and rights, reset krbtgt twice with replication time between, reset all privileged and service accounts, then all users and computers, then hunt for forged ticket use."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find the first compromised account",
+      "answer": "The account that succeeded during the spray: a USER_LOGIN ALLOW from the Kali IP after many failures across accounts."
+    },
+    {
+      "question": "Trace each privilege step to Domain Admin",
+      "answer": "user1 (spray) requests an RC4 ticket for svc_test (Kerberoast); svc_test logs on to the server and writes to ADMIN$ (admin on the server); svc_test's replication rights are used in a 4662 from a non-DC (DCSync, domain-wide)."
+    },
+    {
+      "question": "List every credential the attacker could now hold",
+      "answer": "After DCSync: every domain hash, including krbtgt, all users, service and computer accounts. Plus anything cached on hosts the attacker reached."
+    }
+  ]
+}
