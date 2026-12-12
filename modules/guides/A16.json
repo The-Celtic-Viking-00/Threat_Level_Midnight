@@ -1,0 +1,112 @@
+{
+  "module": "A16",
+  "minutes": 85,
+  "objective": "By the end of this module you can find RDP logons by logon type and RDP-specific logs, map every hop of an RDP chain with source, target, account and time, spot hops that are new for an account, and recommend RDP restrictions.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Remote Desktop (RDP) gives an attacker a full graphical session on another machine, just like an admin (T1021.001). Chained hops, such as workstation to server to another host, are common in real intrusions. Following them is mostly about joining logon events across hosts.",
+        "You need: a test account allowed to use RDP, the workstation, the server and one more lab host, your SIEM, firewall logs and your notes. Plan on 20 minutes of reading, 15 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: RDP in the logs",
+      "paragraphs": [
+        "A successful RDP logon writes 4624 with logon type 10 (RemoteInteractive) on the target. A reconnection to an existing session may be type 7. The source IP is in the event, which in UDM becomes principal.ip.",
+        "RDP has its own logs too. Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational event 1149 records a successful network authentication with the source IP. LocalSessionManager/Operational event 21 is session logon, 24 is disconnect and 25 is reconnect.",
+        "The firewall shows connections on TCP port 3389, which tells you which hosts accept RDP and from where."
+      ]
+    },
+    {
+      "heading": "Concepts: unusual paths",
+      "paragraphs": [
+        "In most networks, RDP flows from admin workstations or jump hosts to servers. Server to workstation, workstation to workstation, or a server reaching out to many hosts are unusual.",
+        "An account using RDP to a host for the first time is the strongest single lead, especially for admin accounts."
+      ],
+      "tip": "Keep a running table of account, source and target for type 10 logons. It doubles as your RDP baseline and your lateral movement map."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, and the IP of each host.",
+        "RDP from the workstation to the server with the test account. Write the time.",
+        "From inside that session, RDP on to a third lab host. Write the time.",
+        "Log off both sessions. Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: map the hops",
+      "queries": [
+        {
+          "label": "RDP logons",
+          "query": "metadata.product_event_type = \"4624\" AND additional.fields[\"LogonType\"] = \"10\"",
+          "explain": [
+            {
+              "part": "additional.fields[\"LogonType\"] = \"10\"",
+              "meaning": "Logon type 10 is RemoteInteractive, meaning RDP. Check the key name your parser uses."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.ip (source), target.hostname (where the session opened), target.user.userid and the time."
+            }
+          ]
+        },
+        {
+          "label": "RDP authentication events",
+          "query": "metadata.product_event_type = \"1149\"",
+          "explain": [
+            {
+              "part": "1149",
+              "meaning": "RemoteConnectionManager successful authentication. Confirm the log source is TerminalServices."
+            }
+          ]
+        },
+        {
+          "label": "Firewall view of RDP",
+          "query": "target.port = 3389 AND security_result.action = \"ALLOW\"",
+          "explain": [
+            {
+              "part": "target.port = 3389",
+              "meaning": "The RDP port."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Stack by principal.ip and target.ip over 30 days to see which hosts accept RDP from where."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: new hops",
+      "steps": [
+        "Put your hops in a table: time, source, target, account.",
+        "For each hop, search type 10 logons for that account and target over 30 days. A hop seen for the first time is new.",
+        "Mark any hop that goes against the normal direction, such as server to workstation."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Map every RDP hop from your test with source, target, account and time.",
+        "Recommend RDP restrictions: allow 3389 only from admin hosts or a jump host, require Network Level Authentication, limit the Remote Desktop Users group, and alert on new account and target pairs.",
+        "Add T1021.001 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Map every RDP hop with source, target, account and time",
+      "answer": "Hop 1: workstation IP to server, type 10, test account, at your first time. Hop 2: server IP to the third host, type 10, same account, at your second time. Each has a matching 1149 on its target."
+    },
+    {
+      "question": "Is any hop new for that account?",
+      "answer": "In a fresh lab, both are likely new for the test account. The server-to-third-host hop is the more unusual direction."
+    },
+    {
+      "question": "Which hosts accept RDP from where, according to the firewall?",
+      "answer": "From the firewall's 3389 allows: often every host accepts RDP from everywhere inside the lab. Record it; that is the problem your recommendations fix."
+    }
+  ]
+}
