@@ -1,0 +1,98 @@
+{
+  "module": "E14",
+  "minutes": 90,
+  "objective": "By the end of this module you can explain process injection in plain terms, find CreateRemoteThread and process access events in Sysmon, judge whether a source process should ever touch the target, and explain why memory analysis is needed to see the full picture.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Process injection means running code inside another, already running process (T1055). The code then looks like part of that trusted process: its network connections, file access and memory belong to, for example, explorer.exe instead of the attacker's tool.",
+        "You need: Atomic Red Team access to the Windows workstation, a test process you start yourself (such as Notepad), your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: how injection shows up",
+      "paragraphs": [
+        "Most injection follows the same steps: open the target process with enough rights, write code into its memory, then make it run that code, often by creating a new thread in it. Logs can see the first and last steps, rarely the middle.",
+        "Sysmon event 10 (ProcessAccess) records one process opening another, with the access rights it asked for as a hex number called GrantedAccess. Sysmon event 8 (CreateRemoteThread) records one process starting a thread inside another.",
+        "In UDM, event 10 often maps to PROCESS_OPEN and event 8 to PROCESS_INJECTION. The process doing it is principal.process and the victim is target.process."
+      ]
+    },
+    {
+      "heading": "Concepts: access rights",
+      "paragraphs": [
+        "GrantedAccess 0x1FFFFF means full access, which can do anything. Rights that include writing memory and creating threads, such as 0x1F0FFF or values containing 0x0020 (write) with 0x0002 (create thread), are what injection needs.",
+        "Many legitimate tools open other processes: antivirus, monitoring and the system itself. So baseline which source processes open which targets in your lab, then look for new pairs."
+      ],
+      "tip": "Event 10 is extremely noisy without filtering. A good Sysmon config only logs access to sensitive targets such as lsass.exe, which F-tier and A-tier credential modules also rely on."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Confirm your Sysmon config logs events 8 and 10 for the test process.",
+        "Write the current local and UTC time in your notes, then start the test process, such as Notepad.",
+        "Run an Atomic Red Team test for T1055 that injects into that test process. Write down the test number and time.",
+        "Close the test process and run any cleanup. Wait about 5 minutes before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: thread and access",
+      "queries": [
+        {
+          "label": "Remote threads",
+          "query": "metadata.event_type = \"PROCESS_INJECTION\" OR metadata.product_event_type = \"8\"",
+          "explain": [
+            {
+              "part": "PROCESS_INJECTION or 8",
+              "meaning": "Sysmon CreateRemoteThread, by UDM type or event ID."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.process.file.full_path (who created the thread) and target.process.file.full_path (the victim)."
+            }
+          ]
+        },
+        {
+          "label": "Full-access opens",
+          "query": "metadata.event_type = \"PROCESS_OPEN\" AND NOT principal.process.file.full_path = /\\\\(msmpeng|csrss|lsass|svchost|wininit|services)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"PROCESS_OPEN\"",
+              "meaning": "Sysmon event 10: one process opened another."
+            },
+            {
+              "part": "NOT principal.process.file.full_path",
+              "meaning": "Removes common system and antivirus sources so the rest stand out. Adjust this list from your own baseline."
+            },
+            {
+              "part": "What to read",
+              "meaning": "The GrantedAccess value, often in additional fields. Stack source and target pairs over 7 days."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the source and target process, access rights and thread event from your test.",
+        "Describe why injection is hard to see in logs alone: logs show that a process opened another and started a thread, but not the code that ran. Memory analysis of the target process would show the injected code itself.",
+        "Add T1055 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which process created a thread in another process?",
+      "answer": "The Atomic test's process (often PowerShell or a small test binary) as principal and your test process, such as notepad.exe, as target, in an event 8 or PROCESS_INJECTION."
+    },
+    {
+      "question": "Is that source process one that should ever do this?",
+      "answer": "No. A user's PowerShell or an unknown binary starting threads inside Notepad has no legitimate reason. Only debuggers, some security tools and the system itself normally do this."
+    },
+    {
+      "question": "Which processes in your lab open others with full access rights?",
+      "answer": "Expect antivirus, system processes and monitoring agents. Anything else asking for 0x1FFFFF, especially against lsass.exe or browsers, needs an explanation."
+    }
+  ]
+}
