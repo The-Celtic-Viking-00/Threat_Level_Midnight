@@ -1,0 +1,82 @@
+{
+  "module": "R06",
+  "minutes": 100,
+  "objective": "By the end of this module you can collect evidence from a compromised host in order of volatility, capture memory and a triage collection, hash every evidence file and keep a chain of custody, and compare host artifacts with what the SIEM showed.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Logs tell you a lot, but not everything. The host itself holds memory, file system records, registry hives and local logs that never reached the SIEM. Collecting them correctly, before they change, is the bridge from hunting to forensics.",
+        "No new attack. Use a host that still holds activity from an earlier campaign module. You need: admin access to it, collection tools obtained from their official projects, external or network storage for evidence, your notes and a chain of custody form. Plan on 25 minutes of reading, 55 minutes of collection and 20 minutes of writing."
+      ]
+    },
+    {
+      "heading": "Concepts: order of volatility",
+      "paragraphs": [
+        "Collect the most fragile evidence first. Memory changes every second and vanishes on reboot; running processes and network connections live there. Then temporary files, then disk, then logs and backups, which last longest.",
+        "So: memory first, then a triage collection of key disk artifacts, then a full disk image if you need it. On a cloud instance, a volume snapshot (R05) is the disk image."
+      ]
+    },
+    {
+      "heading": "Concepts: tools",
+      "paragraphs": [
+        "Memory: WinPmem or DumpIt on Windows, AVML on Linux, each writing a raw memory image. Triage collection: KAPE on Windows collects a targeted set of artifacts (event logs, registry hives, prefetch, browser history, the file system's master file table) in minutes. Velociraptor can do both memory and triage collection across many hosts from a central server.",
+        "Write evidence to external or network storage, never to the compromised host's own disk, so you do not overwrite deleted data."
+      ]
+    },
+    {
+      "heading": "Concepts: hashing and chain of custody",
+      "paragraphs": [
+        "Hash each evidence file with SHA-256 as soon as it is created and record the hash. Anyone can later re-hash the file to prove it has not changed.",
+        "Chain of custody records who collected what, when, from where, with which tool and hash, and every time it was handed over or copied. In a home lab it is practice; in real cases it can decide whether evidence is accepted."
+      ],
+      "tip": "Write down the host's current time and its offset from UTC before collecting. Artifact timestamps are only useful if you know the clock they came from."
+    },
+    {
+      "heading": "Collect: memory and triage",
+      "steps": [
+        "Record the host name, IP, current time and UTC offset, and your name in the chain of custody form.",
+        "Capture memory to external or network storage with WinPmem, DumpIt or AVML. Hash the image and record it.",
+        "Run a triage collection with KAPE or Velociraptor to the same storage. Hash the output and record it.",
+        "If needed, take a disk image or volume snapshot. Record the hash or snapshot ID."
+      ]
+    },
+    {
+      "heading": "Compare: host versus SIEM",
+      "queries": [
+        {
+          "label": "What the SIEM saw on that host",
+          "query": "principal.hostname = /compromised-host/ nocase",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Over the campaign window, list the processes, files and connections the SIEM recorded. Compare with the triage collection: prefetch, the master file table and local logs may show items the SIEM never received."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Complete the chain of custody record for every evidence item.",
+        "Write an evidence summary: what was collected, hashes, storage location, and what the host artifacts showed that the SIEM did not.",
+        "Keep the memory image for R07."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Capture memory and a triage collection from the host",
+      "answer": "A memory image file and a triage collection folder or archive on external or network storage, each named with host and time."
+    },
+    {
+      "question": "Hash every evidence file and log it",
+      "answer": "A SHA-256 hash for each evidence file, recorded in the chain of custody form with time, tool and collector."
+    },
+    {
+      "question": "Compare host artifacts with what the SIEM showed: what's new?",
+      "answer": "Commonly: prefetch entries for executed tools, file system records of deleted files, local log entries not forwarded, and registry values written before logging started. List each one."
+    }
+  ]
+}
