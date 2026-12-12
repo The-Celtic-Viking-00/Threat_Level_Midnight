@@ -1,0 +1,99 @@
+{
+  "module": "P08",
+  "minutes": 100,
+  "objective": "By the end of this module you can hunt over days and weeks instead of minutes, find a destination contacted once a day every day, total the data sent to it, explain why short-window searches miss it, and write a scheduled long-window hunt.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Patient attackers check in rarely and send little at a time: a beacon every few hours, or a small transfer each day (T1029 Scheduled Transfer, T1048 Exfiltration Over Alternative Protocol, over the C2 channel T1071.001). Searches over 10 minutes or an hour never see enough to notice.",
+        "You need: a C2 implant set up per its documentation with a long sleep, a lab host, the Kali box, your SIEM, a fresh case log and your notes. The scenario runs for a week. Plan on 15 minutes of reading, 15 minutes of setup, 50 minutes of hunting at the end and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: long-tail analysis",
+      "paragraphs": [
+        "Over a week, count for each host and external destination: on how many distinct days it was contacted, how many connections in total, and the total bytes sent. A destination contacted on all 7 days with very few connections each day is unusual; normal sites are either contacted constantly or rarely.",
+        "Rare destinations matter too: those contacted by only one host in the whole lab, over the whole week, are leads (as in F17)."
+      ]
+    },
+    {
+      "heading": "Concepts: why short windows fail",
+      "paragraphs": [
+        "A beacon every 6 hours produces 4 connections a day. In any one-hour search it is one event among thousands. Only by stretching the window and grouping by destination does it stand out.",
+        "Long-window searches are slower and costlier, so schedule them, for example weekly, rather than running them by hand."
+      ],
+      "tip": "Exclude well-known update and telemetry destinations by domain before counting. They are also regular, but they are contacted by every host."
+    },
+    {
+      "heading": "Lab: set the scenario",
+      "steps": [
+        "Set a C2 implant on a lab host to a long sleep, such as several hours with jitter, calling back to Kali.",
+        "Each day for a week, have it send a small fake file.",
+        "At the end of the week, remove the implant.",
+        "Hunt the following day with a fresh case log."
+      ]
+    },
+    {
+      "heading": "Hunt: over a week",
+      "queries": [
+        {
+          "label": "External connections from the lab host",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND principal.hostname = /labhost/ nocase AND NOT target.ip = \"10.0.0.0/8\"",
+          "explain": [
+            {
+              "part": "Time range",
+              "meaning": "Set to the full 7 days."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Group by target.ip and count distinct days, total connections and total network.sent_bytes."
+            }
+          ]
+        },
+        {
+          "label": "Destinations seen by only one host",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND NOT target.ip = \"10.0.0.0/8\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Group by target.ip and count distinct principal.hostname over 7 days. Destinations with a count of 1 are rare."
+            }
+          ]
+        },
+        {
+          "label": "Total sent to the suspect",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND target.ip = \"198.51.100.20\"",
+          "explain": [
+            {
+              "part": "target.ip",
+              "meaning": "Replace with the suspect destination. Sum network.sent_bytes across the week."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the destination, the days contacted, the connections per day and the total data sent.",
+        "Show why a one-hour search would have missed it: run the first search over one hour and note the result.",
+        "Write a weekly long-window hunt you can run on a schedule: destinations contacted on 5 or more of 7 days by one host, with fewer than 10 connections a day, excluding known services. Add T1029 and T1048 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which destination appears exactly once a day, every day?",
+      "answer": "The Kali IP, contacted by the implant process on the lab host on every day of the week, a few times a day."
+    },
+    {
+      "question": "How much data went out in total?",
+      "answer": "The sum of network.sent_bytes to the Kali IP across the week: roughly the size of the fake files plus the beacon overhead."
+    },
+    {
+      "question": "Would your short-window searches have missed it?",
+      "answer": "Yes. In any one-hour window the implant makes at most one or two connections, indistinguishable from background traffic. Only grouping by destination across days reveals it."
+    }
+  ]
+}
