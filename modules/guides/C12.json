@@ -1,0 +1,111 @@
+{
+  "module": "C12",
+  "minutes": 85,
+  "objective": "By the end of this module you can explain what a web shell is and how it is planted, find new script files in a web root, spot the web server process launching shells or commands, name the IP that used the web shell, and respond to a suspected web shell.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "A web shell is a small script placed on a web server that runs commands sent to it in web requests (T1505.003). It turns a one-time exploit or upload bug into lasting access. Because it is just another web page, it blends into normal traffic.",
+        "You need: the lab web server with Sysmon, a harmless test script, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: how they arrive and behave",
+      "paragraphs": [
+        "Web shells are planted through file upload bugs, exploited vulnerabilities (C11), stolen admin credentials or compromised deployment pipelines. They are usually written in the server's language: .php, .aspx, .jsp.",
+        "When used, the web server's process launches a shell or command. On Windows IIS that is w3wp.exe starting cmd.exe or powershell.exe; on Linux, apache2, httpd, nginx (through PHP-FPM) or a Java process starting sh or bash. Web servers rarely need to do this."
+      ]
+    },
+    {
+      "heading": "Concepts: the three traces",
+      "paragraphs": [
+        "1: a new script file in the web root (Sysmon 11 or Sysmon for Linux file creation), often with an odd name or in an uploads folder. 2: requests to that file in web and WAF logs, often POSTs from one or a few IPs. 3: the web server process as parent of shell processes, at the same times as those requests.",
+        "Joining the three by host and time tells the whole story: when it arrived, who used it and what they ran."
+      ],
+      "tip": "Web server process to shell is one of the highest-confidence endpoint signals. A saved search for it pays off in every environment."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, and your client IP.",
+        "Place a harmless test script in the lab web root that runs whoami and prints the result.",
+        "Request it once or twice from your client.",
+        "Delete the script. Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: file, request, process",
+      "queries": [
+        {
+          "label": "New script files in the web root",
+          "query": "metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /(inetpub\\\\wwwroot|\\/var\\/www).*\\.(php|aspx?|jsp|jspx)$/ nocase",
+          "explain": [
+            {
+              "part": "(inetpub\\\\wwwroot|\\/var\\/www)",
+              "meaning": "The default web roots on Windows IIS and Linux. Adjust to your server."
+            },
+            {
+              "part": "\\.(php|aspx?|jsp|jspx)$",
+              "meaning": "A script extension. aspx? matches asp and aspx."
+            }
+          ]
+        },
+        {
+          "label": "Web server launching shells",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /(\\\\w3wp\\.exe|\\/(apache2|httpd|nginx|php-fpm[0-9.]*|java))$/ nocase AND target.process.file.full_path = /(\\\\(cmd|powershell)\\.exe|\\/(ba)?sh)$/ nocase",
+          "explain": [
+            {
+              "part": "principal.process.file.full_path",
+              "meaning": "The parent is a web server or app server process, Windows or Linux."
+            },
+            {
+              "part": "php-fpm[0-9.]*",
+              "meaning": "php-fpm with an optional version number such as php-fpm8.2."
+            },
+            {
+              "part": "target.process.file.full_path",
+              "meaning": "The child is a Windows shell or a Linux sh or bash."
+            }
+          ]
+        },
+        {
+          "label": "Who requested the file",
+          "query": "metadata.event_type = \"NETWORK_HTTP\" AND target.url = /name-of-test-script/ nocase",
+          "explain": [
+            {
+              "part": "target.url",
+              "meaning": "Replace with your test script's name."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.ip, network.http.method and the response code."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the file, the requests and the commands, with times, as one chain.",
+        "Write a response checklist for a suspected web shell: preserve the file and logs, block the source IPs, find how it was planted, search all web servers for other new script files, remove it, patch the entry point and reset any credentials the server held.",
+        "Add T1505.003 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which new file appeared in the web root?",
+      "answer": "A FILE_CREATION for your test script under the web root, written by your editor, copy command or upload process."
+    },
+    {
+      "question": "Did the web server process launch a shell or command?",
+      "answer": "Yes: w3wp.exe (IIS) or the Linux web or PHP process as parent of cmd.exe or sh, running whoami, once per request."
+    },
+    {
+      "question": "Which IP requested the new file?",
+      "answer": "Your client IP, in principal.ip of the NETWORK_HTTP events for the script, with response code 200."
+    }
+  ]
+}
