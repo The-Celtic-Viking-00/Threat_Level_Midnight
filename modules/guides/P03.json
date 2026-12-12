@@ -1,0 +1,105 @@
+{
+  "module": "P03",
+  "minutes": 100,
+  "objective": "By the end of this module you can rebuild the hours before a ransomware attack, from first recon to shadow copy deletion, identify where an alert would have stopped it, and predict which hosts were next.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Ransomware is the end of a campaign, not the start. Before encryption, operators spend hours or days on recon, credential theft, spreading with admin tools and removing backups. Every one of those stages is a chance to stop them; once encryption starts, it is too late.",
+        "You need: Atomic Red Team access to the workstation, server and DC, a snapshotted test server for the last step, your SIEM, a fresh case log and your notes. Plan on 15 minutes of reading, 25 minutes of setup on an earlier day, 50 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the precursors",
+      "paragraphs": [
+        "Recon (A04): domain account and group discovery. Credentials (A09): LSASS access. Spread (A13, A14): admin shares and remote services to reach many hosts. Backup removal (T1490 Inhibit System Recovery): vssadmin delete shadows, wmic shadowcopy delete, wbadmin delete catalog, bcdedit to disable recovery.",
+        "Shadow copy deletion is the last warning before encryption in many real cases. Alerting on it is essential, but by then the attacker already holds admin rights everywhere."
+      ]
+    },
+    {
+      "heading": "Concepts: stopping it early",
+      "paragraphs": [
+        "The earlier the alert, the smaller the damage. A recon alert means one compromised user. An LSASS alert means stolen credentials on one host. An admin share burst means the attacker is spreading. Each later stage multiplies the response effort.",
+        "So the detections to build first are the early ones, even though they are noisier than the late ones."
+      ],
+      "tip": "Run the T1490 test only on a test server you can restore from a snapshot. It deletes recovery data for real."
+    },
+    {
+      "heading": "Lab: set the scenario (an earlier day)",
+      "steps": [
+        "Take a snapshot of the test server.",
+        "Run, in order: the A04 recon tests on the workstation, the A09 LSASS test, the A13 admin share copy to the server, then the Atomic test for T1490 on the test server.",
+        "Restore the test server from the snapshot afterwards.",
+        "Hunt on a later day, starting a fresh case log."
+      ]
+    },
+    {
+      "heading": "Hunt: build the timeline",
+      "queries": [
+        {
+          "label": "Backup removal (work backwards from here)",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /vssadmin.*delete\\s+shadows|shadowcopy\\s+delete|wbadmin.*delete\\s+(catalog|systemstatebackup)|bcdedit.*(recoveryenabled\\s+no|bootstatuspolicy\\s+ignoreallfailures)/ nocase",
+          "explain": [
+            {
+              "part": "vssadmin.*delete\\s+shadows",
+              "meaning": "Deleting shadow copies with vssadmin."
+            },
+            {
+              "part": "shadowcopy\\s+delete",
+              "meaning": "The wmic equivalent."
+            },
+            {
+              "part": "wbadmin.*delete\\s+(catalog|systemstatebackup)",
+              "meaning": "Deleting Windows Server Backup data."
+            },
+            {
+              "part": "bcdedit.*(recoveryenabled\\s+no|bootstatuspolicy\\s+ignoreallfailures)",
+              "meaning": "Turning off Windows recovery options."
+            }
+          ]
+        },
+        {
+          "label": "Everything that account did",
+          "query": "principal.user.userid = \"LAB\\\\user\" OR target.user.userid = \"user\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Replace with the account from the backup removal. Sort by time over the days before to find each earlier stage."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: where could you have stopped it?",
+      "steps": [
+        "Put each stage in your timeline: recon, LSASS, admin share, backup removal, with times and hosts.",
+        "For each stage, write the alert that would have fired (from the earlier modules) and how much time it would have bought.",
+        "From the admin share and recon data, list the hosts the attacker could reach with the credentials they held: those would have been encrypted next."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write the early-warning detections you would put in place first, in priority order, with the module each comes from.",
+        "Record the campaign timeline and the hosts at risk.",
+        "Add T1490 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Build the timeline from first recon to shadow copy deletion",
+      "answer": "Recon commands on the workstation, then LSASS access on the workstation, then an admin share write to the server, then vssadmin delete shadows (or similar) on the test server, all by the test accounts you used."
+    },
+    {
+      "question": "At which stage could you have stopped it, and with what alert?",
+      "answer": "Earliest: the recon burst from a normal user's workstation (A04). Strongest early alert: LSASS access by an unexpected process (A09). The admin share write (A13) is the last point before spread."
+    },
+    {
+      "question": "Which hosts would have been encrypted next?",
+      "answer": "Every host the stolen credentials could reach over admin shares: typically all servers where that admin account has rights, and in a real domain often every machine."
+    }
+  ]
+}
