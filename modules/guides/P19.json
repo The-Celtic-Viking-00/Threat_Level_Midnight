@@ -1,0 +1,126 @@
+{
+  "module": "P19",
+  "minutes": 110,
+  "objective": "By the end of this module you can hunt a ransomware intrusion in the hours before the encryption, where it is still stoppable: you reproduce the pre-encryption chain -- lateral movement, exfiltration and shadow-copy deletion, with no real encryption anywhere -- find each step, and write the report that tells responders where to cut it off.",
+  "attack": {
+    "goal": "Reproduce only the pre-encryption stages of a ransomware intrusion in the lab. Do not run any real encryption -- the goal is the telemetry of the lead-up, not impact.",
+    "steps": [
+      "Snapshot the lab hosts first.",
+      "Move laterally to two lab hosts with a public remote-admin tool, reusing a lab account (T1021.002).",
+      "Stage some files into an archive and push the archive to an external lab host to mimic exfiltration (T1048).",
+      "Run the recovery-sabotage precursor: delete volume shadow copies with vssadmin on a lab host (T1490). Do not encrypt anything.",
+      "Revert the snapshots, then wait a few minutes and hunt from the brief."
+    ],
+    "tooling": "T1021.002, T1048, T1490"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "By the time files are encrypted, the incident is lost; the whole value of hunting ransomware is catching the intrusion in the hours before impact, when it still looks like an ordinary breach. This module reproduces that lead-up -- and stops before any encryption, which you never run in a lab or anywhere else. You hunt the precursors and find the earliest point you could have cut the chain."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on CISA advisory AA23-353A, #StopRansomware: ALPHV/BlackCat; the lab scenario and all data are fictional): a ransomware affiliate gains access, steals credentials, and spreads to as many hosts as possible using legitimate remote-admin tools. Before encrypting, they exfiltrate data for double extortion and delete volume shadow copies and backups so victims cannot recover. Only then do they encrypt. The pre-encryption steps -- fast lateral movement, a large outbound transfer, shadow-copy deletion -- are the detectable, stoppable part.",
+        "TTPs to hunt: Remote Services: SMB/Windows Admin Shares (T1021.002); Exfiltration Over Alternative Protocol (T1048); Inhibit System Recovery (T1490). The impact technique, Data Encrypted for Impact (T1486), is what you are racing to prevent, not something you run."
+      ],
+      "steps": [
+        "Turn the brief into a race: lateral movement, exfiltration, shadow deletion -- find each, then ask which you could have caught first."
+      ]
+    },
+    {
+      "heading": "Hunt: fast lateral movement",
+      "queries": [
+        {
+          "label": "One account onto many hosts fast",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"ALLOW\" AND target.user.userid = /THEACCOUNT/ nocase",
+          "explain": [
+            {
+              "part": "target.user.userid = /THEACCOUNT/ nocase",
+              "meaning": "Follow the account the actor is using."
+            },
+            {
+              "part": "count distinct principal.hostname over a short window",
+              "meaning": "One account authenticating to many hosts in minutes -- especially network logons over admin shares -- is the spread."
+            },
+            {
+              "part": "compare to normal",
+              "meaning": "A service or user account that normally touches one or two hosts suddenly touching ten is the signal."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: staging and exfiltration",
+      "queries": [
+        {
+          "label": "Archive then large egress",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(7z|rar|zip|tar)/ nocase",
+          "explain": [
+            {
+              "part": "(7z|rar|zip|tar)",
+              "meaning": "An archiver run on a server, especially against shares or user data, is the collection step."
+            },
+            {
+              "part": "then sort egress by network.sent_bytes",
+              "meaning": "Pivot to outbound transfers and sort by network.sent_bytes descending; the large push to an external destination is the exfiltration before extortion."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: recovery sabotage",
+      "queries": [
+        {
+          "label": "Shadow copies deleted",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(vssadmin.*delete\\s+shadows|wbadmin.*delete|bcdedit.*recoveryenabled\\s+no)/ nocase",
+          "explain": [
+            {
+              "part": "vssadmin.*delete shadows",
+              "meaning": "Deleting volume shadow copies so files cannot be restored -- a near-universal ransomware precursor."
+            },
+            {
+              "part": "wbadmin.*delete / bcdedit recoveryenabled no",
+              "meaning": "Deleting backups and disabling recovery; together these are the clearest 'ransomware is imminent' signal in the whole chain."
+            }
+          ]
+        }
+      ],
+      "tip": "Shadow-copy deletion is one of the highest-fidelity ransomware precursors there is -- an alert here should be treated as encryption-imminent and escalated at once."
+    },
+    {
+      "heading": "The earliest catch and the report",
+      "paragraphs": [
+        "Now answer the key question: of lateral movement, exfiltration and shadow deletion, which could you have caught first and most reliably? Usually the fast lateral movement is earliest, but shadow deletion is the highest-fidelity. A good report names both: the earliest opportunity and the loudest alarm."
+      ],
+      "steps": [
+        "Brief: the ransomware pattern and the advisory you modelled it on.",
+        "TTPs: each with its ATT&CK ID.",
+        "Evidence: the events for each step.",
+        "Assessment and recommendation: the earliest reliable detection point and what to deploy so next time it is caught before encryption."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The lateral movement answer",
+      "answer": "One account authenticating to many hosts in a short window, especially network logons over admin shares, well above its normal footprint. This is usually the earliest detectable step in the chain."
+    },
+    {
+      "question": "The staging and exfiltration answer",
+      "answer": "An archiver (7z, rar, zip, tar) run against shares or user data, followed by a large outbound transfer -- sort egress by network.sent_bytes -- to an external host. This is the double-extortion data theft that precedes encryption."
+    },
+    {
+      "question": "The recovery-sabotage answer",
+      "answer": "vssadmin deleting shadow copies, wbadmin deleting backups, or bcdedit disabling recovery. This is the highest-fidelity ransomware precursor and should be treated as encryption-imminent."
+    },
+    {
+      "question": "The earliest catch answer",
+      "answer": "Map the chain by time: fast lateral movement is typically the earliest opportunity, while shadow-copy deletion is the highest-confidence alarm. The report should name both -- the earliest reliable detection (anomalous lateral movement) and the loudest (recovery sabotage) -- and recommend detections for each so the next intrusion is stopped before T1486 ever runs."
+    }
+  ]
+}

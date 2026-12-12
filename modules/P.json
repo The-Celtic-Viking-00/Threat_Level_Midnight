@@ -381,6 +381,112 @@
         "How did data leave the environment, and roughly how much?"
       ],
       "write_up": "Build a timeline of the campaign from initial access to exfiltration, naming each host, account and technique in order."
+    },
+    {
+      "id": "P17",
+      "title": "Noise: finding the signal in a loud week",
+      "attack": "T1071.001, T1059.001",
+      "host": "A scripted noisy week plus one buried intrusion step",
+      "learn": [
+        "Triage when almost everything looks a little suspicious",
+        "Stacking and least-frequency analysis to surface the rare",
+        "Baselining so normal activity stops hiding the abnormal"
+      ],
+      "red_objective": "Generate a week of normal activity with one buried malicious step, then find the one thing that matters.",
+      "telemetry": "Sysmon and network connection logs across hosts",
+      "udm_fields": [
+        "metadata.event_type = \"NETWORK_CONNECTION\"",
+        "target.domain.name",
+        "principal.hostname",
+        "target.ip",
+        "network.application_protocol"
+      ],
+      "hunt": [
+        "Which outbound destination is contacted by only one host, rarely, but regularly?",
+        "Which process is responsible, and is it one you have seen on that host before?",
+        "How do you cut thousands of benign connections down to the handful worth reading?",
+        "What makes the buried step stand out once the noise is gone?"
+      ],
+      "write_up": "Describe the triage method -- baseline, stack, least-frequency -- that turned a loud week into one lead, and why volume-based alerting missed it."
+    },
+    {
+      "id": "P18",
+      "title": "Purple team: C2 beacon detection vs jitter",
+      "attack": "T1071.001, T1573",
+      "host": "A public C2 framework in a lab-only profile",
+      "learn": [
+        "Detecting a beacon by its regular heartbeat",
+        "How attackers evade: jitter, long sleeps, blending in",
+        "Tuning beacon detection to survive jitter without flagging every poll"
+      ],
+      "red_objective": "Run a beacon with a fixed interval, detect it, then add jitter and longer sleeps and tune your detection.",
+      "telemetry": "Firewall and proxy connection logs",
+      "udm_fields": [
+        "metadata.event_type = \"NETWORK_CONNECTION\"",
+        "target.domain.name",
+        "principal.hostname",
+        "network.sent_bytes",
+        "target.ip"
+      ],
+      "hunt": [
+        "Does your rule catch a fixed-interval beacon?",
+        "Does it survive when the attacker adds jitter and longer sleeps?",
+        "How do you detect regularity statistically without flagging every polling app?"
+      ],
+      "write_up": "Write the beacon detection, the jitter evasion you tested, and how you separate a beacon from legitimate periodic traffic."
+    },
+    {
+      "id": "P19",
+      "title": "Intel: reproduce a ransomware intrusion chain",
+      "attack": "T1021.002, T1048, T1490",
+      "host": "Atomic tests and public tools against the lab (precursors only, no real encryption)",
+      "learn": [
+        "Hunting a ransomware intrusion in the window before encryption",
+        "The pre-encryption chain: lateral movement, exfiltration, recovery sabotage",
+        "Writing the intel report that buys responders time"
+      ],
+      "red_objective": "Reproduce the pre-encryption stages of a ransomware intrusion -- never real encryption -- then hunt them from the brief.",
+      "telemetry": "Sysmon, Windows Security and network logs across hosts",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "principal.hostname",
+        "network.sent_bytes",
+        "target.user.userid"
+      ],
+      "hunt": [
+        "How did the actor move laterally to multiple hosts quickly?",
+        "What data was staged and pushed out before any encryption?",
+        "What sign of recovery being sabotaged (shadow copies deleted) appears?",
+        "What is the earliest step you could have caught to stop it before impact?"
+      ],
+      "write_up": "Produce an intel-driven hunt report for the ransomware chain, highlighting the earliest reliable detection point before encryption."
+    },
+    {
+      "id": "P20",
+      "title": "Intel: write the campaign hunt report",
+      "attack": "Synthesis of prior campaign telemetry (no new attack)",
+      "host": "Your SIEM and notes from the P-tier campaigns",
+      "learn": [
+        "Turning a multi-stage hunt into a report decision-makers use",
+        "Mapping evidence to ATT&CK and to an honest confidence level",
+        "Separating fact, assessment and recommendation"
+      ],
+      "red_objective": "No new attack: write a full intel-and-hunt report from a campaign already in your SIEM.",
+      "telemetry": "All sources from the P-tier campaign already in the SIEM",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "principal.hostname",
+        "target.user.userid",
+        "network.sent_bytes",
+        "target.domain.name"
+      ],
+      "hunt": [
+        "What is the one-paragraph story a manager needs, and the technical detail an analyst needs?",
+        "How do you map each finding to ATT&CK and state your confidence honestly?",
+        "What recommendations follow from the gaps the campaign exposed?"
+      ],
+      "write_up": "Deliver the full campaign report: executive summary, timeline, ATT&CK mapping, evidence with confidence, and prioritised recommendations."
     }
   ]
 }

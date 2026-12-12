@@ -1,0 +1,70 @@
+{
+  "module": "P20",
+  "minutes": 100,
+  "objective": "By the end of this module you can write the report that is the real output of threat hunting: a campaign write-up that a manager can act on and an analyst can reproduce, with evidence mapped to ATT&CK, confidence stated honestly, and recommendations that follow from what the hunt exposed.",
+  "attack": {
+    "goal": "No new attack. You write the report for a multi-stage campaign already recorded in your SIEM -- ideally the P16 campaign.",
+    "steps": [
+      "Gather your notes and queries from a P-tier campaign hunt.",
+      "If you have none, run the P16 campaign first so you have a real incident to report on."
+    ]
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "A hunt that is not written up barely happened. The report is where findings turn into decisions: budget, detections, containment. The skill is not prose for its own sake; it is structuring facts so the reader can trust them and act. You will write a campaign report that serves two very different readers at once."
+      ]
+    },
+    {
+      "heading": "Concepts: anatomy of a good report",
+      "paragraphs": [
+        "Five parts carry a hunt report. An executive summary: what happened and what it means, in plain language, in a paragraph. A timeline: the ordered facts. An ATT&CK mapping: each step tagged so others can compare and pivot. Evidence with confidence: the data behind each claim and how sure you are. Recommendations: what to change, ranked. Keep fact, assessment and recommendation visibly separate so no one mistakes a guess for a finding."
+      ]
+    },
+    {
+      "heading": "Writing for two audiences",
+      "paragraphs": [
+        "The manager reads the first page: what happened, the impact, what you did, the risk now. The analyst reads the rest: indicators, affected assets, the exact queries, residual risk. Put the plain-language layer first and the technical layer after, in one document, so each reader stops where they need to."
+      ]
+    },
+    {
+      "heading": "Mapping to ATT&CK and stating confidence",
+      "paragraphs": [
+        "For each step, give the technique and ID, the evidence, and a confidence word -- confirmed, likely, or possible -- with one line of why. Honesty about confidence is what makes the report trustworthy: a 'possible' you flag is worth more than a 'confirmed' you cannot defend. Note what you looked for and did not find, too."
+      ],
+      "steps": [
+        "List every stage of the campaign you hunted.",
+        "For each: ATT&CK ID, the events that evidence it, and your confidence with a reason.",
+        "Mark any stage you expected but did not observe as 'not observed', so the next analyst knows it was checked."
+      ]
+    },
+    {
+      "heading": "Recommendations from the gaps",
+      "paragraphs": [
+        "End with what the campaign taught you. Every step the attacker completed is a detection you did not have or did not act on. Turn those into ranked recommendations: the detection that would have caught the earliest step, the logging gap you hit, the containment you would pre-stage. Tie each recommendation to a specific step in your timeline so it is justified, not generic."
+      ]
+    },
+    {
+      "heading": "A worked skeleton",
+      "paragraphs": [
+        "Assemble it: Executive summary (one paragraph). Timeline (ordered, timestamped facts). TTP mapping (table of ID, evidence, confidence). Affected assets and indicators. Recommendations (ranked, each tied to a step). Appendix: the queries you ran, so the hunt is reproducible. That skeleton turns any campaign hunt into a report someone can act on."
+      ],
+      "tip": "Reuse this skeleton for every real hunt. A consistent report shape makes your work faster to write and far easier for others to trust and compare."
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The two-audience answer",
+      "answer": "Lead with a plain-language executive summary -- what happened, impact, what you did, current risk -- for the manager, then the technical detail -- indicators, assets, exact queries, residual risk -- for the analyst, in one document ordered so each reader stops where they need to."
+    },
+    {
+      "question": "The ATT&CK and confidence answer",
+      "answer": "For each campaign step give the technique and ID, the events that evidence it, and a confidence word (confirmed, likely, possible) with a one-line reason. Record stages you checked but did not observe as 'not observed'. Honest confidence is what makes the report trustworthy."
+    },
+    {
+      "question": "The recommendations answer",
+      "answer": "Each step the attacker completed is a missing or unacted detection. Turn those into ranked recommendations tied to specific timeline steps: the detection for the earliest step, the logging gap you hit, the containment to pre-stage -- justified by the evidence, not generic best practice."
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "module": "P18",
+  "minutes": 100,
+  "objective": "By the end of this module you have run a purple-team loop on command-and-control beaconing: a detection for a fixed-interval beacon, an evasion that adds jitter and longer sleeps to break it, and a tuned approach that catches the jittered beacon by its statistical regularity while leaving ordinary periodic traffic alone.",
+  "attack": {
+    "goal": "Run a lab-only beacon twice -- fixed interval, then jittered -- so you can detect it and watch the evasion break a naive rule.",
+    "steps": [
+      "In a lab-only profile, start a beacon that calls back on a fixed interval (for example every 60 seconds) to a host you control (T1071.001).",
+      "Build and test your detection, then return.",
+      "Restart the beacon with jitter and a longer base sleep (for example 10 minutes plus or minus 40 percent) to evade the fixed-interval rule.",
+      "Stop the beacon and keep your notes from both runs."
+    ],
+    "tooling": "T1071.001, T1573"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Command-and-control beacons check in with their operator on a schedule. That heartbeat is their weakness: machines are regular in a way humans are not. But operators know this and add jitter -- random variation in the sleep -- to hide the rhythm. This module has you detect the regular beacon, then defeat your own rule with jitter and tune it back."
+      ]
+    },
+    {
+      "heading": "Concepts: periodicity and jitter",
+      "paragraphs": [
+        "A beacon's callbacks are evenly spaced, carry little data, and go to one destination. Detecting the fixed version is easy: find a host-destination pair with near-constant gaps between connections. Jitter spreads those gaps out randomly, so the constant-gap test fails -- but the traffic is still far more regular than human browsing, which is what the tuned detection exploits."
+      ]
+    },
+    {
+      "heading": "Round 1: the fixed-interval beacon",
+      "queries": [
+        {
+          "label": "Evenly spaced callbacks",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND network.direction = \"OUTBOUND\"",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"NETWORK_CONNECTION\"",
+              "meaning": "Connection events."
+            },
+            {
+              "part": "group by principal.hostname and target.domain.name",
+              "meaning": "Build the series of connection times for each host-destination pair."
+            },
+            {
+              "part": "constant gaps",
+              "meaning": "Flag pairs whose gaps between connections are nearly identical -- a 60-second heartbeat is unmistakable."
+            },
+            {
+              "part": "low network.sent_bytes",
+              "meaning": "Beacons send little on each check-in; small, even payloads strengthen the case."
+            }
+          ]
+        }
+      ],
+      "tip": "Confirm this fires on your fixed-interval run before you jitter it."
+    },
+    {
+      "heading": "Round 2: the jitter evasion",
+      "paragraphs": [
+        "Now break it. Add 40 percent jitter and a ten-minute base sleep. The gaps are no longer constant, so a rule that keys on identical intervals goes quiet. The beacon is still there; your detection just cannot see the rhythm the simple way."
+      ]
+    },
+    {
+      "heading": "Round 3: tune for regularity under jitter",
+      "paragraphs": [
+        "Measure regularity statistically instead of exactly. Over many callbacks, a jittered beacon still clusters tightly around its base interval -- its variation is small relative to a human's. Score each host-destination pair by how consistent its gaps are (a low spread around the average), combined with low data volume, few destinations and a long-lived connection pattern. That survives jitter."
+      ],
+      "queries": [
+        {
+          "label": "Regular-enough beacons",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND network.direction = \"OUTBOUND\" AND target.domain.name = /./",
+          "explain": [
+            {
+              "part": "many callbacks over hours",
+              "meaning": "Need enough connections per pair to measure a rhythm -- jitter averages out over time."
+            },
+            {
+              "part": "low spread around the mean gap",
+              "meaning": "Score the consistency of the gaps; a jittered beacon still has a far tighter spread than human traffic."
+            },
+            {
+              "part": "plus low data and one destination",
+              "meaning": "Combine regularity with small payloads and a single destination to separate a beacon from a chatty but legitimate app."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "The false-positive problem",
+      "paragraphs": [
+        "Plenty of legitimate traffic is periodic: software update checks, telemetry, monitoring agents. You will never get to zero on regularity alone. Reduce it by allowlisting known periodic destinations and the processes behind them, and by weighting toward new or rare destinations. Accept that a beacon disguised as an update check to a common domain is the hard residual -- and note it."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Does round 1 catch the fixed beacon",
+      "answer": "Yes: grouping outbound connections into per-pair time series and flagging near-constant gaps catches a fixed-interval beacon immediately, especially combined with small, even payloads."
+    },
+    {
+      "question": "Does it survive jitter",
+      "answer": "No. Adding jitter and a longer sleep breaks the constant-gap test, so a rule keyed on identical intervals goes silent even though the beacon keeps running."
+    },
+    {
+      "question": "How to detect regularity without flagging every poll",
+      "answer": "Measure the statistical consistency of the gaps over many callbacks -- a jittered beacon still clusters tightly around its base interval -- and combine it with low data volume and a single, often new, destination. Allowlist known periodic services and their processes to cut the false positives, and record the residual: a beacon mimicking an updater to a common domain."
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "module": "P17",
+  "minutes": 100,
+  "objective": "By the end of this module you can triage a week of noisy telemetry down to a single intrusion step without a signature: you baseline what is normal, stack activity to see its shape, and use least-frequency analysis to surface the one rare, quiet thing that an alert on volume would never catch.",
+  "attack": {
+    "goal": "Create a realistic noisy week with one malicious step buried in it, so you have to triage rather than pattern-match.",
+    "steps": [
+      "Run your normal-activity generator across the lab for a simulated week (web browsing, updates, admin tasks).",
+      "Somewhere in it, start one quiet beacon to an external host at a long interval (T1071.001).",
+      "Do not mark which step is malicious in your notes; the point is to find it from the data.",
+      "Wait for everything to deliver, then triage."
+    ],
+    "tooling": "T1071.001, T1059.001"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Real environments are loud. On any given day thousands of connections and processes look faintly odd, and an alert tuned to fire on 'odd' fires constantly and gets ignored. The hunter's edge is triage: methods that rank a mountain of events so the few that matter rise to the top. This module drops one quiet intrusion into a noisy week and asks you to find it."
+      ]
+    },
+    {
+      "heading": "Concepts: three triage moves",
+      "paragraphs": [
+        "Baselining: learn what is normal for a host or user, so you can ask what is new rather than what is suspicious. Stacking: aggregate events by a field (destination, process, user) and look at the distribution, because the shape reveals outliers a single event cannot. Least-frequency analysis: the opposite of volume alerting -- the rarest values are often the interesting ones, because attacker infrastructure is contacted by few hosts, few times."
+      ]
+    },
+    {
+      "heading": "Step 1: baseline normal",
+      "paragraphs": [
+        "Before hunting the needle, learn the haystack. Over the quiet part of the week, list the destinations each host normally talks to and the processes that normally make network connections. That baseline is what you subtract."
+      ]
+    },
+    {
+      "heading": "Step 2: stack by destination",
+      "paragraphs": [
+        "Aggregate outbound connections by destination and count the distinct hosts and the frequency. Normal services are talked to by many hosts; attacker infrastructure, by one."
+      ],
+      "queries": [
+        {
+          "label": "Stack external destinations",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND network.direction = \"OUTBOUND\"",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"NETWORK_CONNECTION\"",
+              "meaning": "Connection events across the environment."
+            },
+            {
+              "part": "group by target.domain.name or target.ip",
+              "meaning": "Aggregate by destination and count the distinct principal.hostname values and the number of connections."
+            },
+            {
+              "part": "read the bottom of the list",
+              "meaning": "Sort ascending by distinct hosts. Destinations contacted by a single host are where you look first."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Step 3: least-frequency on host-destination pairs",
+      "paragraphs": [
+        "Now narrow to pairs. A destination that only one host talks to, only a few times, but at a steady rhythm, is the shape of a beacon hiding in the noise."
+      ],
+      "queries": [
+        {
+          "label": "Rare but regular pairs",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND network.direction = \"OUTBOUND\" AND target.domain.name = /./",
+          "explain": [
+            {
+              "part": "keep pairs seen from one host only",
+              "meaning": "After stacking, keep host-destination pairs with a single source host and a low total count."
+            },
+            {
+              "part": "look for even spacing",
+              "meaning": "Among the rare pairs, the one with evenly spaced connections over the week is the beacon. Rarity plus regularity is the tell."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Step 4: confirm the process",
+      "paragraphs": [
+        "Pivot from the suspicious connection to the process that made it. A process you have never seen make network connections on that host, or one running from an odd path, confirms the lead."
+      ],
+      "tip": "If the responsible process is a browser or a known updater, you probably found a benign rarity -- keep going. The beacon is usually an unfamiliar process on just that host."
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "Volume alerting missed this because the beacon was quiet by design -- a few connections a day, far below any threshold. Triage found it by inverting the question: not 'what is loud and bad', but 'what is rare, regular and unexplained'. That habit scales to any loud week."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The rare destination answer",
+      "answer": "After stacking outbound connections by destination and sorting by distinct source hosts, the beacon's destination stands out: one host, a low count, but evenly spaced over the week. Volume alerting ignores it precisely because the count is low."
+    },
+    {
+      "question": "The responsible process answer",
+      "answer": "Pivoting from the connection to the process shows an unfamiliar process on just that host making the callbacks -- not a browser or known updater. A process newly making network connections on one host is the confirmation."
+    },
+    {
+      "question": "Cutting the noise answer",
+      "answer": "Baseline the quiet week, stack by destination to drop the many-host services, then apply least-frequency to keep only rare host-destination pairs. That sequence turns thousands of connections into a handful to read by hand."
+    },
+    {
+      "question": "What makes it stand out",
+      "answer": "Rarity plus regularity. Benign rare traffic is irregular; a beacon is rare but rhythmic. Once the many-host, high-volume normal is subtracted, the steady low-volume caller is obvious -- which is why triage beats threshold alerting for quiet C2."
+    }
+  ]
+}
