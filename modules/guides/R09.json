@@ -1,0 +1,78 @@
+{
+  "module": "R09",
+  "minutes": 85,
+  "objective": "By the end of this module you can write a one-page executive summary and a technical timeline with evidence references, choose the detections that would have shortened the incident most, and run a blameless lessons-learned review with recorded actions.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "An incident is not finished until it is written up and learned from. Two audiences need two documents: leaders need a short summary they can act on, and technical staff need a precise timeline they can check. The lessons-learned review turns the pain into improvements.",
+        "No attack. You need: your P15 report and your R03 to R08 notes, your case log and your coverage sheet. Plan on 15 minutes of reading, 50 minutes of writing and 20 minutes for the review."
+      ]
+    },
+    {
+      "heading": "Concepts: two documents",
+      "paragraphs": [
+        "The executive summary fits on one page and avoids jargon: what happened, when it was found and contained, what was affected (systems, data, people), the business impact, what has been done and what decisions or investments are needed. No event IDs or field names.",
+        "The technical report holds the timeline (UTC time, host or resource, identity, action, technique, evidence reference such as a search or event ID), scope, root cause, containment, eradication and recovery steps, indicators, and detailed recommendations. Every claim points to evidence."
+      ]
+    },
+    {
+      "heading": "Concepts: blameless review",
+      "paragraphs": [
+        "A blameless review asks what happened and why the system allowed it, not who to blame. People share mistakes honestly when they are not punished for them, which is how the real causes surface.",
+        "Useful questions: what went well; what was slow or confusing; where did we lack data, access or a playbook; which detection would have caught it earliest; what will we change, who owns it and by when."
+      ],
+      "tip": "Measure time to detect (first malicious event to first alert or hunt finding) and time to contain (first alert to containment verified). They are the two numbers that show improvement over time."
+    },
+    {
+      "heading": "Write: executive summary and timeline",
+      "steps": [
+        "Draft the one-page executive summary from your P15 report and R-tier notes, in plain language.",
+        "Draft the technical timeline with an evidence reference for every row, such as the saved search name or event ID and time.",
+        "Calculate time to detect and time to contain for the campaign and put both in each document."
+      ]
+    },
+    {
+      "heading": "Choose: detections that matter most",
+      "queries": [
+        {
+          "label": "Example: earliest high-confidence signal",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\(winword|excel|outlook)\\.exe$/ nocase AND target.process.file.full_path = /\\\\(powershell|cmd)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "Why this kind",
+              "meaning": "Detections at the start of the chain shorten everything after them. For each candidate, ask how many hours earlier it would have alerted than your actual first finding."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Replace with your own candidates from each stage of your campaign, and rank them by hours saved."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Review: lessons learned",
+      "steps": [
+        "Hold a solo review using the questions in the concepts section, writing honest answers.",
+        "Turn each answer into an action with an owner (you) and a date.",
+        "Add the actions to your coverage sheet and your list of improvements from P14."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Draft a one-page executive summary",
+      "answer": "One page in plain language: what happened, when found and contained, what was affected, impact, actions taken, decisions needed. No technical jargon."
+    },
+    {
+      "question": "Draft the technical timeline with evidence references",
+      "answer": "A table with UTC time, host or resource, identity, action, technique and an evidence reference for every row, from initial access to recovery."
+    },
+    {
+      "question": "List the five detections that would have shortened the incident most",
+      "answer": "Unique to your campaign. Usually detections at initial access and credential access, plus any cloud persistence alert, ranked by the hours they would have saved compared with your actual first finding."
+    }
+  ]
+}
