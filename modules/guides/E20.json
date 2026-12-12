@@ -1,0 +1,96 @@
+{
+  "module": "E20",
+  "minutes": 120,
+  "objective": "By the end of this module you have proved you can hunt across Windows and Linux without hints: find four separate endpoint activities, order them, name the hosts and accounts, judge which an attacker would do first, and write an incident report.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "This is the Endpoint checkpoint. It combines encoded PowerShell (F15), a Registry Run key (E04), a Linux cron job (E16) and clearing Linux shell history (E19). Two are on Windows and two on Linux, and you do not know the order or the times.",
+        "You need: your SIEM, your coverage sheet, your baselines and a blank page. Do not open your notes from the earlier modules until the self-check. Plan on 10 minutes of reading, 80 minutes of hunting and 30 minutes of report writing."
+      ]
+    },
+    {
+      "heading": "Rules of the checkpoint",
+      "paragraphs": [
+        "Setup happens on an earlier day: run the four Atomic tests named in this module's ATT&CK list in a random order, at least an hour apart, without writing down the times. Run their cleanups afterwards. Wait at least a day.",
+        "On hunt day, search the last 7 days. You may use earlier guides for syntax but not your notes on when or where you ran anything.",
+        "Timebox each activity to 25 minutes. If you cannot find one, write down what you searched and move on."
+      ],
+      "tip": "Start with the persistence changes, because they leave a durable artefact: a registry write and a file in a cron folder. Then work outwards in time from each one."
+    },
+    {
+      "heading": "Lab: set the scenario (an earlier day)",
+      "steps": [
+        "Shuffle the four tests into a random order.",
+        "Run them at different times, at least an hour apart.",
+        "Run each test's cleanup.",
+        "Do not record the order or times. Wait at least one day before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: find all four",
+      "steps": [
+        "Write four hypotheses in the F19 format, one per activity, each with its event type and UDM fields, before you search.",
+        "Run each search over 7 days. Use stack counting to separate test activity from your baselines.",
+        "For each hit, pivot on host, user and parent process, and keep a pivot log.",
+        "Build one timeline across both operating systems, with times in UTC."
+      ]
+    },
+    {
+      "heading": "Hunt: a combined first sweep",
+      "queries": [
+        {
+          "label": "Windows and Linux leads in one view",
+          "query": "(metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /\\s-e(nc|ncodedcommand)?\\s|bash_history|histfile/ nocase) OR (metadata.event_type = \"REGISTRY_MODIFICATION\" AND target.registry.registry_key = /\\\\CurrentVersion\\\\Run/ nocase) OR (metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /^(\\/etc\\/cron|\\/var\\/spool\\/cron)/)",
+          "explain": [
+            {
+              "part": "( ... ) OR ( ... ) OR ( ... )",
+              "meaning": "Three groups in brackets. Each is evaluated on its own and any match is returned."
+            },
+            {
+              "part": "First group",
+              "meaning": "Process launches with the encoded PowerShell flag, or touching the bash history file or variable."
+            },
+            {
+              "part": "Second group",
+              "meaning": "Registry writes to Run keys."
+            },
+            {
+              "part": "Third group",
+              "meaning": "Files created in the cron folders on Linux."
+            },
+            {
+              "part": "Use",
+              "meaning": "This is a first sweep. Sort by time, then run a focused search for each cluster."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write the incident report",
+      "steps": [
+        "Summary: what happened, in three or four sentences.",
+        "Timeline: time (UTC), host, user, event and why it matters, for all four activities.",
+        "Scope: every host and account, and what you could not rule out.",
+        "Recommendations: at least one detection, one logging improvement and one hardening step per operating system.",
+        "Self-check: now open your notes, compare, and record what you missed and why."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find all four activities without notes",
+      "answer": "Encoded PowerShell on the Windows workstation (PROCESS_LAUNCH with -enc), a Run key write (REGISTRY_MODIFICATION under CurrentVersion\\Run), a cron file on the Linux box (FILE_CREATION under a cron folder) and history clearing (a command touching .bash_history or HISTFILE, if it created a process)."
+    },
+    {
+      "question": "Put them in order and name the hosts and accounts",
+      "answer": "Whatever order you rolled, confirmed by metadata.event_timestamp. Hosts: the Windows workstation and the Linux box. Accounts: those you ran each test as, often your lab user on Windows and your user or root on Linux."
+    },
+    {
+      "question": "Identify which one an attacker would most likely use first, and why",
+      "answer": "Execution comes first: encoded PowerShell is how code would run before any persistence is set up. Persistence (Run key, cron) follows, and covering tracks (history clearing) comes last."
+    }
+  ]
+}
