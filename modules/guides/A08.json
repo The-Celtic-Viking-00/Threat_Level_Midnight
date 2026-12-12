@@ -1,0 +1,93 @@
+{
+  "module": "A08",
+  "minutes": 90,
+  "objective": "By the end of this module you can explain why service tickets can be cracked offline, find RC4 service ticket requests and users requesting many services in a short time, name the targeted SPN, and recommend service account hardening.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Any domain user can ask for a service ticket for any service. Part of that ticket is encrypted with the service account's password hash. If the password is weak, an attacker can take the ticket away and guess the password offline (T1558.003 Kerberoasting). Nothing fails on the network, so you hunt the requests.",
+        "You need: a test service account with an SPN and a weak password, the domain-joined workstation, the DC's Security log in your SIEM, your A02 baseline and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: service accounts and SPNs",
+      "paragraphs": [
+        "An SPN (service principal name) links a service, such as MSSQLSvc/sql01.lab.local:1433, to the account it runs as. Computer accounts have long random passwords, so their tickets are not worth roasting. User accounts used as service accounts often have human-chosen passwords that never change.",
+        "Attackers ask for RC4-encrypted tickets (type 0x17) when they can, because RC4 tickets are much faster to crack than AES ones. If the account supports AES, many tools still request RC4 and the DC may allow it."
+      ]
+    },
+    {
+      "heading": "Concepts: the signals",
+      "paragraphs": [
+        "First: 4769 with encryption type 0x17 for a user-based service account, in a domain where most tickets are AES. Second: one user requesting tickets for many different SPNs in a few minutes, well above your A02 baseline. Third: requests for services the user has never used.",
+        "Requests from the krbtgt service or for computer accounts (names ending in a dollar sign) are normal and can be filtered out."
+      ],
+      "tip": "A honey SPN, a fake service account with an SPN that nothing legitimate uses, gives you a near-perfect alert: any ticket request for it is roasting."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Create a test service account with a weak password and register an SPN on it, for example with setspn -S HTTP/roastme.lab.local svc_test.",
+        "Write the current local and UTC time in your notes.",
+        "Following the Atomic Red Team documentation for T1558.003, request that SPN's ticket from the workstation.",
+        "Remove the SPN and disable the account afterwards. Wait about 5 minutes before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: roasting requests",
+      "queries": [
+        {
+          "label": "RC4 service tickets for user accounts",
+          "query": "metadata.product_event_type = \"4769\" AND additional.fields[\"TicketEncryptionType\"] = \"0x17\" AND NOT target.resource.name = /\\$$/",
+          "explain": [
+            {
+              "part": "additional.fields[\"TicketEncryptionType\"] = \"0x17\"",
+              "meaning": "RC4 encryption. Check the key name your parser uses."
+            },
+            {
+              "part": "NOT target.resource.name = /\\$$/",
+              "meaning": "Removes services whose account name ends in a dollar sign (computer accounts). \\$ is a literal dollar and the final $ anchors to the end."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.user.userid (the requester), target.resource.name (the service) and principal.ip."
+            }
+          ]
+        },
+        {
+          "label": "Many services, one user",
+          "query": "metadata.product_event_type = \"4769\" AND principal.user.userid = \"LAB\\\\user\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Replace with a requester from the first search, then count distinct service names in 10-minute windows and compare with your A02 baseline."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the requesting user, source, SPN, encryption type and time.",
+        "Recommend service account hardening: passwords of 25 or more random characters, AES only (set msDS-SupportedEncryptionTypes), group managed service accounts (gMSA) where possible, and a honey SPN.",
+        "Add T1558.003 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which 4769 events used RC4 encryption (0x17)?",
+      "answer": "The 4769 for your test SPN, with encryption type 0x17, if the account allowed RC4. If the account was AES-only you see 0x12 instead, which is the hardening working."
+    },
+    {
+      "question": "Which user requested tickets for several services in a short time?",
+      "answer": "The account you used on the workstation. In a real roast, expect tickets for every user-based SPN in the domain within a minute or two, far above your baseline."
+    },
+    {
+      "question": "Which SPN was targeted?",
+      "answer": "Your test SPN, for example HTTP/roastme.lab.local, in the service name field of the 4769."
+    }
+  ]
+}
