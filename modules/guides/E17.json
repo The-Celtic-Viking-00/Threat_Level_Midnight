@@ -1,0 +1,98 @@
+{
+  "module": "E17",
+  "minutes": 85,
+  "objective": "By the end of this module you can find a change to an SSH authorized_keys file and the process that made it, match a key-based logon to a new source IP, check for extra UID 0 accounts, and audit SSH keys across your Linux hosts.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "SSH keys let you log on without a password. If an attacker adds their own public key to an account's authorized_keys file (T1098.004), they can log on whenever they like, even after the password is changed. Adding a hidden root-level account (T1136.001) does the same.",
+        "You need: Atomic Red Team access to a Linux box with Sysmon for Linux, your SIEM and your notes. Plan on 20 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: key logon",
+      "paragraphs": [
+        "Each user can have a file at ~/.ssh/authorized_keys (root's is /root/.ssh/authorized_keys). Each line is one public key, ending with a comment that is often a name or host. Anyone holding the matching private key can log on as that user.",
+        "sshd logs Accepted publickey for user from IP, often with the key's fingerprint, instead of Accepted password. In UDM this is still USER_LOGIN with action ALLOW; the method may be in a description or additional field.",
+        "Matching a logon's fingerprint to a line in authorized_keys tells you which key was used."
+      ]
+    },
+    {
+      "heading": "Concepts: UID 0",
+      "paragraphs": [
+        "On Linux, root is not special because of its name but because its user ID (UID) is 0. Any account with UID 0 in /etc/passwd is effectively root. An extra UID 0 account with an innocent name is a classic backdoor.",
+        "Check with: awk -F: '$3 == 0' /etc/passwd. Only root should be listed."
+      ],
+      "tip": "Watch file writes to authorized_keys by anything other than the user's own shell or your configuration management tool."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Run the Atomic Red Team test for T1098.004 that adds a test key to authorized_keys. Write down the test number and time.",
+        "If you have the matching test private key, log on once with it from another host so there is a key-based logon to find.",
+        "Run the test's cleanup to remove the key. Wait about 5 minutes before hunting."
+      ]
+    },
+    {
+      "heading": "Hunt: keys and logons",
+      "queries": [
+        {
+          "label": "authorized_keys changed",
+          "query": "metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /\\/\\.ssh\\/authorized_keys2?$/",
+          "explain": [
+            {
+              "part": "\\/\\.ssh\\/authorized_keys2?$",
+              "meaning": "A file named authorized_keys (or the older authorized_keys2) inside a .ssh folder. The dot and slashes are escaped."
+            },
+            {
+              "part": "Note",
+              "meaning": "Some Sysmon for Linux configs record modifications as FILE_MODIFICATION. If nothing is found, drop the event type condition."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.process.file.full_path and principal.user.userid: who changed it."
+            }
+          ]
+        },
+        {
+          "label": "Key-based logons",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"ALLOW\" AND principal.hostname = /linux/ nocase",
+          "explain": [
+            {
+              "part": "Reading the results",
+              "meaning": "Look for publickey in the event's description or additional fields, then stack by principal.ip. A new source IP after a key change is the pattern to find."
+            },
+            {
+              "part": "principal.hostname",
+              "meaning": "Depending on your parser the Linux host may be target.hostname for logons, since it is being logged in to. Check one event."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the key change, the process that made it and any logon that followed.",
+        "Run the UID 0 check on each Linux host and record the result.",
+        "Write the steps to audit SSH keys across your Linux hosts: list every authorized_keys file, record each key's fingerprint and comment, confirm each with its owner, and compare against the list regularly. Add T1098.004 and T1136.001 (Linux) to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which authorized_keys file changed, and which process changed it?",
+      "answer": "A file write to /root/.ssh/authorized_keys or the test user's file, by the Atomic test's shell, for example bash running echo with a redirect."
+    },
+    {
+      "question": "Did a key-based logon follow from a new IP?",
+      "answer": "Only if you logged on with the test key. Then a USER_LOGIN ALLOW with publickey from the IP you used, after the change time. A new IP using a key soon after the key was added is the attacker pattern."
+    },
+    {
+      "question": "Do any accounts besides root have UID 0?",
+      "answer": "There should be none. If the awk check lists anything besides root, treat it as a backdoor until proven otherwise."
+    }
+  ]
+}
