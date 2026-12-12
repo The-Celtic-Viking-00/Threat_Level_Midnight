@@ -1,0 +1,140 @@
+{
+  "module": "C18",
+  "minutes": 105,
+  "objective": "By the end of this module you can run an intel-driven hunt: read a short threat brief about an identity-focused actor, reproduce the cloud-side techniques in your lab, find each one in CloudTrail and sign-in logs, and write it up as a structured intel-and-hunt report.",
+  "attack": {
+    "goal": "Reproduce only the cloud-side, post-access steps of an identity-driven intrusion in your own lab -- not the social engineering -- then hunt them.",
+    "steps": [
+      "Note the time and the lab identity you use.",
+      "Sign in to the lab account from a different network or device to stand in for an access from a new location (T1078.004).",
+      "Register or change an MFA device for a lab identity you control, to mimic the actor tampering with authentication (T1556.006).",
+      "Create a new access key for persistence (T1098.001), then remove it.",
+      "Wait several minutes for CloudTrail and the sign-in logs to deliver, then hunt from the brief."
+    ],
+    "tooling": "T1078.004, T1556.006, T1098.001"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Real hunt teams work from threat intelligence: a report describes how an actor behaves, and you go looking for that behaviour in your own logs. This module gives you a brief modelled on a well-documented, identity-focused intrusion set and asks you to hunt its cloud-side pattern.",
+        "You will reproduce only the post-access cloud steps in your lab -- the social engineering that these actors use to get in is not something to practise against real people, so it stays out of scope. The hunting skill is the same either way."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on CISA advisory AA23-320A, Scattered Spider; the lab scenario and all data here are fictional): a financially motivated actor obtains legitimate credentials through social engineering of a help desk or through MFA fatigue, rather than malware. Once in, they sign in as a real user, register their own MFA device so they keep access, enumerate the cloud environment, and create a new standing credential. They favour valid accounts and living-off-the-land over tooling, which makes behaviour -- not signatures -- the way to catch them.",
+        "TTPs to hunt: Valid Accounts: Cloud (T1078.004) -- a legitimate identity used from a new place; Modify Authentication Process: MFA (T1556.006) -- a new or changed MFA device; Account Manipulation: Additional Cloud Credentials (T1098.001) -- a new access key for persistence."
+      ],
+      "steps": [
+        "Turn the brief into a checklist: anomalous sign-in, MFA change, credential creation -- all for one identity, close in time. Hunt each and connect them."
+      ]
+    },
+    {
+      "heading": "Hunt: the anomalous sign-in",
+      "paragraphs": [
+        "Start where the actor enters: a real identity authenticating from somewhere it never has."
+      ],
+      "queries": [
+        {
+          "label": "Sign-in from a new source",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND principal.user.userid = /THEIDENTITY/ nocase AND security_result.action = \"ALLOW\"",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"USER_LOGIN\"",
+              "meaning": "Successful and failed authentications from CloudTrail and the identity provider."
+            },
+            {
+              "part": "principal.user.userid = /THEIDENTITY/ nocase",
+              "meaning": "Focus on the identity from the brief; widen later to find which identity it was."
+            },
+            {
+              "part": "principal.ip",
+              "meaning": "Compare this source IP and its geolocation to where the identity normally signs in from. A new country or hosting-provider IP is the lead."
+            },
+            {
+              "part": "extensions.auth.mechanism",
+              "meaning": "How they authenticated -- useful when MFA was or was not satisfied."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: the MFA tampering",
+      "paragraphs": [
+        "The persistence that these actors rely on most: their own MFA device on your user's account."
+      ],
+      "queries": [
+        {
+          "label": "MFA device registered or changed",
+          "query": "metadata.product_event_type = /(CreateVirtualMFADevice|EnableMFADevice|RegisterMFADevice|UpdateUser)/ nocase AND principal.user.userid = /THEIDENTITY/ nocase",
+          "explain": [
+            {
+              "part": "(CreateVirtualMFADevice|EnableMFADevice|RegisterMFADevice|UpdateUser)",
+              "meaning": "The API names for adding or changing an MFA device across common providers."
+            },
+            {
+              "part": "close in time to the sign-in",
+              "meaning": "An MFA device added minutes after a sign-in from a new IP is the actor locking in their access."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: the credential persistence",
+      "paragraphs": [
+        "Finally, the standing credential, as in C17 but now as one step of a named campaign."
+      ],
+      "queries": [
+        {
+          "label": "New access key for persistence",
+          "query": "metadata.product_event_type = /CreateAccessKey/ nocase AND principal.user.userid = /THEIDENTITY/ nocase",
+          "explain": [
+            {
+              "part": "CreateAccessKey",
+              "meaning": "A new long-term key, created by the same identity shortly after the MFA change, completes the pattern from the brief."
+            },
+            {
+              "part": "target.resource.name",
+              "meaning": "Who the key is for -- confirm it ties back to the identity you have been following."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Writing the hunt report",
+      "paragraphs": [
+        "An intel-driven hunt ends in a report that another analyst or a manager can act on. Keep it structured so the reasoning is clear."
+      ],
+      "steps": [
+        "Brief: one paragraph on the actor pattern and the source (name the advisory you modelled it on).",
+        "TTPs: each technique with its ATT&CK ID.",
+        "Evidence: for each TTP, the events you found -- identity, IP, time -- or a clear 'not observed'.",
+        "Assessment: whether the pattern is present, your confidence, and what you would contain first."
+      ],
+      "tip": "A technique you looked for and did not find is a finding too. Record 'not observed' so the next analyst knows it was checked."
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The anomalous sign-in answer",
+      "answer": "A successful USER_LOGIN for the identity from a principal.ip and geolocation it has never used before. Compare against the identity's normal sign-in sources; a hosting-provider or foreign IP, especially if MFA was oddly satisfied, is the entry."
+    },
+    {
+      "question": "The MFA tampering answer",
+      "answer": "An MFA registration or change event (CreateVirtualMFADevice, EnableMFADevice, RegisterMFADevice or an equivalent UpdateUser) for the identity, minutes after the new-location sign-in. This is the actor ensuring they keep access even if the password is reset."
+    },
+    {
+      "question": "The credential persistence answer",
+      "answer": "A CreateAccessKey for the identity shortly after the MFA change, giving a long-term programmatic credential. Together the three steps -- new-location sign-in, MFA change, new key -- are the brief's pattern in your own logs."
+    },
+    {
+      "question": "The timeline and report",
+      "answer": "Order the three events by time for the incident lead: at T1 the identity signed in from new IP X; at T2 it registered MFA device D; at T3 it created access key K. The report pairs each with its ATT&CK ID (T1078.004, T1556.006, T1098.001) and your assessment and first containment step (revoke the key and the rogue MFA device, force reauthentication)."
+    }
+  ]
+}

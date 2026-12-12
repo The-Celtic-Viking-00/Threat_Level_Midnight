@@ -1,0 +1,137 @@
+{
+  "module": "C17",
+  "minutes": 95,
+  "objective": "By the end of this module you can hunt cloud persistence by its outcome -- a new standing credential or identity -- rather than by a single API name, creating three kinds of persistence and then separating an attacker keeping access from the account's normal provisioning.",
+  "attack": {
+    "goal": "Create cloud persistence three different ways against your lab account so you can compare them and hunt the shared outcome.",
+    "steps": [
+      "Note the time and the identity you are using.",
+      "Create a new IAM access key for an identity you control (T1098.001).",
+      "Create a new IAM user (T1136.003).",
+      "Update a role's trust policy to allow an additional principal to assume it (T1098).",
+      "Undo each change afterwards, and wait several minutes for CloudTrail to deliver."
+    ],
+    "tooling": "T1098.001, T1136.003, T1098"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "In the cloud, persistence is rarely a file on a disk; it is a new way to authenticate. An attacker who lands on one set of credentials quietly mints another, because keys get rotated and sessions expire but a second identity survives. As with endpoint persistence, chasing each API by name is brittle -- the smarter hunt watches for the outcome.",
+        "And as always the work is noise: cloud accounts provision new keys, users and roles constantly. The filter is who did it, from where, and whether it fits the account's normal pattern."
+      ]
+    },
+    {
+      "heading": "Concepts: cloud persistence outcomes",
+      "paragraphs": [
+        "Three common mechanisms, one outcome. A new access key (T1098.001) gives long-term programmatic access. A new IAM user or login profile (T1136.003) gives a whole new identity. A changed role trust policy (T1098) lets a principal the attacker controls assume a trusted role. Each is a different CloudTrail API, but all three leave the same residue: a new standing way in."
+      ]
+    },
+    {
+      "heading": "Hunt: a new access key",
+      "paragraphs": [
+        "CloudTrail records the API name in the product event type and the identity in the principal."
+      ],
+      "queries": [
+        {
+          "label": "New access key created",
+          "query": "metadata.product_event_type = /CreateAccessKey/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /CreateAccessKey/ nocase",
+              "meaning": "The CloudTrail event name for minting a long-term key."
+            },
+            {
+              "part": "principal.user.userid",
+              "meaning": "The identity that made the key."
+            },
+            {
+              "part": "target.resource.name",
+              "meaning": "The identity the new key belongs to. A key created for an account that does not normally get one, or an identity creating a key for a different identity, is the lead."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: a new user or login profile",
+      "paragraphs": [
+        "A brand-new identity, or a password added to a service account that never had one, is strong persistence."
+      ],
+      "queries": [
+        {
+          "label": "New user or login profile",
+          "query": "metadata.product_event_type = /(CreateUser|CreateLoginProfile)/ nocase",
+          "explain": [
+            {
+              "part": "(CreateUser|CreateLoginProfile)",
+              "meaning": "CreateUser makes a new identity; CreateLoginProfile adds console-password access, sometimes to an identity meant only for automation."
+            },
+            {
+              "part": "principal.user.userid",
+              "meaning": "Who created it. Match this against who is allowed to provision identities."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: a changed role trust",
+      "paragraphs": [
+        "The quietest of the three: no new identity, just a trusted role taught to trust someone new."
+      ],
+      "queries": [
+        {
+          "label": "Role trust policy changed",
+          "query": "metadata.product_event_type = /UpdateAssumeRolePolicy/ nocase",
+          "explain": [
+            {
+              "part": "UpdateAssumeRolePolicy",
+              "meaning": "Changes who may assume a role. Read the new policy for an added principal, especially an external account."
+            },
+            {
+              "part": "principal.ip",
+              "meaning": "Where the change came from. A trust change from an unfamiliar IP deserves a close read."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Noise: provisioning versus an attacker",
+      "paragraphs": [
+        "Most of these events are legitimate: pipelines create keys, admins add users, automation adjusts roles. The signal is in the actor and the context. Normal provisioning comes from the same automation identities and IP ranges, in business hours, as part of a change. Attacker persistence tends to come from a freshly used identity, a new IP, often right after some enumeration, and with no change ticket behind it."
+      ],
+      "tip": "Baseline who normally provisions identities and from where. Then a persistence event from anyone else jumps out of the noise."
+    },
+    {
+      "heading": "Generalising: one hunt for the outcome",
+      "paragraphs": [
+        "Combine the three into one watch: any event that creates a new standing credential or identity, or widens who can assume a role, done by an identity or from an IP outside your provisioning baseline. One tuned hunt covers all three mechanisms and the next one you have not studied."
+      ],
+      "steps": [
+        "List CreateAccessKey, CreateUser, CreateLoginProfile and UpdateAssumeRolePolicy events for the window.",
+        "Drop the ones from your known provisioning identities and IP ranges.",
+        "What remains -- new credentials from unexpected actors -- is your hunt set."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The new access key answer",
+      "answer": "CreateAccessKey names the creating identity in principal.user.userid and the owner in target.resource.name. Suspicious when an identity creates a key for a different identity, or an account that normally uses none suddenly gets a long-term key."
+    },
+    {
+      "question": "The new user or login profile answer",
+      "answer": "CreateUser or CreateLoginProfile shows a new identity or a new password on an existing one. Judge it by who created it: an actor outside your provisioning baseline adding an identity is persistence."
+    },
+    {
+      "question": "The role trust answer",
+      "answer": "UpdateAssumeRolePolicy changes who can assume a role. Read the new policy document for an added -- especially external -- principal, and check the change came from an expected actor and IP."
+    },
+    {
+      "question": "Provisioning versus attacker, and the general hunt",
+      "answer": "Separate by actor, source IP and timing: baseline automation in business hours as part of a change is noise; a new credential from a freshly used identity or new IP, with no change behind it, is the attacker. One outcome-based hunt -- new standing credential or identity from outside the provisioning baseline -- catches all three mechanisms at once."
+    }
+  ]
+}

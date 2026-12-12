@@ -405,6 +405,60 @@
         "What new long-term credential did the identity create to keep access?"
       ],
       "write_up": "Describe the intrusion as recon then persistence, naming the identity, the source IP, and the new access key or user."
+    },
+    {
+      "id": "C17",
+      "title": "Variation: cloud persistence and its false positives",
+      "attack": "T1098.001, T1136.003, T1098",
+      "host": "AWS CLI with test credentials against your lab account",
+      "learn": [
+        "Durable cloud access through several different mechanisms",
+        "Hunting the outcome: a new standing credential or identity",
+        "Filtering routine provisioning and automation noise"
+      ],
+      "red_objective": "Add cloud persistence three ways -- a new access key, a new IAM user, and a changed role trust -- then hunt the shared outcome.",
+      "telemetry": "AWS CloudTrail management events",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "principal.ip",
+        "target.resource.name",
+        "security_result.action"
+      ],
+      "hunt": [
+        "Which identity created a new long-term access key, and for whom?",
+        "Which new IAM user or login profile appeared, and who created it?",
+        "Which role trust policy was changed to allow a new principal?",
+        "Across these, which are routine provisioning and which are an attacker keeping access?"
+      ],
+      "write_up": "Explain why watching for 'a new standing credential or identity' catches more than one API signature, and list what separates attacker persistence from normal provisioning."
+    },
+    {
+      "id": "C18",
+      "title": "Intel: reproduce an identity-driven cloud intrusion",
+      "attack": "T1078.004, T1556.006, T1098.001",
+      "host": "AWS CLI with test credentials against your lab account",
+      "learn": [
+        "Reading a threat-intel brief and hunting straight from it",
+        "The identity-attack pattern: access, MFA tamper, then persistence",
+        "Writing a short intel-driven hunt report"
+      ],
+      "red_objective": "Reproduce the cloud-side steps of an identity-driven intrusion in your lab, then hunt them from the intel brief.",
+      "telemetry": "AWS CloudTrail, GuardDuty, identity provider sign-in logs",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "principal.ip",
+        "security_result.action",
+        "extensions.auth.mechanism"
+      ],
+      "hunt": [
+        "Which identity signed in from a new location or device?",
+        "What change was made to MFA or authentication for that identity?",
+        "What new credential did the identity create to persist?",
+        "What timeline would you hand to an incident lead?"
+      ],
+      "write_up": "Produce a short intel-driven hunt report: the brief, the TTPs mapped to ATT&CK, the evidence you found for each, and your assessment."
     }
   ]
 }
