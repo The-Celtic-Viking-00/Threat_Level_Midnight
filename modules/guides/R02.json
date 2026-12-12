@@ -1,0 +1,80 @@
+{
+  "module": "R02",
+  "minutes": 85,
+  "objective": "By the end of this module you can turn an alert into a case by answering what, where, who and when, rate its severity by impact and confidence, classify it as a true positive, false positive or benign true positive, and write a severity matrix and triage checklist.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Every response starts with triage: looking at an alert and deciding, quickly, whether it matters and how much. Doing this consistently is what separates a calm response from a panicked one.",
+        "No attack. Use alerts and findings from earlier modules as your queue. You need: your SIEM, your saved searches and alerts from P14, your notes and a timer. Plan on 20 minutes of reading, 50 minutes of triage and 15 minutes of writing."
+      ]
+    },
+    {
+      "heading": "Concepts: alert to case",
+      "paragraphs": [
+        "Answer four questions first: what happened (the behaviour and technique), where (the host or resource), who (the account or identity) and when (first and last seen, in UTC). If you cannot answer them from the alert, pull the events behind it.",
+        "Then ask: is this expected? Check your baselines and any known activity, such as your own lab tests."
+      ]
+    },
+    {
+      "heading": "Concepts: severity and classification",
+      "paragraphs": [
+        "Severity combines impact and confidence. Impact: what could happen if it is real (a Tier 0 account or DC is high; a test VM is low). Confidence: how sure you are that it is malicious (a known-bad pattern with supporting events is high; a single odd value is low).",
+        "Classify each alert: true positive (malicious, real), false positive (the detection fired on something that does not match its intent) or benign true positive (the detection was right about the behaviour, but the behaviour was authorised, such as your own Atomic test or an admin's script).",
+        "A benign true positive is not a bad detection. Record why it was benign so you can add a precise exception if it repeats."
+      ],
+      "tip": "Time each triage. If most take longer than ten minutes, your alerts need more context in them, such as the parent process, user and host role."
+    },
+    {
+      "heading": "Triage: ten alerts",
+      "queries": [
+        {
+          "label": "Your alert queue",
+          "query": "security_result.severity != \"\" OR security_result.rule_name != \"\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Over the period of your earlier modules, list detections and findings. Pick ten across tiers, mixing endpoint, AD and cloud."
+            },
+            {
+              "part": "What to read",
+              "meaning": "security_result.rule_name, security_result.severity, principal.hostname, principal.user.userid and the time."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Triage: work the queue",
+      "steps": [
+        "For each alert, start a timer, answer what, where, who and when, and pull the supporting events.",
+        "Rate impact and confidence as low, medium or high, and combine them into a severity.",
+        "Classify it and write one sentence of reasoning.",
+        "Decide: close, monitor, or escalate to a full incident. Stop the timer and record the time."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write a severity matrix: impact across the top, confidence down the side, severity in each cell, with an example from your lab in each.",
+        "Write a triage checklist from the steps you followed.",
+        "Record your ten triage results and times."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Triage ten earlier alerts and classify each one",
+      "answer": "Ten rows, each with what, where, who, when, impact, confidence, severity, classification and reasoning. Most lab alerts will be benign true positives, because you ran the tests."
+    },
+    {
+      "question": "Which needed escalation, and why?",
+      "answer": "Any alert that, if it were not your test, would indicate credential theft, Tier 0 change, cloud persistence or data theft: for example LSASS access, Domain Admins changes, CreateAccessKey for another user or a large S3 read."
+    },
+    {
+      "question": "How long did each triage take?",
+      "answer": "Your recorded times. Expect a few minutes for well-understood alerts and longer for ones that needed pivots. Long times point to missing context in the alert."
+    }
+  ]
+}
