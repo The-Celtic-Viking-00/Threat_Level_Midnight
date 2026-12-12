@@ -1,0 +1,68 @@
+{
+  "module": "P01",
+  "minutes": 80,
+  "objective": "By the end of this module you can lay a campaign onto the kill chain and ATT&CK tactics, fill in a Diamond Model, work forwards and backwards through an intrusion, and keep a case log that never loses a lead.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Every earlier module hunted one technique, or a small chain at a checkpoint. Real intrusions are campaigns: many steps over hours or weeks, across hosts, identities and the cloud. This tier teaches you to hunt the whole thing, and this module gives you the models and the case log to do it.",
+        "There is no attack. Pick one earlier checkpoint report (F20, E20, A20 or C15). You need: that report, your SIEM and your notes. Plan on 30 minutes of reading, 35 minutes of mapping and 15 minutes building your case log template."
+      ]
+    },
+    {
+      "heading": "Concepts: kill chain and ATT&CK tactics",
+      "paragraphs": [
+        "The Lockheed Martin Cyber Kill Chain describes seven stages: reconnaissance, weaponisation, delivery, exploitation, installation, command and control, and actions on objectives. It is simple and good for explaining a story to others.",
+        "ATT&CK's tactics are more detailed and match what you see in logs: initial access, execution, persistence, privilege escalation, defence evasion, credential access, discovery, lateral movement, collection, command and control, exfiltration and impact. Use them as the columns of your campaign timeline.",
+        "Neither is a strict order: attackers loop back, for example discovering again after moving laterally. The value is in noticing which stages you found and which you did not."
+      ]
+    },
+    {
+      "heading": "Concepts: the Diamond Model",
+      "paragraphs": [
+        "The Diamond Model describes each intrusion event by four points: adversary (who), capability (the tools and techniques), infrastructure (IPs, domains, accounts used) and victim (the hosts, accounts and data hit). Each point leads to the others: an IP (infrastructure) leads to more victims, a tool (capability) leads to more infrastructure.",
+        "Filling it in forces you to ask the pivoting questions from F18 at campaign scale."
+      ]
+    },
+    {
+      "heading": "Concepts: forwards, backwards and the case log",
+      "paragraphs": [
+        "Work forwards from initial access to see where the attacker went next, and backwards from the impact you found to see how they got there. Meeting in the middle is the fastest way to a full picture.",
+        "A case log is a running record: time of your action, what you searched, what you found, the lead it opened, and whether it is closed. Leads not written down are lost. Every campaign in this tier starts with a fresh case log."
+      ],
+      "tip": "Mark every lead open or closed in the log. At the end, any open lead is either a gap in your investigation or a gap in your data, and the report should say which."
+    },
+    {
+      "heading": "Map: your checkpoint",
+      "steps": [
+        "Re-read your chosen checkpoint report.",
+        "Put each event from its timeline into an ATT&CK tactic column, and note the kill chain stage.",
+        "Fill in a Diamond Model: adversary (your test persona), capability (techniques and tools), infrastructure (Kali IP, accounts, domains) and victims (hosts, accounts, data).",
+        "List the stages where you saw nothing, and whether that was because nothing happened or because you lacked data."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Create the case log template you will use for every campaign in this tier, with columns: time, action, search or source, finding, lead opened, lead status, notes.",
+        "Add a header block: case name, dates, analyst, hypothesis, scope.",
+        "Save the template where you keep your notes."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Map your checkpoint findings onto the kill chain",
+      "answer": "Depends on the checkpoint. For A20, for example: spray (credential access), Kerberoast (credential access), pass-the-hash (lateral movement), admin share write (lateral movement or collection). Reconnaissance and delivery may be absent because the test started inside the lab."
+    },
+    {
+      "question": "Fill in a Diamond Model for that checkpoint",
+      "answer": "Adversary: you, acting as the attacker. Capability: the techniques and tools used. Infrastructure: the Kali IP and any test accounts or domains. Victim: the hosts, accounts and data touched."
+    },
+    {
+      "question": "List the gaps where you could not see a stage",
+      "answer": "Commonly: delivery and initial access (the lab skips them), command and control (if no C2 was used) and exfiltration. Note whether each is a test design gap or a data gap."
+    }
+  ]
+}
