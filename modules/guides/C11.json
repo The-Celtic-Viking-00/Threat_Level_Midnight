@@ -1,0 +1,119 @@
+{
+  "module": "C11",
+  "minutes": 85,
+  "objective": "By the end of this module you can recognise SQL injection, path traversal and command injection probes in WAF and web server logs, read which WAF rule blocked each, find probes that got through, fingerprint a scanner, and recommend WAF and app fixes.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Public web apps are probed constantly. Scanners look for known weaknesses (T1595.002 Vulnerability Scanning), and attackers try to exploit what they find (T1190 Exploit Public-Facing Application). This builds directly on F12.",
+        "You need: the Kali box, the lab web app behind your WAF, your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: common probes",
+      "paragraphs": [
+        "SQL injection puts database syntax in a parameter, such as a single quote, OR 1=1, UNION SELECT or SLEEP(5), hoping the app passes it straight to the database. Path traversal uses ../ sequences or encoded forms such as %2e%2e%2f to reach files outside the web root, such as /etc/passwd. Command injection adds shell characters such as ; | or backticks with a command.",
+        "Encoded forms are common: %27 is a single quote, %20 a space, %2f a slash. Your WAF usually decodes before matching; your searches need to look for both forms."
+      ]
+    },
+    {
+      "heading": "Concepts: WAF rule groups and responses",
+      "paragraphs": [
+        "Managed rule groups cover common attacks: a SQL injection group, a known bad inputs group, a core rule set for common exploits, and IP reputation lists. The rule name in security_result.rule_name tells you which one matched.",
+        "Response codes after a probe tell you how the app reacted. 403 from the WAF means blocked. 404 means the path does not exist. 200 means the app answered, which needs checking. 500 means the probe broke something in the app, which is the most interesting result of all."
+      ],
+      "tip": "A 500 response to a request containing a single quote is a classic sign of a SQL injection weakness, even if no data came back."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, and the Kali IP.",
+        "From Kali, following the documentation for T1595.002, run a web vulnerability scan against your lab web app only.",
+        "Send a few SQL injection test strings to one form field on the app.",
+        "Wait about 10 minutes for WAF and web logs to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: probes and outcomes",
+      "queries": [
+        {
+          "label": "Blocked requests and rules",
+          "query": "metadata.event_type = \"NETWORK_HTTP\" AND security_result.action = \"BLOCK\" AND principal.ip = \"198.51.100.20\"",
+          "explain": [
+            {
+              "part": "principal.ip",
+              "meaning": "Replace with the Kali IP."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Stack by security_result.rule_name to see which rule groups did the work."
+            }
+          ]
+        },
+        {
+          "label": "Probes that were not blocked",
+          "query": "metadata.event_type = \"NETWORK_HTTP\" AND principal.ip = \"198.51.100.20\" AND (network.http.response_code = 200 OR network.http.response_code = 500)",
+          "explain": [
+            {
+              "part": "(network.http.response_code = 200 OR network.http.response_code = 500)",
+              "meaning": "The app answered normally or broke. Brackets keep the OR together."
+            },
+            {
+              "part": "What to read",
+              "meaning": "target.url for each: which probes reached the app."
+            }
+          ]
+        },
+        {
+          "label": "Injection patterns anywhere",
+          "query": "metadata.event_type = \"NETWORK_HTTP\" AND target.url = /(%27|'|union.+select|sleep\\(|\\.\\.\\/|%2e%2e%2f|;\\s*(id|whoami|cat))/ nocase",
+          "explain": [
+            {
+              "part": "%27|'",
+              "meaning": "A single quote, encoded or plain."
+            },
+            {
+              "part": "union.+select",
+              "meaning": "UNION followed later by SELECT. .+ means one or more of any character."
+            },
+            {
+              "part": "sleep\\(",
+              "meaning": "SLEEP followed by an opening bracket, escaped because brackets group in regex."
+            },
+            {
+              "part": "\\.\\.\\/|%2e%2e%2f",
+              "meaning": "Path traversal, plain or encoded."
+            },
+            {
+              "part": ";\\s*(id|whoami|cat)",
+              "meaning": "A semicolon then a common command: command injection."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record which probes were blocked, by which rules, and which got through with 200 or 500.",
+        "Fingerprint the scanner: user agent, requests per second and the share of 404s.",
+        "Recommend WAF and app changes for anything that got through, such as enabling a missing rule group or fixing input handling, and add T1190 and T1595.002 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which requests were blocked, and by which rule?",
+      "answer": "Most scanner and injection requests, matched by rules in the SQL injection, known bad inputs or core rule set groups. The rule names come from security_result.rule_name."
+    },
+    {
+      "question": "Did any probe get a 200 or 500 response?",
+      "answer": "Possibly some: scanner checks for harmless pages return 200, and injection strings in fields the WAF does not inspect may reach the app. Any 500 after an injection string needs fixing in the app."
+    },
+    {
+      "question": "Which source IPs scanned the app, and how fast?",
+      "answer": "The Kali IP, at tens to hundreds of requests per minute, with a scanner user agent unless you changed it, and a high share of 404 responses."
+    }
+  ]
+}
