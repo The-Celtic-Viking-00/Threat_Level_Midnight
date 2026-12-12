@@ -1,0 +1,108 @@
+{
+  "module": "A11",
+  "minutes": 90,
+  "objective": "By the end of this module you can explain pass-the-hash, find the NTLM network logon it creates, judge whether that account has ever logged on from that source, spot logon type 9 on a source host, and explain which context gives this attack away.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "NTLM proves identity with the password hash, not the password (A03). So an attacker who has the hash, for example from LSASS (A09) or the SAM (A10), can log on as that account without ever knowing the password (T1550.002 Pass the Hash).",
+        "You need: a test account whose hash came from an earlier module, the Kali box or workstation, the server, the DC's and server's Security logs, your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: what it looks like",
+      "paragraphs": [
+        "On the target server, a pass-the-hash logon is a 4624 with logon type 3 (network) and authentication package NTLM. It looks exactly like a normal NTLM logon, because technically it is one.",
+        "On the DC, if the account is a domain account, you see 4776 (NTLM validation) naming the source workstation. No 4768 TGT request comes first, because Kerberos was not used.",
+        "When a pass-the-hash tool runs on a Windows source host, that host often logs 4624 with logon type 9 (NewCredentials) and logon process seclogo. Type 9 is also created by runas /netonly, so it is not proof alone."
+      ]
+    },
+    {
+      "heading": "Concepts: the context that gives it away",
+      "paragraphs": [
+        "The logon is normal; the context is not. Ask: has this account ever logged on to this server before? From this source IP? Is the source a workstation that should never talk to servers with admin accounts? Is it NTLM when this account always uses Kerberos?",
+        "Local administrator accounts with the same password on many machines make pass-the-hash spread easily. Windows LAPS gives each machine a unique local admin password, which stops that."
+      ],
+      "tip": "Build a table of account, source and target for successful network logons over 30 days. A new combination for an admin account is one of the most useful lateral movement leads you can have."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, and the source IP.",
+        "Following the Atomic Red Team documentation for T1550.002, authenticate to the server from Kali with the test account's hash.",
+        "Reset the test account's password afterwards so the hash is no longer valid.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: the NTLM network logon",
+      "queries": [
+        {
+          "label": "NTLM network logons on the server",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"ALLOW\" AND extensions.auth.mechanism = /ntlm/ nocase AND target.hostname = /server/ nocase",
+          "explain": [
+            {
+              "part": "extensions.auth.mechanism = /ntlm/ nocase",
+              "meaning": "The logon used NTLM. Adjust the field if your parser stores it elsewhere."
+            },
+            {
+              "part": "target.hostname = /server/ nocase",
+              "meaning": "Replace with part of your server's name."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.ip, target.user.userid and the logon type (3 for network)."
+            }
+          ]
+        },
+        {
+          "label": "Has this account used this source before?",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND target.user.userid = \"testaccount\" AND principal.ip = \"10.0.0.50\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Run over 30 days. If the only results are from your test, the combination is new."
+            },
+            {
+              "part": "principal.ip",
+              "meaning": "Replace with the source from the first search."
+            }
+          ]
+        },
+        {
+          "label": "Type 9 logons on workstations",
+          "query": "metadata.product_event_type = \"4624\" AND additional.fields[\"LogonType\"] = \"9\"",
+          "explain": [
+            {
+              "part": "additional.fields[\"LogonType\"] = \"9\"",
+              "meaning": "NewCredentials logons. Check the key name your parser uses for logon type."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Record the logon on the server, the 4776 on the DC and whether the combination was new.",
+        "Explain why pass-the-hash looks like a normal logon, and which context gives it away: new source, new target, NTLM where Kerberos is usual, admin account from a workstation.",
+        "Note whether LAPS is deployed and add T1550.002 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find the NTLM network logon and its source",
+      "answer": "A 4624 on the server with logon type 3, NTLM, the test account, and principal.ip set to the Kali box, plus a 4776 on the DC if it is a domain account."
+    },
+    {
+      "question": "Has this account ever logged on from that source before?",
+      "answer": "Searching that account and source over 30 days should return only your test. A first-ever combination is the key lead."
+    },
+    {
+      "question": "Are there type 9 logons on any workstation?",
+      "answer": "Only if a pass-the-hash tool or runas /netonly ran on a Windows host. From Kali, there is no Windows source host, so none is expected. Any type 9 you do find should be explained."
+    }
+  ]
+}
