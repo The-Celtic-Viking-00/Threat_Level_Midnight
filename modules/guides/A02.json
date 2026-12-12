@@ -1,0 +1,121 @@
+{
+  "module": "A02",
+  "minutes": 95,
+  "objective": "By the end of this module you can walk through the Kerberos ticket flow, match each of your own actions to its 4768 or 4769 event on the DC, read encryption types and service names, and measure what normal Kerberos volume looks like for a user.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Kerberos is how a Windows domain proves who you are without sending your password around. Almost every AD attack in this tier abuses Kerberos somehow, so knowing what normal looks like event by event is the foundation for A06 to A12.",
+        "You need: a domain account, the workstation, the server, the DC's Security log in your SIEM and your notes. Plan on 35 minutes of reading, 10 minutes in the lab, 35 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the ticket flow",
+      "paragraphs": [
+        "Step one: at logon, your computer asks the DC's Key Distribution Center for a Ticket Granting Ticket (TGT), proving it knows your password by encrypting a timestamp with it (pre-authentication). The DC logs 4768. If pre-authentication fails, for example from a wrong password, it logs 4771.",
+        "Step two: whenever you need a service, such as a file share, your computer shows the TGT to the DC and asks for a service ticket for that service. The DC logs 4769, naming the service.",
+        "Step three: your computer presents the service ticket to the server, which logs 4624 if it grants access. The DC is not involved in this last step."
+      ]
+    },
+    {
+      "heading": "Concepts: what is in the events",
+      "paragraphs": [
+        "4768 and 4769 include the account, the client IP address, the ticket encryption type and a result code (0x0 means success). 4769 adds the service name, called an SPN (service principal name), such as cifs/server.lab.local for file shares or HTTP/intranet.lab.local for a web site.",
+        "Encryption type 0x11 and 0x12 are AES (modern and strong). 0x17 is RC4, which is older and weaker; its presence in service tickets is central to Kerberoasting in A08.",
+        "Your parser may put the SPN in target.resource.name or in additional.fields, and the encryption type in additional.fields. Open one event and note where each value lives."
+      ],
+      "tip": "Computer accounts also request tickets constantly. Filter on your user name to keep your own flow readable."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write each action's local and UTC time as you do it.",
+        "Log on to the workstation with your domain account.",
+        "Open a share on the server, then browse an intranet page if you have one (any domain-joined web service).",
+        "Log off. Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: match actions to tickets",
+      "queries": [
+        {
+          "label": "Your TGT requests",
+          "query": "metadata.product_event_type = \"4768\" AND target.user.userid = \"youruser\"",
+          "explain": [
+            {
+              "part": "4768",
+              "meaning": "A TGT was requested. One per logon, and again when it is renewed, usually after 10 hours."
+            },
+            {
+              "part": "target.user.userid",
+              "meaning": "Replace with your account name."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.ip (your workstation), the result code and the encryption type."
+            }
+          ]
+        },
+        {
+          "label": "Your service tickets",
+          "query": "metadata.product_event_type = \"4769\" AND target.user.userid = \"youruser\"",
+          "explain": [
+            {
+              "part": "4769",
+              "meaning": "A service ticket was requested."
+            },
+            {
+              "part": "What to read",
+              "meaning": "The SPN in target.resource.name or additional.fields. Match cifs/ to the share and HTTP/ to the web page."
+            }
+          ]
+        },
+        {
+          "label": "Is RC4 still used?",
+          "query": "metadata.product_event_type = \"4769\" AND additional.fields[\"TicketEncryptionType\"] = \"0x17\"",
+          "explain": [
+            {
+              "part": "additional.fields[\"TicketEncryptionType\"]",
+              "meaning": "Reads a named value from the additional fields map. The key name in square brackets must match what your parser uses; check one event. If your SIEM does not support this syntax, search the raw text for 0x17."
+            },
+            {
+              "part": "\"0x17\"",
+              "meaning": "RC4. Stack the results by service name to see which services still use it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: normal volume",
+      "steps": [
+        "Count 4769 events per user per hour over a normal working day, excluding computer accounts (names ending in a dollar sign).",
+        "Note the typical and the highest count. This is your baseline for A08, where one user requests many tickets in a short time.",
+        "Write down which services account for most tickets."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Draw the Kerberos flow for your logon and share access, with the event ID and time at each step.",
+        "Record which encryption types appear and any service still using RC4.",
+        "Save your normal-volume numbers in your baseline notes."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Match each of your actions to its 4768 or 4769 event",
+      "answer": "Logon: a 4768 from your workstation's IP. Share: a 4769 for cifs/ followed by the server's name. Intranet: a 4769 for HTTP/ followed by the site's name. Each within seconds of the times you wrote."
+    },
+    {
+      "question": "Which encryption types appear in your domain, and is RC4 still used anywhere?",
+      "answer": "Modern domains mostly show 0x12 (AES256). Any 0x17 means RC4 is still allowed for that account or service, often an old service account or a legacy system. Record each one."
+    },
+    {
+      "question": "How many service tickets does a normal user request per hour?",
+      "answer": "Varies by lab and work. A light user may request a handful per hour; a busy one a few dozen. The important number is your baseline, used to spot a sudden burst."
+    }
+  ]
+}
