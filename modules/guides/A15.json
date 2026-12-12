@@ -1,0 +1,107 @@
+{
+  "module": "A15",
+  "minutes": 90,
+  "objective": "By the end of this module you can find commands run remotely through WMI and WinRM by their parent processes, find the source host by its connections on 135 or 5985 and 5986, read what PowerShell remoting ran from script block logs, and compare the footprints of three remote execution methods.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Besides services (A14), Windows offers two more built-in ways to run commands on another machine: WMI (T1047), which you met as persistence in E07, and WinRM, which carries PowerShell remoting (T1021.006). Both are used heavily by admins, and both leave a characteristic parent process on the target.",
+        "You need: Atomic Red Team access to the workstation, the server as target, your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: WMI remote execution",
+      "paragraphs": [
+        "A remote WMI call to create a process (for example with wmic /node or Invoke-CimMethod) connects to the target on port 135, then on a high dynamic port. On the target, the new process has WmiPrvSE.exe as its parent.",
+        "There is no service and no file copy, which makes WMI quieter than PsExec. The parent is the main signal, along with a 4624 type 3 just before."
+      ]
+    },
+    {
+      "heading": "Concepts: WinRM and PowerShell remoting",
+      "paragraphs": [
+        "WinRM listens on port 5985 (HTTP) and 5986 (HTTPS). PowerShell remoting (Enter-PSSession, Invoke-Command) uses it. On the target, the remote session runs inside wsmprovhost.exe, which becomes the parent of any program started from the session.",
+        "Script block logging (4104) on the target records the PowerShell code that ran in the session, which is often the best evidence of what was done. The WinRM Operational log on both ends records the session itself."
+      ],
+      "tip": "Many admins use PowerShell remoting daily. Baseline which sources connect on 5985 and 5986 before you alert."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes.",
+        "Run the Atomic Red Team tests for T1047 and T1021.006 from the workstation against the server. Write down the test numbers and times.",
+        "Run any cleanups.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: parents and ports",
+      "queries": [
+        {
+          "label": "Remote WMI and WinRM children",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\(wmiprvse|wsmprovhost)\\.exe$/ nocase AND target.hostname = /server/ nocase",
+          "explain": [
+            {
+              "part": "principal.process.file.full_path = /\\\\(wmiprvse|wsmprovhost)\\.exe$/",
+              "meaning": "The parent is the WMI provider host or the WinRM session host."
+            },
+            {
+              "part": "target.hostname",
+              "meaning": "Replace with part of your server's name. For process events, your parser may use principal.hostname for the host where it ran; check one event."
+            }
+          ]
+        },
+        {
+          "label": "Connections on WinRM ports",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND (target.port = 5985 OR target.port = 5986)",
+          "explain": [
+            {
+              "part": "(target.port = 5985 OR target.port = 5986)",
+              "meaning": "WinRM over HTTP or HTTPS."
+            },
+            {
+              "part": "What to read",
+              "meaning": "principal.ip and principal.process.file.full_path on the source (often powershell.exe)."
+            }
+          ]
+        },
+        {
+          "label": "What ran in the session",
+          "query": "metadata.product_event_type = \"4104\" AND principal.hostname = /server/ nocase",
+          "explain": [
+            {
+              "part": "4104",
+              "meaning": "PowerShell script block, on the target."
+            },
+            {
+              "part": "Matching",
+              "meaning": "Use your test time window. The code should match the Atomic test."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Compare the footprints of services (A14), WMI and WinRM in a short table: ports, parent process on the target, files written, logs on the target, and noise level.",
+        "Record the source, target and commands from your tests.",
+        "Add T1047 and T1021.006 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which commands had WmiPrvSE.exe or wsmprovhost.exe as a parent?",
+      "answer": "On the server: the WMI test's command with WmiPrvSE.exe as parent, and the WinRM test's command with wsmprovhost.exe as parent."
+    },
+    {
+      "question": "Which host connected on 5985 or 5986?",
+      "answer": "The workstation's IP, connecting to the server on 5985 (or 5986 for HTTPS). The source process is usually powershell.exe."
+    },
+    {
+      "question": "Does the 4104 log show what ran?",
+      "answer": "Yes, if script block logging is on for the server: a 4104 with the code sent through Invoke-Command or Enter-PSSession. If not, enabling it is a fix for your list."
+    }
+  ]
+}
