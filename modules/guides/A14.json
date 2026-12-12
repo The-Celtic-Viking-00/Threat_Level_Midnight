@@ -1,0 +1,113 @@
+{
+  "module": "A14",
+  "minutes": 90,
+  "objective": "By the end of this module you can explain how PsExec-style tools work, find the service they create and the command it ran, link it to the network logon and source host before it, spot the named pipes involved, and draw the whole chain with timestamps.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "PsExec, from Microsoft Sysinternals, runs a command on a remote Windows machine. Admins use it, and so do attackers, along with many look-alike tools. They all work the same way: copy a small program to the target's admin share, create a service to run it, and talk to it over a named pipe (T1569.002 Service Execution with T1021.002).",
+        "You need: Sysinternals PsExec downloaded from Microsoft, a test admin account, the workstation and server, your SIEM and your notes. Plan on 25 minutes of reading, 10 minutes in the lab, 40 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: the chain",
+      "paragraphs": [
+        "1: network logon on the target (4624 type 3) from the source. 2: a file written to ADMIN$, such as PSEXESVC.exe (A13). 3: a service installed (7045, 4697) that runs that file. 4: the service starts, with services.exe as parent. 5: named pipes created for input and output. 6: the requested command runs as a child of the service binary.",
+        "Look-alike tools change the service and file names, often to random strings, but keep the same shape. That shape, not the name, is what you hunt."
+      ]
+    },
+    {
+      "heading": "Concepts: named pipes",
+      "paragraphs": [
+        "A named pipe is a channel two processes use to talk, reachable over SMB from another machine. Sysmon event 17 records a pipe being created and event 18 a pipe being connected.",
+        "PsExec uses pipes whose names start with PSEXESVC. Many attack frameworks use their own recognisable pipe names, so pipe events are a useful extra signal."
+      ],
+      "tip": "A service whose binary sits directly in C:\\Windows (the ADMIN$ folder) with a short random name is a classic sign of a PsExec-like tool."
+    },
+    {
+      "heading": "Lab: create the evidence",
+      "steps": [
+        "Write the current local and UTC time in your notes, and the workstation's IP.",
+        "From the workstation, with the test admin account, use PsExec to run a benign command on the server, such as hostname.",
+        "Note the time again when it finishes.",
+        "Wait about 5 minutes for the events to reach your SIEM."
+      ]
+    },
+    {
+      "heading": "Hunt: follow the chain",
+      "queries": [
+        {
+          "label": "The service",
+          "query": "metadata.event_type = \"SERVICE_CREATION\" OR metadata.product_event_type = \"7045\"",
+          "explain": [
+            {
+              "part": "What to read",
+              "meaning": "The service name and image path. For PsExec, PSEXESVC and a path in C:\\Windows."
+            }
+          ]
+        },
+        {
+          "label": "What the service ran",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\psexesvc\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "principal.process.file.full_path",
+              "meaning": "The parent is the PsExec service binary, so the child is the command you asked for."
+            },
+            {
+              "part": "For look-alikes",
+              "meaning": "Replace the name with the image path from the service event."
+            }
+          ]
+        },
+        {
+          "label": "The logon before it",
+          "query": "metadata.product_event_type = \"4624\" AND target.hostname = /server/ nocase AND target.user.userid = \"testadmin\"",
+          "explain": [
+            {
+              "part": "What to read",
+              "meaning": "principal.ip (the source host) and the time, a few seconds before the service creation."
+            }
+          ]
+        },
+        {
+          "label": "Named pipes",
+          "query": "metadata.product_event_type = \"17\" OR metadata.product_event_type = \"18\"",
+          "explain": [
+            {
+              "part": "17 and 18",
+              "meaning": "Sysmon pipe created and pipe connected. Confirm the source is Sysmon."
+            },
+            {
+              "part": "What to read",
+              "meaning": "The pipe name, often in additional fields or target.resource.name."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Draw the full chain from source host to command, with timestamps: logon, file write, service install, service start, pipes, command.",
+        "Note which links your lab can see and which are missing.",
+        "Add T1569.002 to your coverage sheet."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Which service was created, and what did it run?",
+      "answer": "A service named PSEXESVC with image path C:\\Windows\\PSEXESVC.exe. It ran your benign command, seen as a PROCESS_LAUNCH with psexesvc.exe as parent."
+    },
+    {
+      "question": "Which network logon preceded it, and from where?",
+      "answer": "A 4624 logon type 3 on the server for the test admin account from the workstation's IP, a few seconds before the 7045."
+    },
+    {
+      "question": "Which named pipes appeared on the server?",
+      "answer": "Pipes whose names start with PSEXESVC, typically with -stdin, -stdout and -stderr suffixes, in Sysmon 17 and 18 on the server."
+    }
+  ]
+}
