@@ -1,0 +1,92 @@
+{
+  "module": "A20",
+  "minutes": 120,
+  "objective": "By the end of this module you have proved you can follow one attacker across hosts and identities without hints: find the first malicious event, trace every account and host touched, find where admin rights were gained, and write an incident report.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "This is the Active Directory checkpoint. You chain four techniques from this tier into one intrusion: password spraying (A06), Kerberoasting (A08), pass-the-hash (A11) and admin share use (A13). The order and timing are yours to choose on setup day, and you hunt without notes.",
+        "You need: your SIEM, your coverage sheet, your baselines and a blank page. Plan on 10 minutes of reading, 80 minutes of hunting and 30 minutes of report writing."
+      ]
+    },
+    {
+      "heading": "Rules of the checkpoint",
+      "paragraphs": [
+        "Setup happens on an earlier day. Build a believable chain: for example, spray to get one user, Kerberoast a service account as that user, use a hash to reach the server, then copy a benign file to an admin share. Use only test accounts, and record nothing about times.",
+        "Wait at least a day. On hunt day, search the last 7 days. You may use earlier guides for syntax but not your setup notes.",
+        "Timebox each step of the chain to 25 minutes, and write down what you searched if you get stuck."
+      ],
+      "tip": "Work forwards from the first event and backwards from the last. The spray is noisy and easy to find; the admin share write is the end of the chain. Meet in the middle."
+    },
+    {
+      "heading": "Lab: set the scenario (an earlier day)",
+      "steps": [
+        "Create the test accounts the chain needs, including a test service account with an SPN and a weak password.",
+        "Run the four techniques in the order you chose, following each module's lab steps.",
+        "Clean up: reset or disable the test accounts, remove the SPN and delete any copied file.",
+        "Do not record times. Wait at least one day."
+      ]
+    },
+    {
+      "heading": "Hunt: the chain",
+      "steps": [
+        "Find the spray: many accounts failing from one source (A06). Note the account that succeeded.",
+        "From that account, look for unusual service ticket requests and RC4 tickets (A08).",
+        "Look for an NTLM network logon by a new account and source pair (A11), and admin share access and file writes (A13).",
+        "Pivot on every account, IP and host you find, keep a pivot log, and build one timeline."
+      ]
+    },
+    {
+      "heading": "Hunt: a first sweep",
+      "queries": [
+        {
+          "label": "AD attack leads in one view",
+          "query": "(metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"BLOCK\") OR (metadata.product_event_type = \"4769\" AND additional.fields[\"TicketEncryptionType\"] = \"0x17\") OR (metadata.product_event_type = \"5140\" AND target.resource.name = /\\\\(admin|c)\\$$/ nocase)",
+          "explain": [
+            {
+              "part": "First group",
+              "meaning": "Failed logons, the trace of the spray."
+            },
+            {
+              "part": "Second group",
+              "meaning": "RC4 service tickets, the trace of Kerberoasting."
+            },
+            {
+              "part": "Third group",
+              "meaning": "Admin share connections, the trace of staging."
+            },
+            {
+              "part": "Use",
+              "meaning": "Sort by time to see the order. Pass-the-hash needs its own search for NTLM network logons by new pairs."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write the incident report",
+      "steps": [
+        "Summary: what happened, in three or four sentences, naming the point where admin rights were gained.",
+        "Timeline: time (UTC), host, account, event and why it matters, from the first failure to the last file write.",
+        "Scope: every account and host touched, and which credentials must be considered stolen.",
+        "Recommendations: at least one detection, one logging fix and one hardening step for each stage.",
+        "Self-check: compare with what you did on setup day and record what you missed."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Find the first malicious event",
+      "answer": "The first failed logon of the spray: a USER_LOGIN BLOCK from the attacking IP against one of the test accounts."
+    },
+    {
+      "question": "Trace every account and host the attacker touched",
+      "answer": "The attacking IP or host; the sprayed accounts; the account that succeeded; the service account that was Kerberoasted; the account whose hash was used; the server reached by pass-the-hash; and the admin share and file written."
+    },
+    {
+      "question": "Find the point where the attacker gained admin rights",
+      "answer": "Where the attacker first authenticates with an admin-level credential: usually the pass-the-hash logon or the first successful use of the cracked service account, whichever had admin rights on the server. The admin share write confirms it."
+    }
+  ]
+}
