@@ -1,0 +1,99 @@
+{
+  "module": "C10",
+  "minutes": 85,
+  "objective": "By the end of this module you can read a GuardDuty finding's type, severity and resource, see how findings map into UDM in your SIEM, validate a finding with CloudTrail and flow logs, decide when to suppress, and write a triage runbook.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "GuardDuty produces findings; a person decides what they mean. Triage is the skill of quickly turning a finding into one of three outcomes: real and needs response, benign and explained, or noise that should be tuned. This module gives you a repeatable method.",
+        "You need: console access to GuardDuty, your SIEM, your findings from C03, C07, C08 and C09, and your notes. Plan on 25 minutes of reading, 5 minutes in the lab, 40 minutes of triage and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: anatomy of a finding",
+      "paragraphs": [
+        "The finding type reads ThreatPurpose:ResourceType/ThreatFamily.Detail, for example UnauthorizedAccess:IAMUser/InstanceCredentialExfiltration.OutsideAWS. Severity is a number grouped as low (1 to 3.9), medium (4 to 6.9), high (7 to 8.9) and critical (9 and above).",
+        "The resource section names what is affected: an access key and user, an instance, a bucket. The service section names the action seen, such as an API call or network connection, with the remote IP, its location and organisation, and first and last seen times.",
+        "In UDM, the type usually maps to security_result.rule_name, severity to security_result.severity, the category to security_result.category, the summary to security_result.summary and the resource to target.resource.name."
+      ]
+    },
+    {
+      "heading": "Concepts: validation and suppression",
+      "paragraphs": [
+        "Validate every finding with the underlying data. For an IAM finding, search CloudTrail for the access key or role session at the finding's times. For an instance finding, check VPC Flow Logs and the instance's own logs. A finding you cannot support with evidence is either a gap in your data or a false positive.",
+        "Suppression rules auto-archive findings that match criteria, such as a known scanner IP. Use them only when the cause is understood and accepted. If you can fix the cause, such as a misconfigured app, fix it instead."
+      ],
+      "tip": "Sample findings carry a sample marker and point to example resources. Never act on them, but use them to check your parser maps every field."
+    },
+    {
+      "heading": "Lab: generate samples",
+      "steps": [
+        "In the GuardDuty console, open Settings and choose Generate sample findings.",
+        "Write the time.",
+        "Wait for the findings to reach your SIEM through your export pipeline (EventBridge or S3 export).",
+        "Archive the sample findings in the console when you are done."
+      ]
+    },
+    {
+      "heading": "Triage: map and validate",
+      "queries": [
+        {
+          "label": "Sample findings in UDM",
+          "query": "security_result.rule_name = /\\[SAMPLE\\]|sample/ nocase",
+          "explain": [
+            {
+              "part": "\\[SAMPLE\\]",
+              "meaning": "Sample findings are marked in their title. The square brackets are escaped because they have a special meaning in regex. Your parser may expose the sample flag in a different field."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Open several and check that type, severity, resource and remote IP all land in fields you can search."
+            }
+          ]
+        },
+        {
+          "label": "Real findings by type and severity",
+          "query": "security_result.rule_name != \"\" AND security_result.severity != \"\"",
+          "explain": [
+            {
+              "part": "How to use it",
+              "meaning": "Group by security_result.rule_name and security_result.severity over 30 days to see what fires in your account."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Triage: three real findings",
+      "steps": [
+        "Pick three findings from earlier modules, such as the KaliLinux, S3 and InstanceCredentialExfiltration findings.",
+        "For each, find the supporting CloudTrail events: the access key or session, the API calls, the source IP at the finding's times.",
+        "Write the outcome for each: confirmed (expected lab activity), and what a real response would have been.",
+        "List any finding types you would suppress, with the exact criteria and the reason."
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write a one-page GuardDuty triage runbook: read the type and severity, identify the resource and identity, pull the supporting evidence, decide the outcome, act or tune, and record.",
+        "Note any GuardDuty fields your parser drops.",
+        "Add GuardDuty triage to your coverage notes."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "How do sample findings map into UDM in your SIEM?",
+      "answer": "Depends on your parser. Typically type to security_result.rule_name, severity to security_result.severity, category to security_result.category, title or description to security_result.summary and the affected resource to target.resource.name. Record any field that is missing."
+    },
+    {
+      "question": "For three real findings from earlier modules, find the supporting CloudTrail events",
+      "answer": "For each: CloudTrail events matching the finding's access key, role or bucket and the remote IP, between its first-seen and last-seen times. For example, the GetCallerIdentity from Kali for the KaliLinux finding."
+    },
+    {
+      "question": "Which findings would you suppress, and why?",
+      "answer": "Only findings with an understood, accepted cause, such as your own Kali IP in lab tests, scoped tightly to that IP and finding type. Anything you can fix instead should not be suppressed."
+    }
+  ]
+}
