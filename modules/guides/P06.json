@@ -1,0 +1,99 @@
+{
+  "module": "P06",
+  "minutes": 95,
+  "objective": "By the end of this module you can follow an intrusion that never touches an endpoint, tracing every API call an original key and its backdoor made, listing the resources touched, finding where an alert could have stopped it, and measuring blast radius by permissions.",
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Some intrusions live entirely in the cloud control plane: no malware, no endpoint, just API calls. This campaign chains C03, C04, C05 and C07: a lab key used from outside, enumeration, a backdoor key, then data theft from a bucket.",
+        "You need: your lab AWS account, a lab key, a bucket of fake files with data events, the Kali box, your SIEM, a fresh case log and your notes. Plan on 15 minutes of reading, 20 minutes of setup on an earlier day, 50 minutes of hunting and 15 minutes of write-up."
+      ]
+    },
+    {
+      "heading": "Concepts: following keys",
+      "paragraphs": [
+        "Each access key ID appears in every event it makes. Start with the original key, find everything it did, and note any CreateAccessKey or CreateUser. Each new credential becomes a new thread to follow, until no new credentials appear.",
+        "Keep a small table in your case log: key ID, owner, created by, first use, last use, source IPs."
+      ]
+    },
+    {
+      "heading": "Concepts: blast radius by permissions",
+      "paragraphs": [
+        "Blast radius is what the attacker could have done, not only what they did. It comes from the permissions of every identity they controlled. A read-only key's blast radius is reading; a key with iam:* is the whole account.",
+        "Use the IAM policy simulator or IAM Access Analyzer to list what each compromised identity could access, and include that in the report. It drives which resources you must review and which secrets you must rotate."
+      ],
+      "tip": "GuardDuty findings in this case are timestamps you can line up against your timeline: the gap between the first malicious call and the first finding is your time to detect."
+    },
+    {
+      "heading": "Lab: set the scenario (an earlier day)",
+      "steps": [
+        "From Kali, use a lab key with enough rights to enumerate and create keys (C03).",
+        "Enumerate (C04), create a backdoor key on a lab admin user (C05), then read many objects from the fake-data bucket with the backdoor key (C07).",
+        "Delete the backdoor key and rotate the original key.",
+        "Hunt on a later day with a fresh case log."
+      ]
+    },
+    {
+      "heading": "Hunt: two keys, one story",
+      "queries": [
+        {
+          "label": "Everything by the original key",
+          "query": "principal.user.product_object_id = \"AKIAORIGINALKEY\"",
+          "explain": [
+            {
+              "part": "principal.user.product_object_id",
+              "meaning": "Replace with the original key ID. Note every CreateAccessKey in the results and the new key IDs in their responses."
+            }
+          ]
+        },
+        {
+          "label": "Everything by the backdoor key",
+          "query": "principal.user.product_object_id = \"AKIABACKDOORKEY\"",
+          "explain": [
+            {
+              "part": "What to read",
+              "meaning": "The resources touched: target.resource.name and the API calls. GetObject events show exactly which objects were read."
+            }
+          ]
+        },
+        {
+          "label": "Findings during the window",
+          "query": "security_result.rule_name != \"\" AND metadata.vendor_name = /amazon|aws/ nocase",
+          "explain": [
+            {
+              "part": "metadata.vendor_name",
+              "meaning": "Limits to AWS sources. Adjust to how your parser names GuardDuty."
+            },
+            {
+              "part": "How to use it",
+              "meaning": "Line up each finding's time against your timeline."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Write-up",
+      "steps": [
+        "Write a cloud incident report: summary, timeline by key, resources touched, data read, and when GuardDuty or your SIEM could have stopped it.",
+        "Add a blast-radius section: for each compromised identity, what its permissions allowed, and which resources and secrets must be reviewed or rotated.",
+        "Close every lead in your case log."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "Trace every API call the original key and its backdoor made",
+      "answer": "Original key: GetCallerIdentity, many List and Describe calls (some denied) and a CreateAccessKey for the admin user. Backdoor key: GetObject calls on the bucket, then nothing after deletion."
+    },
+    {
+      "question": "Which resources were touched?",
+      "answer": "The account's IAM users and policies (enumerated), EC2 and S3 listings, the admin user (new key) and the objects in the fake-data bucket."
+    },
+    {
+      "question": "When could GuardDuty or your SIEM have stopped it?",
+      "answer": "Earliest: the first use of the original key from a new IP and user agent (C03). Strongest: CreateAccessKey for a different user (C05). GuardDuty may have flagged the Kali user agent."
+    }
+  ]
+}
