@@ -3,13 +3,13 @@
   "minutes": 90,
   "objective": "By the end of this module you can describe what AD graph collection tools gather, recognise their footprint as bursts of LDAP and SMB connections from one workstation, find the output file, and set a threshold that would catch a collection run.",
   "attack": {
-    "goal": "Run a SharpHound collection from the workstation against your lab domain only.",
+    "goal": "A04 was reconnaissance by hand. This is the same stage done at machine speed. Instead of asking one question at a time, the attacker runs a collector such as SharpHound that walks the whole directory in minutes and builds a graph of every user, group, session and permission. Why they bother: that graph shows the shortest path from the account they already hold to Domain Admin, so they stop guessing and start planning. The trade is loud for complete: a collection touches the DC and many hosts at once, which is exactly the noise you will hunt. In the lab you run one collection against your own domain and then find its trail.",
     "tooling": "T1087.002, T1069.002, T1018",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "From the workstation, run a collection against your lab domain only, following the tool's own documentation. Write down the time and the output folder.",
-      "Delete the output file when you are done hunting.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "Run a collection against your lab domain only, following the tool's own documentation. What the attacker wants: a full map of the domain in one pass. What they look at: the counts climbing as it pulls users, groups and sessions over LDAP, and reaches many hosts on port 445 to see who is logged on where. Note the time and the output folder.",
+      "Open the graph it produced. Decision point for the attacker: the tool draws the attack paths for them, so they pick the shortest route to a high-value account. That route is the pivot for the whole tier: it tells them which credential to steal next (spraying, roasting or a memory dump) and which hosts to hop through.",
+      "Delete the output file when you are done, then wait about 5 minutes for the events to reach your SIEM."
     ]
   },
   "sections": [

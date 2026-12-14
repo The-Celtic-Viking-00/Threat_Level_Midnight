@@ -123,6 +123,12 @@
         "Sysmon 3 connections to port 389 and 445 from a workstation"
       ],
       "red_objective": "Run a SharpHound collection from the workstation against your lab domain only.",
+      "attack_steps": [
+        "Run a SharpHound collection against your lab domain only",
+        "Watch it sweep the domain over LDAP and SMB in minutes",
+        "Collect the graph that reveals the shortest path to Domain Admin",
+        "Clean up: delete the collection output file"
+      ],
       "telemetry": "Sysmon 1 and 3, DC Security 4662 if directory auditing is on, firewall",
       "udm_fields": [
         "metadata.event_type = \"NETWORK_CONNECTION\"",
@@ -148,6 +154,12 @@
         "Why per-source counts beat per-account counts here"
       ],
       "red_objective": "Spray one weak test password across test accounts you created, staying under the lockout threshold.",
+      "attack_steps": [
+        "Create test accounts, one with a weak password, under the lockout threshold",
+        "Spray one common password across many accounts from Kali (T1110.003)",
+        "Stay low and slow so no account locks and no alarm trips",
+        "Clean up: disable or delete the test accounts"
+      ],
       "telemetry": "DC Security 4625, 4771, 4776",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -174,6 +186,12 @@
         "Finding accounts with pre-auth disabled before an attacker does"
       ],
       "red_objective": "Disable pre-auth on one test account, then request its AS-REP from Kali using Impacket.",
+      "attack_steps": [
+        "Find a test account with Kerberos pre-authentication disabled",
+        "Request that account's AS-REP from Kali (T1558.004)",
+        "Treat the AS-REP as the artifact an attacker cracks offline",
+        "Clean up: re-enable pre-auth and disable the test account"
+      ],
       "telemetry": "DC Security 4768",
       "udm_fields": [
         "metadata.product_event_type",
@@ -261,6 +279,12 @@
         "Why any NTDS.dit copy means a full domain password reset"
       ],
       "red_objective": "Run the Atomic tests for T1003.002 and T1003.003 in your lab.",
+      "attack_steps": [
+        "Copy the SAM hive from a member server (T1003.002)",
+        "Create a shadow copy to reach NTDS.dit on the DC (T1003.003)",
+        "Recognise NTDS.dit as every credential in the domain",
+        "Clean up: delete the copies and the shadow copy"
+      ],
       "telemetry": "Sysmon 1 and 11, Security 4688, System VSS events",
       "udm_fields": [
         "target.process.command_line",
@@ -318,6 +342,12 @@
         "Ticket lifetimes and odd encryption types"
       ],
       "red_objective": "Export a test account's ticket and reuse it from a second session in your lab.",
+      "attack_steps": [
+        "Obtain a test account's Kerberos ticket on the first host",
+        "Export the ticket and import it into a second session (T1550.003)",
+        "Use the reused ticket to reach a share on another host",
+        "Clean up: purge the tickets and reset the account password"
+      ],
       "telemetry": "DC Security 4768 and 4769, target Security 4624",
       "udm_fields": [
         "metadata.product_event_type",
@@ -375,6 +405,12 @@
         "Named pipes and Sysmon 17 and 18"
       ],
       "red_objective": "Run a benign command on the server with Sysinternals PsExec using a test admin account.",
+      "attack_steps": [
+        "Use a reused admin credential to reach the server (T1021.002)",
+        "Create a remote service that runs your command with PsExec (T1569.002)",
+        "Confirm the benign command ran on the server",
+        "Note the service and named-pipe artifacts you left behind"
+      ],
       "telemetry": "Server System 7045, Security 4624 and 4697, Sysmon 1, 17 and 18",
       "udm_fields": [
         "metadata.event_type = \"SERVICE_CREATION\"",
@@ -400,6 +436,12 @@
         "PowerShell remoting logs"
       ],
       "red_objective": "Run the Atomic tests for T1047 and T1021.006 against the server.",
+      "attack_steps": [
+        "Run a command on the server over WMI from the workstation (T1047)",
+        "Run a command over WinRM / PowerShell Remoting (T1021.006)",
+        "Note how this leaves no new service and no file on disk",
+        "Clean up any artifacts the tests created"
+      ],
       "telemetry": "Sysmon 1 and 3, Security 4624, PowerShell 4104",
       "udm_fields": [
         "principal.process.file.full_path",
@@ -425,6 +467,12 @@
         "Unusual RDP paths, such as server to workstation"
       ],
       "red_objective": "RDP from the workstation to the server with a test account, then on to another lab host.",
+      "attack_steps": [
+        "RDP from the workstation to the server with a test account (T1021.001)",
+        "From that desktop, RDP onward to a third lab host",
+        "Recognise each hop as a fresh interactive logon to map",
+        "Log off both sessions"
+      ],
       "telemetry": "Security 4624 type 10, TerminalServices logs, firewall",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -451,6 +499,12 @@
         "Changes outside change windows as a lead"
       ],
       "red_objective": "Add a test account to a privileged lab group, then remove it.",
+      "attack_steps": [
+        "Add a test account to a privileged group like Domain Admins (T1098)",
+        "Use the new privilege once so there is activity to find",
+        "Recognise this as persistence that survives a password reset",
+        "Clean up: remove the account from the group"
+      ],
       "telemetry": "DC Security 4728, 4729, 4732, 4756",
       "udm_fields": [
         "metadata.event_type = \"GROUP_MODIFICATION\"",
@@ -476,6 +530,12 @@
         "SYSVOL file changes"
       ],
       "red_objective": "Edit a test GPO linked to a test OU so it runs a benign script at logon.",
+      "attack_steps": [
+        "Edit a test GPO so it runs a benign logon script (T1484.001)",
+        "Push it to a lab host in the test OU with gpupdate",
+        "Recognise one GPO as code that runs on every host it links to",
+        "Clean up: remove the script from the GPO"
+      ],
       "telemetry": "DC Security 5136 and 5137, Sysmon 11 on the DC",
       "udm_fields": [
         "metadata.product_event_type",

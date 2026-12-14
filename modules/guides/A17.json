@@ -3,13 +3,13 @@
   "minutes": 80,
   "objective": "By the end of this module you can find additions to and removals from privileged AD groups, name who changed what and when, measure how long an account held privileges, review what it did while privileged, and write a rule for every Tier 0 group change.",
   "attack": {
-    "goal": "Add a test account to a privileged lab group, then remove it.",
+    "goal": "Once the attacker has power, they want to keep it. Adding their own account to a privileged group such as Domain Admins is persistence that outlasts a single stolen credential: reset the hash they first came in on and they still hold the group membership. The goal of this move is durable privilege. In the lab you add a test account to a privileged group, use it once, then remove it, and hunt the change and the window it was live.",
     "tooling": "T1098",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "On the DC, add the test account to a privileged lab group, such as Domain Admins. Write the time.",
-      "Log on once with the test account and do something small, such as opening a share, so there is activity to find.",
-      "Remove the account from the group. Write the time and wait about 5 minutes before hunting."
+      "On the DC, add the test account to a privileged lab group, such as Domain Admins. What the attacker wants: standing membership in a group that unlocks the domain. What they look at: that the change takes effect, usually recorded in event 4728 or 4756. Write the time.",
+      "Log on once with the test account and do something small, such as opening a share, so there is privileged activity to find. Decision point for the attacker: a backup way in that survives the cleanup defenders do when they reset the original account.",
+      "Remove the account from the group afterwards. Write the time and wait about 5 minutes before hunting. You will hunt who added whom to which group, how long the membership lasted, and what the account did while it held it."
     ]
   },
   "sections": [

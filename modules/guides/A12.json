@@ -3,13 +3,13 @@
   "minutes": 95,
   "objective": "By the end of this module you can explain pass-the-ticket, find a service ticket request from a host that never requested the account's TGT, follow it to the logon on the target, and write correlation logic that pairs TGT and service ticket requests by host.",
   "attack": {
-    "goal": "Export a test account's ticket and reuse it from a second session in your lab.",
+    "goal": "Credential reuse, the Kerberos cousin of pass-the-hash. On a Windows network identity is proved with tickets, and a stolen ticket can be replayed from another session or host until it expires, with no password and no hash needed. The goal of this move is lateral movement on borrowed tickets. In the lab you log on as a test account so it receives a ticket, export that ticket, reuse it from a second session, and hunt the mismatch it leaves.",
     "tooling": "T1550.003",
     "steps": [
       "Write the current local and UTC time in your notes, and the IPs of both hosts.",
-      "Log on as the test account on the first host so it gets a TGT.",
-      "Following the Atomic Red Team documentation for T1550.003, export that ticket and reuse it from a second session or host to open a share.",
-      "Purge the tickets afterwards (klist purge) and reset the test account's password. Wait about 5 minutes before hunting."
+      "Log on as the test account on the first host so it is issued a ticket-granting ticket. This is the material the attacker steals from a machine they already hold.",
+      "Export that ticket and reuse it from a second session or host to open a share. What the attacker wants: to act as the account somewhere the account never signed in. What they look at: that the second host presents a service ticket it never requested a TGT for. Reproduce with the Atomic Red Team documentation for T1550.003.",
+      "Purge the tickets with klist purge and reset the test account's password afterwards, then wait about 5 minutes before hunting. The pivot mirrors pass-the-hash: a reusable identity that reaches the next host. You will hunt a 4769 from a host that never produced the matching 4768."
     ]
   },
   "sections": [

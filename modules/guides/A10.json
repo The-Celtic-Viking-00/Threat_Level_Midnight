@@ -3,13 +3,13 @@
   "minutes": 90,
   "objective": "By the end of this module you can explain what the SAM hive and NTDS.dit hold, find commands that copy them through reg save or volume shadow copies, locate the copies on disk, check whether they left the host, and plan the response to an NTDS.dit theft.",
   "attack": {
-    "goal": "Run the Atomic tests for T1003.002 and T1003.003 in your lab.",
+    "goal": "Credential theft at scale. A09 pulled secrets out of memory on one host; here the attacker goes after the stores on disk. The SAM hive holds a member server's local accounts, and local admin passwords are often shared across machines, so one SAM can unlock many hosts. NTDS.dit is the prize: it is the entire Active Directory database, every domain account's hash, kept on the domain controller. Stealing NTDS.dit is close to owning the domain outright. In the lab you run the published tests for both and hunt what they touch.",
     "tooling": "T1003.002, T1003.003",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "Run the Atomic Red Team test for T1003.002 on the server and for T1003.003 on the DC. Write down the test numbers and times.",
-      "Run each test's cleanup to delete the copies and any shadow copy it created.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "Copy the SAM hive from a member server. What the attacker wants: the local account hashes. What they look at: whether the same local admin password is reused on other machines, because that turns one SAM into network-wide reach. Run the Atomic Red Team test for T1003.002 on the server.",
+      "Reach NTDS.dit on the DC. Because the file is locked while AD runs, the attacker creates a volume shadow copy and reads it from there. Decision point: NTDS.dit contains every credential in the domain, including krbtgt, so this is the pivot to total compromise, an alternative to the DCSync path you meet in A19. Run the test for T1003.003 on the DC.",
+      "Run each test's cleanup to delete the copies and any shadow copy, then wait about 5 minutes for the events to reach your SIEM. Check network events afterwards to see whether a copy would have left the host."
     ]
   },
   "sections": [

@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can tell password spraying from brute force, count unique failed accounts per source, check whether any account succeeded, read Windows failure codes, and write a spraying search with every part explained.",
   "attack": {
-    "goal": "Spray one weak test password across test accounts you created, staying under the lockout threshold.",
+    "goal": "A credential-access move that needs no credential to start, which is why it so often opens a real intrusion. Instead of guessing many passwords against one account and locking it, the attacker guesses one common password against many accounts and stays under the lockout threshold. The goal is a first valid domain credential: one account, any account, is enough to turn an outsider into an insider. In the lab you create your own test accounts, give one a weak password, and spray from Kali, then hunt the pattern.",
     "tooling": "T1110.003",
     "steps": [
       "Create five to ten test accounts. Give one a weak password; give the others strong ones. Note your domain's lockout threshold and stay well under it.",
       "Write the current local and UTC time in your notes, and the Kali IP.",
-      "Following the Atomic Red Team documentation for T1110.003, spray one weak test password across the test accounts from Kali.",
-      "Disable or delete the test accounts afterwards. Wait about 5 minutes before hunting."
+      "Spray one common password across the test accounts from Kali. What the attacker wants: a single success. What they look at: the one account that returns a success instead of a failure. Why low and slow: one attempt per account per round keeps every account below lockout and keeps the failures spread thin enough to miss. Reproduce with the Atomic Red Team documentation for T1110.003.",
+      "Note the account that succeeded. Decision point for the attacker: that credential is the pivot from outsider to insider, the foothold that feeds the recon in A04 and A05. Disable or delete the test accounts afterwards, then wait about 5 minutes before hunting. The tell you will hunt is many accounts failing from one source in a short window."
     ]
   },
   "sections": [

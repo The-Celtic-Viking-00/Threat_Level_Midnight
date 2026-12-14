@@ -3,13 +3,13 @@
   "minutes": 90,
   "objective": "By the end of this module you can find commands run remotely through WMI and WinRM by their parent processes, find the source host by its connections on 135 or 5985 and 5986, read what PowerShell remoting ran from script block logs, and compare the footprints of three remote execution methods.",
   "attack": {
-    "goal": "Run the Atomic tests for T1047 and T1021.006 against the server.",
+    "goal": "The same aim as A14, run code on a remote host, but chosen for stealth. WMI and WinRM are built into Windows for remote management, so an attacker who uses them installs no service and drops no file; the work is done by trusted system processes. The goal of this move is quiet lateral execution that hides inside normal administration. In the lab you run the published tests for both against the server and hunt the parent processes they leave.",
     "tooling": "T1047, T1021.006",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "Run the Atomic Red Team tests for T1047 and T1021.006 from the workstation against the server. Write down the test numbers and times.",
-      "Run any cleanups.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "Run a command on the server over WMI from the workstation. What the attacker wants: execution with nothing new installed. What they look at: that the command runs under WmiPrvSE.exe on the target, a normal system process, which is why it blends in. Run the Atomic Red Team test for T1047.",
+      "Run a command over WinRM, which is PowerShell Remoting. Here the work shows up under wsmprovhost.exe and the host is reached on port 5985 or 5986. Decision point for the attacker: these fileless paths are preferred when endpoint protection is watching for PsExec-style services. Run the test for T1021.006.",
+      "Run any cleanups, then wait about 5 minutes for the events to reach your SIEM. Your edge as a hunter is that PowerShell script-block logging (event 4104) can still show what actually ran."
     ]
   },
   "sections": [

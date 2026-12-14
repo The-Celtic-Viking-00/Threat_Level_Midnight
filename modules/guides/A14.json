@@ -3,13 +3,13 @@
   "minutes": 90,
   "objective": "By the end of this module you can explain how PsExec-style tools work, find the service they create and the command it ran, link it to the network logon and source host before it, spot the named pipes involved, and draw the whole chain with timestamps.",
   "attack": {
-    "goal": "Run a benign command on the server with Sysinternals PsExec using a test admin account.",
+    "goal": "Now the attacker turns remote access into remote code execution. The oldest reliable way on Windows is to use admin rights on a machine to install a service that runs your command, which is exactly what PsExec automates. It builds straight on the ADMIN$ access from A13: a credential that can write to the share can also create the service. The goal is to run code on a second host under a trusted tool. In the lab you run one benign command on the server with PsExec and hunt the service it creates.",
     "tooling": "T1569.002, T1021.002",
     "steps": [
       "Write the current local and UTC time in your notes, and the workstation's IP.",
-      "From the workstation, with the test admin account, use PsExec to run a benign command on the server, such as hostname.",
-      "Note the time again when it finishes.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "From the workstation, with the test admin account, use PsExec to run a benign command on the server, such as hostname. What the attacker wants: execution on the remote host. What they look at: that the command returns output, proving code ran there. Why PsExec: it is a signed Sysinternals tool, so defenders often treat it as admin tooling rather than attack tooling.",
+      "Note the time again when it finishes. Decision point for the attacker: a service that runs as SYSTEM gives them the highest rights on that host, which can mean fresh credentials to dump and another hop onward.",
+      "Wait about 5 minutes for the events to reach your SIEM. The artifacts you will hunt are the created service, the network logon just before it, and the named pipe PsExec opens."
     ]
   },
   "sections": [

@@ -3,13 +3,13 @@
   "minutes": 80,
   "objective": "By the end of this module you can explain why Kerberos pre-authentication protects accounts, find TGT requests made without it in event 4768, name the source that asked, and list and fix every account in your domain with pre-authentication disabled.",
   "attack": {
-    "goal": "Disable pre-auth on one test account, then request its AS-REP from Kali using Impacket.",
+    "goal": "Another credential move that can run before the attacker holds any password. Some accounts have Kerberos pre-authentication turned off, often old or app accounts. For those, anyone can ask the DC for the account's AS-REP, and part of that reply is encrypted with the account's password, so it can be cracked offline just like a Kerberoast ticket. The goal is to turn a misconfiguration into a crackable credential. In the lab you disable pre-auth on one test account, request its AS-REP from Kali, and hunt the request.",
     "tooling": "T1558.004",
     "steps": [
-      "On the DC, tick Do not require Kerberos preauthentication on one test account with a weak password. Write the account name.",
+      "On the DC, tick Do not require Kerberos preauthentication on one test account with a weak password. Write the account name. This stands in for the kind of weak account your A05 graph would flag.",
       "Write the current local and UTC time in your notes, and the Kali IP.",
-      "Following the Atomic Red Team documentation for T1558.004, request that account's AS-REP from Kali.",
-      "Untick the setting again and disable the test account. Wait about 5 minutes before hunting."
+      "Request that account's AS-REP from Kali. What the attacker wants: the crackable part of the AS-REP. What they look at: that the DC answers without first demanding pre-auth, which only happens for these weakened accounts. Reproduce with the Atomic Red Team documentation for T1558.004.",
+      "Treat the AS-REP as the offline-cracking artifact; do not crack anything here. The pivot is the same as Kerberoasting: a recovered password that may log on elsewhere. Untick the setting and disable the test account afterwards, then wait about 5 minutes before hunting. You will hunt 4768 events with pre-auth type 0."
     ]
   },
   "sections": [

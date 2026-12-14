@@ -3,13 +3,13 @@
   "minutes": 90,
   "objective": "By the end of this module you can explain how Group Policy pushes settings and scripts, find a GPO change in directory service change events, see the file added to SYSVOL, trace which hosts ran it, and explain why GPO edits are a Tier 0 event.",
   "attack": {
-    "goal": "Edit a test GPO linked to a test OU so it runs a benign script at logon.",
+    "goal": "The widest-reaching move in the tier. Group Policy pushes settings and scripts to every machine in an organizational unit, so an attacker who can edit a linked GPO can run code on all of them at once, for persistence and for one-to-many lateral movement. The goal of this move is reach: one change, many victims. In the lab you add a benign logon script to a test GPO on a test OU and hunt where it lands and what runs it.",
     "tooling": "T1484.001",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "Edit the test GPO so it runs a benign logon script, such as one that writes the date to a file in the user's Temp folder. Write the time.",
-      "On the lab host in the test OU, run gpupdate /force, then log off and on again.",
-      "Remove the script from the GPO afterwards. Wait about 5 minutes before hunting."
+      "Edit the test GPO so it runs a benign logon script, such as one that writes the date to a file in the user's Temp folder. What the attacker wants: their code delivered by the domain's own trusted mechanism. What they look at: the new file appearing in SYSVOL, which is where GPO content lives and replicates from. Write the time.",
+      "On the lab host in the test OU, run gpupdate /force, then log off and on again so the script runs. Decision point for the attacker: a GPO linked to a busy OU can execute on hundreds of hosts the next time users log on, which is both persistence and mass movement.",
+      "Remove the script from the GPO afterwards, then wait about 5 minutes before hunting. You will hunt which GPO changed and who changed it, the file added to SYSVOL, and which hosts ran the script."
     ]
   },
   "sections": [

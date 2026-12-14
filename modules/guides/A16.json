@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can find RDP logons by logon type and RDP-specific logs, map every hop of an RDP chain with source, target, account and time, spot hops that are new for an account, and recommend RDP restrictions.",
   "attack": {
-    "goal": "RDP from the workstation to the server with a test account, then on to another lab host.",
+    "goal": "Lateral movement you can watch happen. Rather than run a single command, the attacker opens a full remote desktop on the next host and works from there as if sitting at it, then uses that desktop to RDP onward again. Chaining hops this way walks them deeper into the network, and each hop is a fresh interactive logon. The goal of this move is to reach a host that only another host can see. In the lab you make two RDP hops and hunt the chain.",
     "tooling": "T1021.001",
     "steps": [
       "Write the current local and UTC time in your notes, and the IP of each host.",
-      "RDP from the workstation to the server with the test account. Write the time.",
-      "From inside that session, RDP on to a third lab host. Write the time.",
-      "Log off both sessions. Wait about 5 minutes for the events to reach your SIEM."
+      "RDP from the workstation to the server with the test account. What the attacker wants: a working desktop on the server. What they look at: that the credential is allowed to sign in interactively there. Write the time.",
+      "From inside that session, RDP on to a third lab host. This is the move defenders miss: the second hop starts from the server, not the attacker's own machine, so its source looks internal and trusted. Write the time.",
+      "Log off both sessions, then wait about 5 minutes for the events to reach your SIEM. The pivot is reach: each hop is a new interactive logon, and you will hunt by mapping every hop with its source, target, account and time to spot the one that is new for that account."
     ]
   },
   "sections": [
