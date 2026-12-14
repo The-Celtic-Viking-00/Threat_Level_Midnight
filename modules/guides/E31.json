@@ -3,13 +3,12 @@
   "minutes": 95,
   "objective": "By the end you can hunt the endpoint traces of help-desk-impersonation vishing: the attacker phones or messages an employee pretending to be IT, gets them to open Microsoft QuickAssist or accept a Teams message from an outside 'support' account, and talks them into installing a remote tool or running a command. This is Scattered Spider's signature opening move. The social part happens off your sensors; the skill is pairing the few technical traces -- a QuickAssist launch, external Teams contact, an RMM install -- into one story.",
   "attack": {
-    "goal": "Emulate only the endpoint side a 'helped' user would produce.",
+    "goal": "A vishing intrusion starts with a phone call: the attacker poses as IT, gets the user on Teams or the phone, and talks them into granting remote help through QuickAssist and installing an RMM tool. The endpoint only sees a help session and some tool installs, so the skill is correlating weak human-layer signals with the traces they leave. The goal of this move is attacker access handed over by a talked-through user. In the lab you reproduce the endpoint trace, benignly.",
     "steps": [
       "Note host, user and time.",
-      "On the lab host, start Microsoft QuickAssist as if accepting remote help.",
-      "During that 'session', perform the kind of action a talked-through victim would: download and launch an RMM agent, or run a pasted PowerShell marker command.",
-      "Keep every step benign (a marker, not malware). You are reproducing the trace pattern, not a real intrusion.",
-      "Revert, wait for ingestion, and hunt the paired artifacts."
+      "On the lab host, start Microsoft QuickAssist as if accepting remote help (T1656). What the attacker wants: a trusted remote-help channel the user opened for them, no exploit required.",
+      "During that session, perform the kind of action a talked-through victim would, such as launching an RMM tool (T1219), keeping every step benign, a marker and not malware. Decision point for the attacker: once the user trusts the voice, each next request feels reasonable, which is how the chain grows.",
+      "Revert, wait for ingestion, and hunt the paired artifacts: QuickAssist running, Teams activity around the same time consistent with an outside contact (T1566.004), and the chain of actions that followed. The key skill is correlation across the human and endpoint layers."
     ],
     "tooling": "T1656, T1219"
   },

@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can find a cleared Windows event log and who cleared it, rebuild what happened before the clear from the SIEM copy, and detect a file whose timestamps were changed to hide when it arrived.",
   "attack": {
-    "goal": "Run the Atomic tests for T1070.001 and T1070.006 against test files and logs.",
+    "goal": "After the objective, the attacker tidies up. Covering tracks means clearing event logs and altering file timestamps so the timeline a responder would rebuild has holes in it. The goal of this move is to slow and mislead the investigation. In the lab you clear a test log and timestomp a test file, and hunt the act of clearing.",
     "tooling": "T1070.001, T1070.006",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "Run the Atomic Red Team tests for T1070.006 against a test file and T1070.001 against a test log. Write down the test numbers and times.",
-      "If a test clears a real log on the workstation, that is fine in your lab: the SIEM holds the copy.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "Run the Atomic test for T1070.006 that changes a test file's timestamps, and T1070.001 that clears a log. What the attacker wants: a broken timeline. What you look at: who cleared which log and when, which is itself a loud event (1102 or 104).",
+      "If a test clears a real log on the workstation, that is fine in your lab because the SIEM already holds a copy. Decision point for the attacker: clearing a log removes local evidence but not what already left the host, which is why central logging beats this move.",
+      "Wait about 5 minutes. The hunter's trick is to treat the clear as a signpost and reconstruct the 30 minutes before it from your central copy, since that window is what the attacker wanted hidden. Note which file's creation time was changed, and to what."
     ]
   },
   "sections": [

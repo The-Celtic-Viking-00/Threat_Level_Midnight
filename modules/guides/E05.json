@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can find a new scheduled task in Windows Security and process events, read its name, trigger and action, name the account that created it, prove whether it ran, and explain how to baseline normal tasks.",
   "attack": {
-    "goal": "Run the Atomic test for T1053.005 that creates a scheduled task running a benign program.",
+    "goal": "A scheduled task is sturdier persistence than a Run key: it can run on a timer or at boot, can run as SYSTEM, and is a normal part of how software keeps itself updated, so it blends in well. The goal of this move is durable, flexible persistence. In the lab you create a task that runs a benign program and hunt its creation and its run.",
     "tooling": "T1053.005",
     "steps": [
-      "Confirm that Audit Other Object Access Events is enabled on the workstation, or note that you will rely on Sysmon only.",
+      "Confirm that Audit Other Object Access Events is enabled on the workstation, or the creation will leave no 4698 to find.",
       "Write the current local and UTC time in your notes.",
-      "Run the Atomic Red Team test for T1053.005 that creates a scheduled task running a benign program. Write down the test number and time.",
-      "Leave the task in place until you have found it run, then run the cleanup. Wait about 5 minutes before hunting."
+      "Run the Atomic test for T1053.005 that creates a scheduled task running a benign program. What the attacker wants: their code run on a schedule they control, ideally as a high-privileged account. What you look at: the task's name, its trigger and the action it runs.",
+      "Leave the task in place until you have found it run, then run the cleanup. Confirm it actually fired by finding the process it launched. The pivot: tasks that run as SYSTEM tie persistence to privilege, which is where the service in E06 goes next."
     ]
   },
   "sections": [

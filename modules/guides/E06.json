@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can find a newly installed Windows service in System and Security events, read the binary it runs and the account that installed it, sweep your lab for services in unusual paths, and turn that into a tested hunt hypothesis.",
   "attack": {
-    "goal": "Run the Atomic test for T1543.003 that installs a benign service.",
+    "goal": "A Windows service is persistence with privilege built in: services usually run as SYSTEM and start at boot before any user logs on. An attacker who can install one gets the highest rights on the host and survival that does not depend on a person signing in. The goal of this move is privileged persistence. In the lab you install a benign service on the server and hunt it.",
     "tooling": "T1543.003",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "On the Windows server, run the Atomic Red Team test for T1543.003 that installs a benign service. Write down the test number and time.",
-      "Run the test's cleanup to remove the service.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "On the Windows server, run the Atomic test for T1543.003 that installs a benign service. What the attacker wants: a SYSTEM-level foothold that starts itself. What you look at: the service name and the binary it runs.",
+      "Note the account that installed it. Decision point for the attacker: a service binary dropped outside Program Files or System32 is a giveaway, so they may try to look like a real product.",
+      "Run the test's cleanup to remove the service, then wait about 5 minutes. The pivot: the stealthiest persistence avoids a file on disk altogether, which is the WMI subscription in E07. Baseline which services in your lab run binaries from unusual paths."
     ]
   },
   "sections": [

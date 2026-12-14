@@ -3,13 +3,13 @@
   "minutes": 120,
   "objective": "By the end of this module you have proved you can hunt across Windows and Linux without hints: find four separate endpoint activities, order them, name the hosts and accounts, judge which an attacker would do first, and write an incident report.",
   "attack": {
-    "goal": "Run four tests from this tier, two on Windows and two on Linux, in a random order, then wait at least a day before hunting.",
+    "goal": "An endpoint checkpoint, run like the AD one: you choose four tests from this tier, two on Windows and two on Linux, run them in a random order at different times, and come back a day later to hunt with no notes. The point is to think like both sides, the attacker sequencing moves across two platforms and the hunter reconstructing them cold. In the lab you build the chain yourself and leave no trail of how.",
     "tooling": "T1059.001, T1547.001, T1053.003, T1070.003",
     "steps": [
-      "Shuffle the four tests into a random order.",
-      "Run them at different times, at least an hour apart.",
-      "Run each test's cleanup.",
-      "Do not record the order or times. Wait at least one day before hunting."
+      "Shuffle the four tests into a random order, two Windows and two Linux, so the chain is yours and not a script.",
+      "Run them at different times, at least an hour apart, which is closer to how a real intrusion unfolds than four tests back to back.",
+      "Run each test's cleanup so the only lasting record is in the SIEM.",
+      "Do not record the order or the times. Wait at least one day, then hunt: find all four activities, put them in order, name the hosts and accounts, and decide which an attacker would most likely use first and why. That last question is the attacker-mindset muscle this tier has been building."
     ]
   },
   "sections": [

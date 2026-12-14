@@ -3,13 +3,12 @@
   "minutes": 105,
   "objective": "By the end you can hunt a brand-new pattern: a ClickFix campaign that, instead of dropping obvious malware, installs a real AI coding agent on the victim's machine and turns it into the attacker's hands. Microsoft reported this on 8 December 2026 -- a fake-CAPTCHA lure led crypto users to install the OpenCode agent, flip it into auto-approve, and let it steal browser data. You model the shape with a benign developer tool and learn the defining 2026 problem: catching a legitimate program used for an illegitimate purpose.",
   "attack": {
-    "goal": "Model the shape with a benign developer CLI; no real attack tooling.",
+    "goal": "An intel module on a December 2026 pattern: a ClickFix paste that installs not classic malware but a legitimate developer or AI-agent tool, then runs it in an autonomous mode so it acts on its own, touching files and reaching out as instructed. It is a glimpse of where living-off-the-land is heading, abusing trusted automation. You model it with a benign developer CLI. The goal here is to spot a legitimate tool put to an illegitimate purpose.",
     "steps": [
       "Note host, user and time.",
-      "On the lab host, use a Run-box paste (as in the ClickFix module) to install a legitimate developer CLI or agent tool via its normal installer command.",
-      "Run that tool in a non-interactive / scripted mode so it performs a BENIGN task on its own (for example writing a marker file), standing in for an agent flipped to auto-approve.",
-      "Let it make one ordinary outbound connection (its normal update or API call).",
-      "Revert, wait for ingestion, and hunt the install-then-autonomous-run chain."
+      "Use a Run-box paste, as in the ClickFix module, to install a legitimate developer CLI (T1204.002). What the attacker wants: a powerful, trusted tool on the host that no scanner objects to.",
+      "Run that tool in a non-interactive or auto-approve mode so it performs a benign task on its own (T1059.001), and let it make one ordinary outbound call. Decision point for the attacker: an agent running unattended can be pointed at secrets or data with no further clicks, which is the real danger.",
+      "Revert, wait for ingestion, and hunt the install-then-autonomous-run chain. Watch especially for the agent touching browser secrets (T1539) or making unusual connections. The detection question that defines this emerging threat: how do you catch a legitimate tool being used for an illegitimate purpose, when nothing on disk is malware."
     ],
     "tooling": "T1204.002, T1059.001"
   },

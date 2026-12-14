@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can find sudo use and the user it ran as, spot a file gaining the SUID bit, list and judge every SUID binary in your lab, and recommend sudo and SUID hardening using GTFOBins as a reference.",
   "attack": {
-    "goal": "Run the Atomic tests for T1548.001 and T1548.003 that set a SUID bit and use sudo on test files.",
+    "goal": "On Linux the prize is root, and privilege escalation is how an ordinary user gets there. Two classic routes: a SUID binary, which runs as its owner regardless of who starts it, so a SUID-root file can hand out root; and sudo, which grants elevated commands and is often misconfigured. The goal of this move is to become root. In the lab you set a SUID bit and use sudo on test files and hunt both.",
     "tooling": "T1548.001, T1548.003",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "Run the Atomic Red Team tests for T1548.001 and T1548.003 that set a SUID bit and use sudo on test files. Write down the test numbers and times.",
-      "Run each test's cleanup to remove the SUID bit.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "Run the Atomic tests for T1548.001 and T1548.003 that set a SUID bit and use sudo on test files. What the attacker wants: commands that run as root from a non-root account. What you look at: which sudo commands ran and as which user, and which file gained the SUID bit.",
+      "Decision point for the attacker: a SUID binary is a quiet, standing backdoor to root, while a sudo misconfiguration is opportunistic, and they take whichever the host offers.",
+      "Run each test's cleanup to remove the SUID bit, then wait about 5 minutes. The pivot after root is the same as on Windows, cleaning up, which E19 covers. List the SUID binaries in your lab and flag any that are not standard, because an unexpected SUID file is often the whole attack."
     ]
   },
   "sections": [

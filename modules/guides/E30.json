@@ -3,13 +3,12 @@
   "minutes": 90,
   "objective": "By the end you can hunt infostealer behaviour -- the quiet theft of saved browser passwords, cookies and session tokens that feeds today's criminal economy. The December 2026 ClickFix/OpenCode campaign existed precisely to steal browser data from crypto users. Stealers are fast and file-focused: they read the browser's credential and cookie databases and leave. You learn to catch the one thing they must do -- have a non-browser process touch those specific files -- and why a stolen cookie is so dangerous even against MFA.",
   "attack": {
-    "goal": "Emulate the stealer's file access safely -- read, never exfiltrate.",
+    "goal": "Infostealers are the engine behind a huge share of today's breaches: they grab saved passwords, session cookies and tokens from the browser and sell them on, and a stolen session cookie can walk straight past MFA. This module emulates only the file-access behaviour with a benign reader, never real theft. The goal here is to recognise a stealer touching the browser's secret stores. In the lab a harmless script reads those paths and you hunt the access.",
     "steps": [
       "Note host, user and time.",
-      "On the lab host, write a BENIGN script that merely opens (reads) the well-known browser secret files -- for example a Chromium profile's Login Data and Cookies / Network cookies files -- and prints their sizes. It must not copy, decrypt or send anything.",
-      "Run it so a non-browser process touches those files, standing in for a stealer's harvest.",
-      "Optionally read the same files across two browser profiles to mimic the burst pattern.",
-      "Revert, wait for ingestion, and hunt the access."
+      "On the lab host, write a benign script that merely opens, for reading, the well-known browser credential and cookie store files, then run it. What the stealer does in the wild: read the login-data and cookies databases out of the user profile. What you look at: a non-browser process opening those files (T1555.003, T1552.001).",
+      "Optionally read the same files across two browser profiles to mimic the stealer's quick sweep. Decision point for the attacker: harvest fast and broad, across every browser and profile, before anyone notices.",
+      "Revert, wait for ingestion, and hunt the access. Make the connection that ties this tier to the identity one: stolen cookies (T1539) matter even when the account has MFA, because a live session token skips the login entirely, the pass-the-cookie move from the AD tier."
     ],
     "tooling": "T1555.003, T1539"
   },

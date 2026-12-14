@@ -3,13 +3,12 @@
   "minutes": 90,
   "objective": "By the end you can hunt abuse of mshta.exe, a signed, trusted Windows program that runs HTML Application (.hta) files -- and therefore the VBScript or JavaScript inside them. Attackers love it because it is already on the box and already trusted, so running code through it is a living-off-the-land move. You learn to tell ordinary HTA use from the remote-fetch and inline-script patterns that ClickFix and commodity loaders rely on.",
   "attack": {
-    "goal": "Run a benign HTA through mshta on a lab host to generate the telemetry.",
+    "goal": "mshta is a Microsoft-signed binary that runs HTML applications, and it can run a script straight from a URL, which makes it a favourite second stage: a ClickFix paste or a lure calls mshta, and mshta pulls and runs the next step from the web. Because it is signed and built in, it sails past tools that only block unknown binaries. The goal of this move is a trusted remote second stage. In the lab you run a benign HTA and hunt how mshta was invoked.",
     "steps": [
       "Note the host, user and time.",
-      "Create a tiny local file hello.hta containing a script that only shows a message box or writes a marker string -- nothing that touches the network or the file system.",
-      "Run it: mshta.exe C:\\lab\\hello.hta. This is the published LOLBAS demonstration of the binary, kept benign.",
-      "Optionally also run mshta with an inline vbscript: command to see how inline execution looks in telemetry (still only printing a marker).",
-      "Revert, wait for ingestion, and hunt."
+      "Create a tiny local HTA that only shows a message box, and run it with mshta. What the attacker wants: their code executed by a trusted LOLBin. What you look at: where mshta ran from and, above all, whether it was handed a URL or an inline script rather than a plain local file.",
+      "Optionally run mshta with an inline vbscript command to see fileless execution, where there is no script file on disk at all. Decision point for the attacker: inline or remote execution leaves less for you to find than a dropped file.",
+      "Revert, wait for ingestion, and hunt. Tie it together: what launched mshta, what mshta launched in turn, and whether an outbound connection around the same time could be the HTA download. The skill is separating rare but legitimate HTA use from abuse on this host."
     ],
     "tooling": "T1218.005"
   },

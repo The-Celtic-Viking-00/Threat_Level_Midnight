@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can name the Windows script hosts, find which one ran and which script file it loaded, trace its parent and any network connection it made, and decide which script hosts your lab actually needs.",
   "attack": {
-    "goal": "Run the Atomic tests for T1059.005 and T1218.005 that launch a benign script.",
+    "goal": "With a payload on disk, the attacker needs an interpreter to run it, and Windows ships several. Script hosts such as wscript and cscript run VBScript and JScript, and mshta runs HTML applications that can pull a second stage from the web. All three are trusted, signed binaries, so the attacker's code runs inside a process the defender is used to seeing. The goal is execution through a living binary. In the lab you launch benign scripts with each and hunt the script host and its parent.",
     "tooling": "T1059.005, T1059.007, T1218.005",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "Run the Atomic Red Team tests for T1059.005 and T1218.005 that launch a benign script. Write down each test number and time.",
-      "Run each test's cleanup.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "Run the Atomic test for T1059.005 that launches a benign script with wscript or cscript. What the attacker wants: their script executed by a Microsoft-signed host. What you look at: which script file the host loaded, and crucially what the host's parent process was.",
+      "Run the T1218.005 test that uses mshta to run an HTA. Decision point for the attacker: mshta can fetch its code from a URL, turning one click into a remote second stage, which is why it is a favourite first move. Watch whether the script host makes a network connection.",
+      "Run each test's cleanup, then wait about 5 minutes for the events to reach your SIEM. The pivot: a script host spawned by Office or a browser is the handoff from a lure to code, the exact parent and child relationship E03 teaches you to hunt."
     ]
   },
   "sections": [

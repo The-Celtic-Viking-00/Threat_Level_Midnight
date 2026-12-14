@@ -3,13 +3,13 @@
   "minutes": 90,
   "objective": "By the end of this module you can explain the three parts of a WMI event subscription, find them in Sysmon events 19, 20 and 21, read the command a consumer runs, hunt for processes started by WmiPrvSE.exe, and remove a subscription during a response.",
   "attack": {
-    "goal": "Run the Atomic test for T1546.003 that creates a benign WMI event subscription.",
+    "goal": "The quietest persistence on Windows leaves no program in a startup list and often no file to scan: a WMI event subscription. It has three parts, a filter that watches for an event, a consumer that runs a command, and a binding that ties them together, and when the trigger fires the code runs under a system process. The goal of this move is stealthy, trigger-based persistence. In the lab you create a benign subscription and hunt all three parts.",
     "tooling": "T1546.003",
     "steps": [
-      "Confirm your Sysmon config logs events 19, 20 and 21. Many configs do by default.",
+      "Confirm your Sysmon config logs events 19, 20 and 21; many configs do by default. Without them the subscription is nearly invisible.",
       "Write the current local and UTC time in your notes.",
-      "Run the Atomic Red Team test for T1546.003 that creates a benign WMI event subscription. Write down the test number and time.",
-      "Leave it in place until you have finished hunting, then remove it as described in the write-up. Wait about 5 minutes before hunting."
+      "Run the Atomic test for T1546.003 that creates a benign WMI event subscription. What the attacker wants: code that fires on a trigger they choose, run by WmiPrvSE so it looks like the system itself. What you look at: the filter, the consumer and the binding, and the command the consumer runs.",
+      "Leave it in place until you have finished hunting, then remove it. The pivot: with persistence secured, the attacker now wants more power than the user account gives them, which is the UAC bypass in E09. Note which processes in your lab legitimately have WmiPrvSE as a parent."
     ]
   },
   "sections": [

@@ -3,13 +3,12 @@
   "minutes": 95,
   "objective": "By the end you can hunt ClickFix -- the fake-CAPTCHA or 'verify you are human' lure that gets the user to paste the attacker's own command into the Windows Run box. There is no exploit and no dropped file at first: the user runs it. You learn to catch the tell-tale chain (the desktop shell launching a scripting engine) and to read RunMRU, the registry key that quietly records what was typed into Run.",
   "attack": {
-    "goal": "Emulate the user-execution step of ClickFix safely on a lab host.",
+    "goal": "ClickFix is one of the most common initial-access tricks in the wild right now, and it is clever because the victim does the infecting. A fake CAPTCHA or error page tells the user to press Win+R and paste a command to fix the problem, and that command is the attacker's. No exploit, no attachment, just a person talked into running code. The goal of this move is execution through social engineering. In the lab you paste a benign marker into the Run box and hunt the chain and the artifact it leaves.",
     "steps": [
       "Note the host, the logged-on user and the time.",
-      "On the lab workstation, press Win+R to open the Run dialog -- this is exactly the box ClickFix talks the victim into using.",
-      "Type a BENIGN marker, for example: powershell -NoProfile -Command \"Write-Output clickfix-lab-marker\" and press Enter. You are standing in for the tricked user; no malware is involved.",
-      "Close the dialog. The command, the process launch and the RunMRU registry write are now in your telemetry.",
-      "Wait a few minutes for ingestion, then hunt from the questions below."
+      "Press Win+R to open the Run dialog, the exact box ClickFix tells victims to use, and paste a benign marker such as a PowerShell command that just writes a word. What the attacker wants: their command run by the user, bypassing every email and download control because nothing was downloaded.",
+      "Close the dialog. What you look at: a scripting engine launched with the desktop shell explorer.exe as its parent, which is the ClickFix signature, since normal PowerShell is rarely a child of explorer. Decision point for the attacker: the pasted command usually fetches a real payload next, often with an encoded or hidden-window flag.",
+      "Wait a few minutes for ingestion, then hunt. A second, quieter tell is the RunMRU registry key, which records what was typed into the Run box, so you can read the attacker's command back even after the window is gone. The pivot is whatever that command fetched, which the loader and mshta modules pick up."
     ],
     "tooling": "T1204.002, T1059.001, T1218.005"
   },

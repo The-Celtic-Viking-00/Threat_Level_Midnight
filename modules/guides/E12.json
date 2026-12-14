@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can find a change to Microsoft Defender settings by its command, registry write or Defender event, measure whether a host's log volume dropped afterwards, and write a search that alerts when a host goes silent.",
   "attack": {
-    "goal": "Run an Atomic test for T1562.001 that changes a Defender setting, then restore it.",
+    "goal": "Before or during the noisy work, a careful attacker blinds the defender. Tampering with defences means turning off real-time protection, excluding a folder from scanning, or stopping the agent that ships logs, so later actions go unseen. The goal of this move is defence evasion. In the lab you change a Defender setting, restore it, and hunt both the change and the silence it causes.",
     "tooling": "T1562.001",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "Run an Atomic Red Team test for T1562.001 that changes a Defender setting. Write down the test number and time.",
-      "Restore the setting straight away with the test's cleanup, and confirm in Windows Security that protection is back on.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "Run an Atomic test for T1562.001 that changes a Defender setting. What the attacker wants: a blind spot to work in. What you look at: the command or registry write that changed the setting.",
+      "Restore the setting straight away with the test's cleanup, and confirm it in Windows Security. Decision point for the attacker: disabling protection is effective but conspicuous, so some prefer a narrow exclusion that draws less attention than a full shutdown.",
+      "Wait about 5 minutes for the events to reach your SIEM. The subtle tell is absence: watch whether the host's log volume drops after the change, and write a search that alerts when a host simply stops sending logs, because silence is itself an attacker signal."
     ]
   },
   "sections": [

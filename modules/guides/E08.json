@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can find new local accounts on Windows and Linux, tell who created them and when, spot one being added to an admin group, check whether it was then used to log on, and respond to an unexpected new admin account.",
   "attack": {
-    "goal": "Run the Atomic tests for T1136.001 on Windows and Linux to create a test account.",
+    "goal": "Another kind of persistence, and one that doubles as a way back in for a human: a new local account. If the attacker can make an account, especially an admin one, they have credentials that survive their malware being cleaned up. The goal of this move is a durable identity on the host. In the lab you create a test account on Windows and Linux and hunt the creation.",
     "tooling": "T1136.001, T1098",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "Run the Atomic Red Team tests for T1136.001 on Windows and on Linux to create a test account. Write down the account names and times.",
-      "Log on once with the Windows test account if the test gives it a password, so there is a logon to find.",
-      "Run each test's cleanup to delete the accounts. Wait about 5 minutes before hunting."
+      "Run the Atomic tests for T1136.001 on Windows and Linux to create a test account. What the attacker wants: a login they own that is not tied to the exploit they came in through. What you look at: which accounts were created, by whom and when.",
+      "Check whether the new account was added to an admin group (T1098). Decision point for the attacker: a plain user account is quiet but limited; an admin account is powerful but far more likely to be noticed.",
+      "Log on once with the account so it shows activity, then run each test's cleanup to delete the accounts. Wait about 5 minutes. The pivot: whether the account is admin yet or not, the attacker's next need is elevation, which E09 covers."
     ]
   },
   "sections": [

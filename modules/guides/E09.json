@@ -3,13 +3,13 @@
   "minutes": 90,
   "objective": "By the end of this module you can explain User Account Control and integrity levels, find the registry change that sets up a UAC bypass, spot an auto-elevating binary becoming an unexpected parent, and explain why this is a detection problem rather than a vulnerability.",
   "attack": {
-    "goal": "Run an Atomic test for T1548.002 that uses a registry-based bypass to launch a benign program.",
+    "goal": "Most footholds start as a normal user, but the good stuff needs admin. User Account Control is the prompt that stands in the way, and a UAC bypass slips past it by abusing a Windows binary that auto-elevates without prompting, usually by planting a registry value it trusts. The goal of this move is privilege escalation without a prompt. In the lab you run a registry-based bypass and hunt the key change and the elevation.",
     "tooling": "T1548.002",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "Run an Atomic Red Team test for T1548.002 that uses a registry-based bypass to launch a benign program. Write down the test number and time.",
-      "Run the test's cleanup, which removes the registry value.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "Run an Atomic test for T1548.002 that uses a registry-based bypass to launch a benign program. What the attacker wants: a high-integrity process without the user ever seeing a consent box. What you look at: the registry key changed just before the elevation.",
+      "Identify the auto-elevating binary that became the parent of the new process. Decision point for the attacker: these bypasses come and go as Windows patches them, so they pick one that still works on the host's build.",
+      "Run the test's cleanup, which removes the registry value, then wait about 5 minutes. The pivot: with admin in hand the attacker can now reach credentials and disable defences, which is where E10 to E14 go. If your logs show it, note the integrity level the child ran at."
     ]
   },
   "sections": [

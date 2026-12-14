@@ -3,13 +3,12 @@
   "minutes": 100,
   "objective": "By the end of this module you can hunt persistence by its outcome rather than its mechanism: you will create a Run key, a scheduled task and a service, find all three, and then separate real attacker persistence from the constant noise of installers and admin tasks.",
   "attack": {
-    "goal": "Create persistence three different ways on the workstation so you can compare how each looks in telemetry and hunt the shared outcome.",
+    "goal": "A variation drill on one idea: persistence, reached three ways on the same host. The attacker does not care which autostart they use, only that their code comes back, so they pick a Run key, a scheduled task or a service depending on the privilege they hold and how closely the host is watched. Seeing all three together teaches you to hunt the shared idea, a new autostart, rather than one mechanism. In the lab you set all three and triage the noise.",
     "steps": [
       "Note the time before you start.",
-      "Run the Atomic test for T1547.001 that adds a Registry Run key.",
-      "Run the Atomic test for T1053.005 that creates a scheduled task.",
-      "Run the Atomic test for T1543.003 that creates a Windows service.",
-      "Run each test's cleanup, and wait about 5 minutes for the events to arrive."
+      "Run the test for T1547.001 that adds a Run key, then T1053.005 that creates a scheduled task, then T1543.003 that creates a service. What the attacker weighs: a Run key needs no admin but is visible, a task can run as SYSTEM, a service starts before anyone logs on.",
+      "For each, look at where it points: a Run value or task action or service binary that lives in a user folder or outside System32 is the tell, while a path into Program Files usually means real software.",
+      "Run each test's cleanup, then wait about 5 minutes. The skill this builds is triage: across all the autostarts created on a host today, sort the installers from the suspicious, because on a real machine the attacker's one entry hides among many legitimate ones."
     ],
     "tooling": "T1547.001, T1053.005, T1543.003"
   },

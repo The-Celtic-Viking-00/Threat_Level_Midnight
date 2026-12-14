@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can follow a Linux process tree from download to execution, find curl or wget fetching a script and a shell running it, spot a download piped straight into a shell, and compare Linux and Windows process ancestry.",
   "attack": {
-    "goal": "Run the Atomic tests for T1059.004 and T1105 on Linux that fetch and run a harmless script.",
+    "goal": "The same single-host journey you walked on Windows now runs on Linux, and most of the lab's servers and cloud workloads are Linux, so the skill matters. It starts the same way: get code running. The attacker uses the tools every Linux box already has, curl or wget to pull a script and bash to run it, because nothing new has to be installed. The goal of this move is execution with built-in tools. In the lab you fetch and run a harmless script and hunt what pulled it.",
     "tooling": "T1059.004, T1105",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "On the Linux box, run the Atomic Red Team tests for T1059.004 and T1105 that fetch and run a harmless script. Write down the test numbers and times.",
-      "Run each test's cleanup.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "On the Linux box, run the Atomic tests for T1105 and T1059.004 that fetch and run a harmless script. What the attacker wants: their code running without leaving a package trail. What you look at: which process downloaded the script and from where.",
+      "Note what executed the script. Decision point for the attacker: curl and wget are everywhere and usually unwatched, so they are the obvious first reach, which is exactly why baselining their use pays off.",
+      "Run each test's cleanup, then wait about 5 minutes. The pivot mirrors Windows: code that runs once needs to survive a reboot, which is the cron and systemd persistence in E16. Note which users ran curl or wget this week."
     ]
   },
   "sections": [

@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can find commands that search a host for passwords, spot unexpected processes touching the browser credential store, explain what file access auditing adds and costs, and clean up credentials left on disk in your lab.",
   "attack": {
-    "goal": "Run the Atomic tests for T1552.001 that search for test credential files you planted.",
+    "goal": "Credentials are what turn one compromised host into many, so the attacker hunts for them on disk: passwords in files, saved logins in the browser's credential store, keys and config. The goal of this move is credential access, the fuel for the lateral movement you studied in the AD tier. In the lab you plant fake credential files, run the search, and hunt what looked for them.",
     "tooling": "T1552.001, T1555.003",
     "steps": [
-      "Plant two fake credential files on the workstation: for example a passwords.txt in Documents and a .config file with a fake connection string. Use obviously fake values.",
-      "Optionally enable a 4663 audit rule on your browser's Login Data file.",
-      "Write the time, then run the Atomic Red Team tests for T1552.001 that search for credential files. Write down the test numbers and times.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "Plant two fake credential files on the workstation, for example a passwords.txt and a copy named like a config file, so there is something to find.",
+      "Optionally enable a 4663 audit rule on your browser's Login Data file so a read is recorded.",
+      "Write the time, then run the Atomic tests for T1552.001 that search for the credential files. What the attacker wants: any saved secret they can reuse elsewhere. What you look at: which commands searched for passwords, and which process touched the browser credential store (T1555.003).",
+      "Wait about 5 minutes for the events to reach your SIEM. Decision point for the attacker: browser-stored tokens and cookies are especially prized because they can bypass MFA, the link back to the pass-the-cookie move in the AD tier. Note what object-access auditing would have caught that you are otherwise missing."
     ]
   },
   "sections": [

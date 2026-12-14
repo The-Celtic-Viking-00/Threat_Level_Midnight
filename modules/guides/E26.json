@@ -3,13 +3,12 @@
   "minutes": 110,
   "objective": "By the end you can hunt a crypter-as-a-service loader chain, modelled on Cruciferra -- a paid service reported in July 2026 that wraps commodity infostealers and RATs (XWorm, Remcos, AsyncRAT) so they evade antivirus, then loads them stealthily. You will not touch the real malware. You model the shape of the attack with a benign stand-in and learn to hunt behaviour -- staging, execution, beaconing -- because a crypter is built precisely to defeat the signatures that behaviour-blind tools rely on.",
   "attack": {
-    "goal": "Model the loader shape with a harmless stand-in; no real malware.",
+    "goal": "An intel module modelled on the Cruciferra crypter-as-a-service loader seen in 2026. A crypter wraps malware so it looks new and harmless, and the loader stages the real payload, launches it, and beacons out for instructions. You reproduce the shape of that chain with a benign stand-in so you can hunt the behaviour rather than a single hash. The goal here is to learn the loader pattern: stage, launch, beacon. In the lab nothing malicious runs; a harmless script plays the loader.",
     "steps": [
       "Note host, user and time.",
-      "On the lab host, have a benign script WRITE a second harmless script or copy a signed binary into a user-writable staging folder (for example the user's AppData or a temp folder) -- this stands in for the crypter dropping its payload.",
-      "LAUNCH that staged file so a process starts from the staging folder.",
-      "Have it make a few repeated outbound connections to a lab listener on a fixed interval, to stand in for command-and-control beaconing. Keep all of it inert and local-only.",
-      "Revert, wait for ingestion, and hunt the chain from the intel brief."
+      "Have a benign script write a second harmless script, or copy a signed binary, into a user-writable staging folder. What the loader does in the wild: drop the payload somewhere a normal user can write. What you look at: a process writing a new executable or script into such a folder.",
+      "Launch the staged file so a process starts from the staging folder, then have it make a few repeated outbound connections to a lab listener on a fixed interval. What this models: the beacon. Decision point for the attacker: steady-interval callbacks are reliable but rhythmic, which is exactly the rhythm you hunt.",
+      "Revert, wait for ingestion, and hunt the chain from the intel brief. The lasting skill, and the point of an intel module, is turning a published report's indicators into a repeatable behavioural hunt (a file written then run then beaconing) rather than a one-time sweep for hashes that change with every build."
     ],
     "tooling": "T1027, T1055.012, T1105"
   },

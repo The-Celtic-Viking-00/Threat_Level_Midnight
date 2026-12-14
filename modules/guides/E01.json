@@ -3,13 +3,13 @@
   "minutes": 90,
   "objective": "By the end of this module you can explain what a LOLBin is, find a built-in Windows binary that downloaded a file, follow it from process launch to network connection to file on disk, and judge whether a given use of certutil or bitsadmin is admin work or attacker work.",
   "attack": {
-    "goal": "Run the Atomic tests for T1105 that use certutil and bitsadmin to fetch a harmless file.",
+    "goal": "This opens the endpoint tier, where the movement you track is a kill chain inside one machine rather than across the network: an attacker who lands on a host must run code, survive a reboot, gain admin, and blind the defender. The first problem is running anything at all without being caught, so modern attackers live off the land, using the signed Microsoft binaries already on the box. Here the goal is to fetch a payload with certutil and bitsadmin, tools meant for certificates and updates, so the download looks like normal system activity. In the lab you fetch a harmless file with each and hunt the outbound call.",
     "tooling": "T1105, T1218",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "On the Windows workstation, run the Atomic Red Team tests for T1105 that use certutil and bitsadmin to fetch a harmless file. Write down each test number and time.",
-      "Run each test's cleanup to remove the downloaded file.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "On the Windows workstation, run the Atomic tests for T1105 that use certutil to fetch a harmless file. What the attacker wants: their next-stage payload on the host without dropping a tool a scanner would flag. What you look at: a built-in binary making an outbound connection, which certutil rarely does in normal use.",
+      "Run the bitsadmin variant too. Decision point for the attacker: which living-off-the-land binary is least watched in this environment, since both reach the same end by different, trusted paths.",
+      "Note where the file landed, then run each test's cleanup to remove it. The pivot is simple: the file they just fetched is the next stage they will execute, which is exactly what E02 and E03 do. Wait about 5 minutes for the events to reach your SIEM. Baseline how often certutil runs normally, and with which arguments, so the abnormal call stands out."
     ]
   },
   "sections": [

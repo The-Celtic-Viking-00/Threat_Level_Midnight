@@ -3,13 +3,12 @@
   "minutes": 95,
   "objective": "By the end of this module you can turn a hunt into a tested detection: you write a rule for a certutil download, prove it catches the technique even when the command changes, then tune it against legitimate use so it is specific without being brittle.",
   "attack": {
-    "goal": "Run a LOLBin download and then deliberately vary it, so you can test your detection against the real technique and its evasions.",
+    "goal": "Detection engineering against an evasive technique. A certutil download is easy to catch once, but an attacker varies the flags, the casing and the argument order, and obfuscates the command, to slip a brittle rule. You build a rule on the plain version, watch it miss the variations, and harden it, learning to detect the behaviour rather than one exact string. In the lab you run the technique several ways against your own host.",
     "steps": [
       "Note the time.",
-      "Run the Atomic test for T1105 that uses certutil to download a file (the -urlcache -f form).",
-      "Then run the technique again with the flags reordered, the casing changed, and using the certutil decode form (T1140), to mimic small evasions.",
-      "If you have it, run a legitimate certutil command too (for example dumping a certificate) so you have a real false positive to tune against.",
-      "Wait about 5 minutes for the events to arrive."
+      "Run the test for T1105 that uses certutil to download a file, the plain version, and build your first rule on it.",
+      "Run the technique again with the flags reordered, the casing changed, and the command obfuscated (T1140). Think like the attacker beating your rule: a match on one exact flag string breaks the moment they reorder or re-case it, so anchor on the stable parts, the binary and the outbound fetch.",
+      "Run a legitimate certutil command too, for contrast, then wait about 5 minutes. The hard part of the craft is here: narrow the rule so it fires on the attack but not on an admin's real certutil use, without excluding so much that you hand the attacker a way around it."
     ],
     "tooling": "T1105, T1140"
   },

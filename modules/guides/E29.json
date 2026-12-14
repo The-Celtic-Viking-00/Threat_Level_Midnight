@@ -3,13 +3,12 @@
   "minutes": 95,
   "objective": "By the end you can hunt two closely related tricks that let attackers run code under the cover of trust: DLL search-order side-loading (dropping a malicious DLL next to a legitimate signed program so the program loads the attacker's DLL) and LOLBin proxy execution (using a built-in tool like rundll32 or regsvr32 to run code). Both exploit the fact that defenders over-trust a valid signature. You learn to look past the signature at path and parentage, which are what actually give the abuse away.",
   "attack": {
-    "goal": "Reproduce a benign side-load / proxy-execution with published LOLBAS steps.",
+    "goal": "Signature-based trust has a blind spot: an attacker can run a legitimately signed program from the wrong place so it loads their malicious DLL, or use a signed system binary like rundll32 or regsvr32 to proxy-execute their code. In both the trusted binary lends its reputation to the attacker's payload. The goal of this move is execution under cover of a valid signature. In the lab you reproduce a benign side-load and a proxy-execution and hunt them.",
     "steps": [
       "Note host, user and time.",
-      "On the lab host, copy a legitimate signed application that is known to be side-load-prone into a user-writable folder, and place a BENIGN companion DLL beside it that only writes a marker when loaded (from a published LOLBAS/side-load demonstration).",
-      "Run the signed binary from that folder so it loads your benign DLL -- demonstrating search-order side-loading without any real payload.",
-      "Separately, run a published benign rundll32 or regsvr32 LOLBAS example to generate proxy-execution telemetry.",
-      "Revert, wait for ingestion, and hunt."
+      "Copy a legitimate signed application that is known to be side-load-prone into a user-writable folder, next to a benign DLL, then run it from there so it loads your DLL (T1574.002). What the attacker wants: their code running inside a signed, trusted process. What you look at: a trusted signed binary running from an unusual folder instead of its normal system location.",
+      "Separately, run a published benign rundll32 or regsvr32 LOLBAS example so a system binary proxy-executes something (T1218.011). Decision point for the attacker: proxying through a system binary means the suspicious action is attributed to Windows itself.",
+      "Revert, wait for ingestion, and hunt. The lesson to internalise: a valid signature is not a clean bill of health, because what matters is where the binary ran from, what parent launched it, and what it loaded or executed."
     ],
     "tooling": "T1574.002, T1218.011"
   },

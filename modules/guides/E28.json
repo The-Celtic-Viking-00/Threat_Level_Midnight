@@ -3,13 +3,12 @@
   "minutes": 90,
   "objective": "By the end you can hunt abuse of remote monitoring and management (RMM) tools -- AnyDesk, Microsoft QuickAssist, N-central, TeamViewer, ScreenConnect and the like. Scattered Spider, SafePay affiliates and many ransomware crews reach for these instead of custom malware because they are legitimately signed, allowed on lots of networks, and give full hands-on-keyboard control. Your job is to separate sanctioned remote support from an attacker using the very same tool.",
   "attack": {
-    "goal": "Act as an attacker who installs a legitimate RMM agent for remote control.",
+    "goal": "Attackers increasingly skip custom malware and just install a real remote-management tool, AnyDesk, QuickAssist, TeamViewer, ScreenConnect, to get hands-on control. The tool is signed, has a legitimate business use, and raises no malware alert, so the whole game is telling sanctioned support from abuse. The goal of this move is remote access that hides as IT tooling. In the lab you install a real RMM agent as an attacker would and hunt it.",
     "steps": [
       "Note host, user and time.",
-      "On a lab host, download and install a legitimate RMM agent such as AnyDesk -- the real, signed tool, exactly what an intruder would use.",
-      "Launch it and establish a session to another lab machine (or just start it and let it register with its cloud service).",
-      "Observe the install (file writes), the process launch, and the outbound connection to the vendor's relay service.",
-      "Revert, wait for ingestion, and hunt."
+      "On a lab host, download and install a legitimate RMM agent such as AnyDesk, the real signed product. What the attacker wants: full remote control with a tool no scanner flags.",
+      "Launch it and establish or register a session, then observe the install (file writes), the process launch, and the outbound connection to the vendor's service. Decision point for the attacker: a tool the organisation already uses hides best, so they prefer whatever is normal here.",
+      "Revert, wait for ingestion, and hunt. The signal that separates attack from support: an RMM tool on a host that does not normally run it, freshly installed moments before it first ran, reaching an external service that does not match sanctioned support."
     ],
     "tooling": "T1219"
   },

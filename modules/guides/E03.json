@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can find Office or PDF reader processes that launched a shell or script host, read what the child ran and who opened the document, and write a parent and child search that would catch a malicious document.",
   "attack": {
-    "goal": "Run the Atomic test for T1204.002 that simulates a document opening a command shell.",
+    "goal": "The most reliable tell of a phishing success on an endpoint is a parent that should never have a child like this: Word or Excel launching a command shell. The attacker does not choose this link, it is a by-product of how document lures run their code, and that is exactly why it is such good hunting. The goal of this move is the first execution from a lure. In the lab you simulate a document spawning a shell and read the process tree it leaves.",
     "tooling": "T1204.002, T1059.001",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "Run the Atomic Red Team test for T1204.002 that simulates a document opening a command shell. Write down the test number and time.",
-      "Close any Office windows it opened and run the test's cleanup.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "Run the Atomic test for T1204.002 that simulates a document opening a command shell. What the attacker achieves: their code running under the user who opened the file. What you look at: the parent-child link, an Office process as the parent of cmd.exe or powershell.exe.",
+      "Read the child's command line. This is the attacker's first instruction on the host, and it often reveals the next step, a download or an encoded command (T1059.001). Decision point for the defender: that one command line usually tells you whether to keep pulling the thread.",
+      "Close any Office windows it opened and run the test's cleanup, then wait about 5 minutes. The pivot for the attacker from here is permanence: code that runs once is lost at reboot, so their next move is persistence, which the E04 to E08 modules cover."
     ]
   },
   "sections": [

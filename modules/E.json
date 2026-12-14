@@ -13,6 +13,12 @@
         "The LOLBAS project as a hunter's reference"
       ],
       "red_objective": "Run the Atomic tests for T1105 that use certutil and bitsadmin to fetch a harmless file.",
+      "attack_steps": [
+        "Download a file with certutil, a trusted built-in binary (T1105)",
+        "Repeat with bitsadmin to show a second built-in fetch path (T1218)",
+        "Note where the file landed and that no new tool was introduced",
+        "Clean up: remove the downloaded file"
+      ],
       "telemetry": "Sysmon 1, 3 and 11",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -39,6 +45,12 @@
         "Script files in user-writable folders as a warning sign"
       ],
       "red_objective": "Run the Atomic tests for T1059.005 and T1218.005 that launch a benign script.",
+      "attack_steps": [
+        "Launch a benign script with wscript or cscript (T1059.005)",
+        "Run an HTA second stage with mshta (T1218.005)",
+        "Note the script host's parent and any network call it makes",
+        "Run each test's cleanup"
+      ],
       "telemetry": "Sysmon 1, 3 and 11",
       "udm_fields": [
         "target.process.file.full_path",
@@ -64,6 +76,12 @@
         "Building a parent and child allowlist"
       ],
       "red_objective": "Run the Atomic test for T1204.002 that simulates a document opening a command shell.",
+      "attack_steps": [
+        "Simulate a document spawning a command shell (T1204.002)",
+        "Observe the Office-to-shell parent and child link",
+        "Read the child's command line as the first attacker action (T1059.001)",
+        "Close Office and run the test's cleanup"
+      ],
       "telemetry": "Sysmon 1",
       "udm_fields": [
         "principal.process.file.full_path",
@@ -89,6 +107,12 @@
         "Why the value data (the program path) matters more than the key"
       ],
       "red_objective": "Run the Atomic test for T1547.001 that adds a Run key pointing to a benign program.",
+      "attack_steps": [
+        "Write a Run key that launches a benign program (T1547.001)",
+        "Note which process wrote the key and where it points",
+        "Recognise this as survival across reboot and logon",
+        "Leave it for the write-up, then remove the key yourself"
+      ],
       "telemetry": "Sysmon 12 and 13",
       "udm_fields": [
         "metadata.event_type = \"REGISTRY_MODIFICATION\"",
@@ -115,6 +139,12 @@
         "Task XML and what the action and trigger tell you"
       ],
       "red_objective": "Run the Atomic test for T1053.005 that creates a scheduled task running a benign program.",
+      "attack_steps": [
+        "Create a scheduled task that runs a benign program (T1053.005)",
+        "Note the task name, trigger and action",
+        "Confirm the task actually ran and spawned its process",
+        "Clean up once you have found the run"
+      ],
       "telemetry": "Security 4698, Sysmon 1",
       "udm_fields": [
         "metadata.event_type = \"SCHEDULED_TASK_CREATION\"",
@@ -140,6 +170,12 @@
         "Service binaries in odd paths, or services running cmd.exe or PowerShell"
       ],
       "red_objective": "Run the Atomic test for T1543.003 that installs a benign service.",
+      "attack_steps": [
+        "Install a benign service on the server (T1543.003)",
+        "Note the service binary path and the account that installed it",
+        "Recognise a SYSTEM service as persistence with high privilege",
+        "Clean up: remove the service"
+      ],
       "telemetry": "System 7045, Security 4697, Sysmon 1",
       "udm_fields": [
         "metadata.event_type = \"SERVICE_CREATION\"",
@@ -165,6 +201,12 @@
         "WmiPrvSE.exe as a parent process"
       ],
       "red_objective": "Run the Atomic test for T1546.003 that creates a benign WMI event subscription.",
+      "attack_steps": [
+        "Create a benign WMI event subscription (T1546.003)",
+        "Find the filter, consumer and binding it leaves",
+        "Recognise fileless, trigger-based persistence under WmiPrvSE",
+        "Remove the subscription after hunting"
+      ],
       "telemetry": "Sysmon 19, 20 and 21, Sysmon 1",
       "udm_fields": [
         "metadata.product_event_type",
@@ -190,6 +232,12 @@
         "Why a new admin account outside change windows is a strong lead"
       ],
       "red_objective": "Run the Atomic tests for T1136.001 on Windows and Linux to create a test account.",
+      "attack_steps": [
+        "Create a test account on Windows and Linux (T1136.001)",
+        "Check whether it was added to an admin group (T1098)",
+        "Log on once so the account shows activity",
+        "Clean up: delete the accounts"
+      ],
       "telemetry": "Security 4720 and 4732, Linux auth, Sysmon for Linux",
       "udm_fields": [
         "metadata.event_type = \"USER_CREATION\"",
@@ -215,6 +263,12 @@
         "Registry changes under HKCU that precede elevation"
       ],
       "red_objective": "Run an Atomic test for T1548.002 that uses a registry-based bypass to launch a benign program.",
+      "attack_steps": [
+        "Stage a registry-based UAC bypass (T1548.002)",
+        "Trigger an auto-elevating binary to launch your program",
+        "Note the integrity level the child process runs at",
+        "Clean up: remove the registry value"
+      ],
       "telemetry": "Sysmon 1, 12 and 13",
       "udm_fields": [
         "target.registry.registry_key",
@@ -240,6 +294,12 @@
         "Legitimate programs loading DLLs from odd folders"
       ],
       "red_objective": "Run the Atomic test for T1574.001 that places a benign DLL next to a program.",
+      "attack_steps": [
+        "Place a benign DLL next to a program (T1574.001)",
+        "Let the program load your DLL from the wrong folder",
+        "Compare the DLL's signature and hash with the genuine one",
+        "Clean up the planted DLL"
+      ],
       "telemetry": "Sysmon 7 and 11",
       "udm_fields": [
         "target.file.full_path",
@@ -265,6 +325,12 @@
         "File access to credential stores by unexpected processes"
       ],
       "red_objective": "Run the Atomic tests for T1552.001 that search for test credential files you planted.",
+      "attack_steps": [
+        "Plant fake credential files, then search for passwords (T1552.001)",
+        "Touch the browser credential store (T1555.003)",
+        "Note which commands and process hunted the secrets",
+        "Review what object-access auditing would have caught"
+      ],
       "telemetry": "Sysmon 1 and 11, Security 4663 if object auditing is on",
       "udm_fields": [
         "target.process.command_line",
@@ -290,6 +356,12 @@
         "Detecting the absence of expected logs"
       ],
       "red_objective": "Run an Atomic test for T1562.001 that changes a Defender setting, then restore it.",
+      "attack_steps": [
+        "Change a Defender setting with a test (T1562.001)",
+        "Note the command or registry write that did it",
+        "Watch whether the host's log volume drops",
+        "Restore the setting immediately"
+      ],
       "telemetry": "Defender operational log, Sysmon 1 and 13",
       "udm_fields": [
         "target.process.command_line",
@@ -316,6 +388,12 @@
         "Why central logging means clearing local logs doesn't erase the SIEM copy"
       ],
       "red_objective": "Run the Atomic tests for T1070.001 and T1070.006 against test files and logs.",
+      "attack_steps": [
+        "Clear a Windows event log (T1070.001)",
+        "Timestomp a test file's creation time (T1070.006)",
+        "Note who cleared which log and when",
+        "Reconstruct what happened in the 30 minutes before the clear"
+      ],
       "telemetry": "Security 1102, System 104, Sysmon 2",
       "udm_fields": [
         "metadata.event_type = \"SYSTEM_AUDIT_LOG_WIPE\"",
@@ -341,6 +419,12 @@
         "Access rights that suggest injection"
       ],
       "red_objective": "Run an Atomic test for T1055 that injects into a test process you started.",
+      "attack_steps": [
+        "Start a test process, then inject into it (T1055)",
+        "Note which process created a thread inside another",
+        "Judge whether that source process should ever do this",
+        "Close the test process and clean up"
+      ],
       "telemetry": "Sysmon 8 and 10",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_INJECTION\"",
@@ -366,6 +450,12 @@
         "Process ancestry on Linux"
       ],
       "red_objective": "Run the Atomic tests for T1059.004 and T1105 on Linux that fetch and run a harmless script.",
+      "attack_steps": [
+        "Fetch a script with curl or wget on the Linux box (T1105)",
+        "Execute the downloaded bash script (T1059.004)",
+        "Note which process pulled it and from where",
+        "Run each test's cleanup"
+      ],
       "telemetry": "Sysmon for Linux 1 and 3, auditd",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -391,6 +481,12 @@
         "File writes to persistence locations as a hunt"
       ],
       "red_objective": "Run the Atomic tests for T1053.003 and T1543.002 that add a benign cron job and service.",
+      "attack_steps": [
+        "Add a benign cron job (T1053.003)",
+        "Add a benign systemd service (T1543.002)",
+        "Note the files written under the cron and systemd folders",
+        "Wait for the job to run once, then clean up"
+      ],
       "telemetry": "Sysmon for Linux 1 and 11, auditd",
       "udm_fields": [
         "metadata.event_type = \"FILE_CREATION\"",
@@ -416,6 +512,12 @@
         "Matching key-based logons to keys"
       ],
       "red_objective": "Run the Atomic test for T1098.004 that adds a test key to authorized_keys.",
+      "attack_steps": [
+        "Add a test key to authorized_keys (T1098.004)",
+        "Log on once with the matching key from another host",
+        "Check for any non-root account with UID 0 (T1136.001)",
+        "Clean up: remove the key"
+      ],
       "telemetry": "Sysmon for Linux 11, Linux auth",
       "udm_fields": [
         "target.file.full_path",
@@ -441,6 +543,12 @@
         "GTFOBins as a hunter's reference"
       ],
       "red_objective": "Run the Atomic tests for T1548.001 and T1548.003 that set a SUID bit and use sudo on test files.",
+      "attack_steps": [
+        "Set the SUID bit on a test file (T1548.001)",
+        "Use sudo on a test command (T1548.003)",
+        "List the SUID binaries and flag the unusual one",
+        "Clean up: remove the SUID bit"
+      ],
       "telemetry": "Linux auth, Sysmon for Linux 1, auditd",
       "udm_fields": [
         "target.process.command_line",
@@ -466,6 +574,12 @@
         "Gaps in timestamps as evidence"
       ],
       "red_objective": "Run the Atomic tests for T1070.003 and T1070.002 against test history and log files.",
+      "attack_steps": [
+        "Clear the shell history (T1070.003)",
+        "Truncate a log file (T1070.002)",
+        "Check the SIEM still holds the events from before",
+        "Find the gap the clear left in the host timeline"
+      ],
       "telemetry": "Sysmon for Linux 1 and 11, auditd",
       "udm_fields": [
         "target.process.command_line",
@@ -490,6 +604,12 @@
         "Working without hints"
       ],
       "red_objective": "Run four tests from this tier, two on Windows and two on Linux, in a random order, then wait at least a day before hunting.",
+      "attack_steps": [
+        "Shuffle four tier tests, two Windows and two Linux, into a random order",
+        "Run them at different times, at least an hour apart",
+        "Run each test's cleanup",
+        "Record nothing; hunt it cold at least a day later"
+      ],
       "telemetry": "All endpoint sources",
       "udm_fields": [],
       "udm_note": "Any field from this tier",
@@ -511,6 +631,12 @@
         "Spotting a cron job an admin did not create"
       ],
       "red_objective": "Run a download-and-execute test and a cron persistence test on the Linux box, then hunt the chain cold.",
+      "attack_steps": [
+        "Download a file onto the Linux box from outside (T1105)",
+        "Execute the downloaded file under some account (T1059.004)",
+        "Schedule a cron job to keep the access (T1053.003)",
+        "Hunt the chain cold, from the goal only"
+      ],
       "telemetry": "Sysmon for Linux 1 and 11, auditd execve",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -537,6 +663,12 @@
         "Filtering installer and admin noise from attacker persistence"
       ],
       "red_objective": "Establish persistence three different ways on the workstation, then hunt all three and the noise around them.",
+      "attack_steps": [
+        "Persist with a Registry Run key (T1547.001)",
+        "Persist with a scheduled task (T1053.005)",
+        "Persist with a Windows service (T1543.003)",
+        "Sort today's autostarts into installers versus suspicious"
+      ],
       "telemetry": "Sysmon 13, Security 4698 and 7045",
       "udm_fields": [
         "metadata.event_type = \"REGISTRY_MODIFICATION\"",
@@ -565,6 +697,12 @@
         "Tuning so the rule fires on intent, not one exact command"
       ],
       "red_objective": "Download a file with certutil, then run variations of the same technique to test and harden your detection.",
+      "attack_steps": [
+        "Download with certutil as the plain technique (T1105)",
+        "Re-run with flags reordered, casing changed, obfuscated (T1140)",
+        "Run a legitimate certutil command for contrast",
+        "Narrow the rule to catch the attack but not the admin"
+      ],
       "telemetry": "Sysmon 1, Security 4688",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -591,6 +729,12 @@
         "Spotting a scripting engine spawned by the desktop shell"
       ],
       "red_objective": "Emulate ClickFix: paste a benign marker command into the Run dialog on a lab host, then hunt the shell-spawns-PowerShell chain and the RunMRU artifact.",
+      "attack_steps": [
+        "Open the Run dialog with Win+R, the box ClickFix targets",
+        "Paste a benign marker PowerShell command (T1204.002)",
+        "Note the shell-spawns-PowerShell chain under explorer.exe (T1059.001)",
+        "Check the RunMRU key for what was typed (T1218.005)"
+      ],
       "telemetry": "Sysmon 1 (process), Sysmon 13 (registry), Windows Security 4688",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -620,6 +764,12 @@
         "Following mshta to the process and network activity it spawns"
       ],
       "red_objective": "Run a benign local HTA with mshta on a lab host (published LOLBin test), then hunt mshta launched with a URL or inline script and whatever it spawns.",
+      "attack_steps": [
+        "Run a benign local HTA with mshta (T1218.005)",
+        "Run mshta with an inline script to see fileless execution",
+        "Note mshta's parent and what it spawns (T1059.001)",
+        "Watch for an outbound fetch that would be the HTA download"
+      ],
       "telemetry": "Sysmon 1 (process), Sysmon 3 (network), Windows Security 4688",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -648,6 +798,12 @@
         "Writing an intel-driven hunt from a published threat report"
       ],
       "red_objective": "Model the Cruciferra delivery pattern with a benign stand-in (a harmless loader-style script that stages a marker and beacons to a lab host), then hunt the chain from the brief.",
+      "attack_steps": [
+        "Have a benign script stage a second file in a user folder (T1105)",
+        "Launch the staged file so a process starts from staging (T1055.012)",
+        "Beacon to a lab listener on a fixed interval",
+        "Turn the report's indicators into a repeatable hunt (T1027)"
+      ],
       "telemetry": "Sysmon 1 (process), Sysmon 3 (network), Sysmon 11 (file)",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -677,6 +833,12 @@
         "Correlating a driver load with security tools going silent"
       ],
       "red_objective": "No exploitation. Generate benign driver-load telemetry on a lab host and learn to hunt driver loads, so you can spot a BYOVD attempt from telemetry and known-bad hashes.",
+      "attack_steps": [
+        "Confirm the sensor records kernel driver loads (Sysmon 6)",
+        "Baseline the known-good drivers on the host",
+        "Compare loaded driver hashes to a known-vulnerable list (T1068)",
+        "Watch for a driver load just before EDR goes quiet (T1562.001)"
+      ],
       "telemetry": "Sysmon 6 (driver load), service and system logs",
       "udm_fields": [
         "metadata.product_event_type",
@@ -705,6 +867,12 @@
         "Separating sanctioned remote support from attacker misuse"
       ],
       "red_objective": "Install and run a legitimate RMM agent (for example AnyDesk) on a lab host as an attacker would for hands-on access, then hunt the install, launch and connection.",
+      "attack_steps": [
+        "Install a legitimate RMM agent as an attacker would (T1219)",
+        "Launch it and register an outbound session (T1105)",
+        "Note the install-then-run timing and the external service",
+        "Separate sanctioned support from misuse of the same tool"
+      ],
       "telemetry": "Sysmon 1 (process), Sysmon 3 (network), Sysmon 11 (file)",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -734,6 +902,12 @@
         "Why execution path and parentage matter more than the signature"
       ],
       "red_objective": "Reproduce a benign DLL side-load with a published LOLBAS technique on a lab host, then hunt the signed binary running from an unusual path and its proxied execution.",
+      "attack_steps": [
+        "Copy a side-load-prone signed app to a user folder (T1574.002)",
+        "Run it so it loads your benign DLL from the wrong path",
+        "Run a benign rundll32 or regsvr32 proxy example (T1218.011)",
+        "Note why a valid signature does not clear the activity"
+      ],
       "telemetry": "Sysmon 1 (process), Sysmon 7 (image/DLL load)",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -762,6 +936,12 @@
         "Why a stolen session cookie can beat multi-factor authentication"
       ],
       "red_objective": "Emulate infostealer file access with a benign script that reads (not exfiltrates) the browser credential and cookie store paths on a lab host, then hunt that access.",
+      "attack_steps": [
+        "Write a benign script that reads the browser secret stores (T1555.003)",
+        "Run it so a non-browser process touches those files (T1552.001)",
+        "Read across two profiles to mimic the harvest burst",
+        "Note why stolen cookies beat MFA (T1539)"
+      ],
       "telemetry": "Sysmon 1 (process), Sysmon 11 (file), Sysmon 10 (process access)",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_OPEN\"",
@@ -790,6 +970,12 @@
         "Connecting a human-layer attack to the technical traces it leaves"
       ],
       "red_objective": "Emulate the endpoint side of a vishing lure: start a QuickAssist session and launch an RMM tool on a lab host as a 'helped' user would, then hunt the paired artifacts.",
+      "attack_steps": [
+        "Start a QuickAssist remote-help session (T1656)",
+        "Perform a talked-through action: launch an RMM tool (T1219)",
+        "Keep every step benign, reproducing the trace only (T1566.004)",
+        "Correlate the human-layer signal with the endpoint trace"
+      ],
       "telemetry": "Sysmon 1 (process), Sysmon 3 (network)",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -818,6 +1004,12 @@
         "Writing an intel hunt from a vendor advisory under two weeks old"
       ],
       "red_objective": "Model the pattern from Microsoft's December 2026 report with a benign stand-in (install a legitimate developer CLI via a Run-box paste, then have it run a marker task), and hunt the chain.",
+      "attack_steps": [
+        "Install a legitimate developer or AI CLI via a Run-box paste (T1204.002)",
+        "Run it in a non-interactive auto-approve mode (T1059.001)",
+        "Let it make one ordinary outbound call",
+        "Watch for it touching browser secrets (T1539)"
+      ],
       "telemetry": "Sysmon 1 (process), Sysmon 3 (network), Sysmon 11 (file)",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",

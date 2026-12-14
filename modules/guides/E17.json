@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can find a change to an SSH authorized_keys file and the process that made it, match a key-based logon to a new source IP, check for extra UID 0 accounts, and audit SSH keys across your Linux hosts.",
   "attack": {
-    "goal": "Run the Atomic test for T1098.004 that adds a test key to authorized_keys.",
+    "goal": "The cleanest Linux persistence leaves no program running at all. By adding their own public key to a user's authorized_keys file, the attacker can log in over SSH whenever they like, as that user, with no password and nothing for antivirus to find. Creating a new account, or a hidden UID 0 one, does the same for a human operator. The goal of this move is a durable, quiet way back in. In the lab you add a test key and hunt the change.",
     "tooling": "T1098.004, T1136.001",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "Run the Atomic Red Team test for T1098.004 that adds a test key to authorized_keys. Write down the test number and time.",
-      "If you have the matching test private key, log on once with it from another host so there is a key-based logon to find.",
-      "Run the test's cleanup to remove the key. Wait about 5 minutes before hunting."
+      "Run the Atomic test for T1098.004 that adds a test key to authorized_keys. What the attacker wants: SSH access on demand with no malware footprint. What you look at: which authorized_keys file changed and which process changed it.",
+      "If you have the matching test private key, log on once with it from another host so a key-based logon appears. Decision point for the attacker: a key in an existing account is subtle, while a brand-new account is more powerful but easier to spot.",
+      "Run the test's cleanup to remove the key, then wait about 5 minutes. A sharp check that catches the worst case: list any accounts besides root that have UID 0, since a hidden UID 0 account is root by another name. The pivot: with access assured, the attacker wants root, which is E18."
     ]
   },
   "sections": [

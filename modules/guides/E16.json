@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can name the main cron and systemd persistence locations, find files written there in your SIEM, read what a new job or service runs, prove when it first ran, and build a persistence checklist for Linux responses.",
   "attack": {
-    "goal": "Run the Atomic tests for T1053.003 and T1543.002 that add a benign cron job and service.",
+    "goal": "Linux persistence, the counterpart to Run keys and services on Windows. Cron runs commands on a schedule, and systemd units start services at boot, and both are normal parts of a running system, so an attacker's job blends into real administration. The goal of this move is survival across reboots. In the lab you add a benign cron job and a benign systemd service and hunt the files they leave.",
     "tooling": "T1053.003, T1543.002",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "Run the Atomic Red Team tests for T1053.003 and T1543.002 that add a benign cron job and service. Write down the test numbers and times.",
-      "Wait long enough for the cron job to run at least once, then run each test's cleanup.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "Run the Atomic tests for T1053.003 and T1543.002 that add a benign cron job and systemd service. What the attacker wants: their code restarted on a timer or at boot. What you look at: the files written under the cron directories and the systemd unit folders.",
+      "Note what each new job or service runs. Decision point for the attacker: a user crontab is quick but visible, while a systemd unit that mimics a real service hides better, the usual stealth-versus-effort trade.",
+      "Wait long enough for the cron job to run at least once so you can find its first run, then run each test's cleanup. Wait about 5 minutes. The pivot: a key-based way back in that needs no malware at all is next, in E17."
     ]
   },
   "sections": [

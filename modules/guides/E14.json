@@ -3,13 +3,13 @@
   "minutes": 90,
   "objective": "By the end of this module you can explain process injection in plain terms, find CreateRemoteThread and process access events in Sysmon, judge whether a source process should ever touch the target, and explain why memory analysis is needed to see the full picture.",
   "attack": {
-    "goal": "Run an Atomic test for T1055 that injects into a test process you started.",
+    "goal": "Process injection is how attackers run inside someone else's process, placing their code into a trusted program so it executes under that program's name and privileges. It underlies much fileless malware and is a strong signal when you can see it. The goal of this move is stealthy, in-memory execution. In the lab you inject into a test process you started and hunt the cross-process action.",
     "tooling": "T1055",
     "steps": [
-      "Confirm your Sysmon config logs events 8 and 10 for the test process.",
-      "Write the current local and UTC time in your notes, then start the test process, such as Notepad.",
-      "Run an Atomic Red Team test for T1055 that injects into that test process. Write down the test number and time.",
-      "Close the test process and run any cleanup. Wait about 5 minutes before hunting."
+      "Confirm your Sysmon config logs events 8 and 10 for the test process, or the injection will not be recorded.",
+      "Write the current local and UTC time in your notes, then start the test process the injection will target.",
+      "Run an Atomic test for T1055 that injects into that test process. What the attacker wants: their code hidden inside a legitimate process, with no new program on disk. What you look at: which process created a thread in another, and whether that source is one that should ever do so.",
+      "Close the test process and run any cleanup, then wait about 5 minutes. This closes the single-host journey: the attacker has run, persisted, escalated, stolen credentials and evaded, and the pivot from here is off the box, back to the lateral movement of the AD tier. Note which processes in your lab open others with full access rights."
     ]
   },
   "sections": [

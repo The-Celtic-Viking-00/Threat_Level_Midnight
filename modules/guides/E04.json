@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can find a new Registry Run key in Sysmon registry events, read what program it launches and which process wrote it, list every Run key value in your lab, and remove a malicious one and prove it is gone.",
   "attack": {
-    "goal": "Run the Atomic test for T1547.001 that adds a Run key pointing to a benign program.",
+    "goal": "Code that runs once dies at the next reboot, so the attacker's first job after execution is to come back automatically. The simplest way on Windows is a Run key, a registry value that launches a program every time the user logs on. It is quick, needs no admin, and hides among the legitimate Run keys every machine has. The goal of this move is persistence. In the lab you add a Run key pointing to a benign program and hunt it.",
     "tooling": "T1547.001",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "Run the Atomic Red Team test for T1547.001 that adds a Run key pointing to a benign program. Write down the test number and time.",
-      "Do not run the cleanup yet: you will remove the key yourself in the write-up.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "Run the Atomic test for T1547.001 that adds a Run key pointing to a benign program. What the attacker wants: a guaranteed restart of their code at every logon. What you look at: which Run key was written and what it launches.",
+      "Note which process wrote the key. Decision point for the attacker: a Run value that points into a user-writable folder like AppData is both easy to set and a strong signal to you, so a careful operator weighs stealth against convenience.",
+      "Do not run the cleanup yet; you will remove the key yourself in the write-up, which is good practice for eviction. Wait about 5 minutes. The pivot: this is the lightest of several persistence options, and E05 to E08 climb toward stealthier, higher-privileged ones."
     ]
   },
   "sections": [

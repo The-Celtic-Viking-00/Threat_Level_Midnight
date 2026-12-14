@@ -3,13 +3,13 @@
   "minutes": 80,
   "objective": "By the end of this module you can find a command that cleared shell history or truncated a log on Linux, prove the SIEM still holds what came before, spot gaps in a host's log timeline, and explain why real-time forwarding defeats local cleanup.",
   "attack": {
-    "goal": "Run the Atomic tests for T1070.003 and T1070.002 against test history and log files.",
+    "goal": "The Linux close to the journey: covering tracks. The attacker clears shell history so their commands vanish and truncates log files so the record thins out, hoping a responder cannot rebuild what happened. The goal of this move is to blind the investigation. In the lab you run a few commands, clear the history and truncate a log, and hunt the gap.",
     "tooling": "T1070.002, T1070.003",
     "steps": [
-      "Write the current local and UTC time in your notes, then run a few harmless commands so there is something in history and the logs.",
-      "Run the Atomic Red Team tests for T1070.003 and T1070.002 against test history and log files. Write down the test numbers and times.",
-      "Run each test's cleanup.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "Write the current local and UTC time in your notes, then run a few harmless commands so there is history to clear.",
+      "Run the Atomic tests for T1070.003 and T1070.002 that clear history and truncate a log. What the attacker wants: their footprints gone from the host. What you look at: which command cleared the history or truncated the log.",
+      "Decision point for the attacker: clearing local traces does nothing about logs already shipped off the host, which is the whole case for central logging and the hunter's advantage here.",
+      "Run each test's cleanup, then wait about 5 minutes. Confirm the SIEM still holds the events from before the clear, and find the gap in the host's own timeline, because the gap itself is a signal that someone tidied up."
     ]
   },
   "sections": [

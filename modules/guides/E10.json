@@ -3,13 +3,13 @@
   "minutes": 90,
   "objective": "By the end of this module you can explain how Windows finds DLLs, find a program loading a DLL from an unusual folder in Sysmon event 7, trace when and by what that DLL was written, compare it with the genuine file by hash and signature, and tune image-load logging.",
   "attack": {
-    "goal": "Run the Atomic test for T1574.001 that places a benign DLL next to a program.",
+    "goal": "Admin also lets the attacker hide their code inside a trusted program. In DLL search order hijacking they drop a malicious DLL where a legitimate program will find it before the real one, so the program loads attacker code under its own trusted name and signature. The goal of this move is stealthy execution and persistence inside a trusted process. In the lab you place a benign DLL next to a program and hunt the load.",
     "tooling": "T1574.001",
     "steps": [
-      "Confirm your Sysmon config logs event 7 for at least the folder the test uses, or temporarily enable it on the workstation.",
+      "Confirm your Sysmon config logs event 7 for at least the folder the test uses, or the DLL load will not be recorded.",
       "Write the current local and UTC time in your notes.",
-      "Run the Atomic Red Team test for T1574.001 that places a benign DLL next to a program. Write down the test number and time.",
-      "Run the test's cleanup. Wait about 5 minutes before hunting."
+      "Run the Atomic test for T1574.001 that places a benign DLL next to a program. What the attacker wants: their code loaded by a program the defender trusts. What you look at: a process loading a DLL from an unusual folder, and when that DLL was written and by what.",
+      "Run the test's cleanup, then wait about 5 minutes. Decision point for the attacker: a hijacked DLL inherits the host program's reputation, which is why it beats dropping a new executable. The pivot: now settled inside trusted code, the attacker turns to stealing credentials, which E11 covers. Compare the planted DLL's signature and hash with the genuine one."
     ]
   },
   "sections": [

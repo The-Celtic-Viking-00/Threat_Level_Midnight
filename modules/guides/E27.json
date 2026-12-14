@@ -3,13 +3,12 @@
   "minutes": 100,
   "objective": "By the end you can hunt bring-your-own-vulnerable-driver (BYOVD), the technique behind modern EDR-killers. The attacker brings a legitimately SIGNED but vulnerable kernel driver, loads it, and abuses its flaw to run code in the kernel -- where it can terminate or blind security software. The Cruciferra crypter (July 2026) used a driver reported to kill scores of security processes. There is no safe way to exploit a driver in a lab, so this module is pure defence: you learn to hunt driver-load telemetry and known-bad hashes, and to notice when your defences go quiet.",
   "attack": {
-    "goal": "Defence-only. Generate benign driver telemetry and learn the hunt; do NOT load any real vulnerable driver.",
+    "goal": "BYOVD, bring your own vulnerable driver, is how modern attackers switch off endpoint protection: they load a legitimately signed but vulnerable driver and abuse it to run in the kernel, below where EDR watches. This module is deliberately detection-only. You do not load a vulnerable driver; you learn to hunt driver loads from telemetry so you could spot the attempt, because the real skill is seeing it, not doing it. The goal here is driver-load visibility.",
     "steps": [
       "Note the host and time.",
-      "On a lab host, confirm your sensor records kernel driver loads (Sysmon event 6). A normal reboot or installing a legitimate tool will produce benign driver-load events to practise against.",
-      "Obtain a published known-vulnerable-driver hash list (for example the community LOLDrivers project or your vendor's blocklist) to compare against -- as a reference list only.",
-      "Do NOT download or load an actual vulnerable driver. The whole skill here is detection from telemetry.",
-      "Hunt the driver-load events from the questions below."
+      "On a lab host, confirm your sensor records kernel driver loads (Sysmon event 6). A normal boot loads many legitimate drivers, which is the baseline you need.",
+      "Obtain a published known-vulnerable-driver hash list, such as the community LOLDrivers data, and compare it against the drivers your host loaded. What the attacker relies on: that one of these signed but flawed drivers (T1068) slips in because it is validly signed. Do not download or load an actual vulnerable driver.",
+      "Hunt the driver-load events. The two tells: a loaded driver whose hash matches a known-vulnerable list, and a driver load shortly before your endpoint product stops reporting (T1562.001), since the whole point of the move is to blind the sensor. Decide how you would build and keep a known-good driver baseline for the lab."
     ],
     "tooling": "T1562.001"
   },
