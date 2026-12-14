@@ -26,7 +26,7 @@
       "name": "Cloud and network",
       "summary": "AWS, WAF, firewall and C2 traffic",
       "points_per_task": 40,
-      "planned": 18
+      "planned": 28
     },
     {
       "id": "P",

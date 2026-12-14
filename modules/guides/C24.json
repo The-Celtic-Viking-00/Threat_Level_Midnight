@@ -1,0 +1,125 @@
+{
+  "module": "C24",
+  "minutes": 105,
+  "objective": "By the end you can hunt compromise of CI/CD pipelines and their secrets -- modelled on the 2026 exposure of HashiCorp CI signing keys (the material behind Terraform/Vault releases). Pipelines are a prize because they hold the keys to everything they build and deploy, and a leaked SIGNING key lets an attacker sign malicious artefacts that downstream users trust. You will reproduce benign secret-access and key-use in your own lab pipeline and learn to hunt anomalous access and to reason about blast radius.",
+  "attack": {
+    "goal": "Reproduce benign secret and key use in your OWN lab pipeline.",
+    "steps": [
+      "Note the pipeline, job and time.",
+      "Store a benign secret and a TEST signing key in your lab's secret manager.",
+      "From a normal pipeline job, access the secret and use the test key to sign a benign artefact -- establishing the baseline.",
+      "Then access the secret or use the key from an UNUSUAL context (a different job, a manual run, a different principal) to model the anomaly.",
+      "Wait for ingestion and hunt the access and key-use events."
+    ],
+    "tooling": "T1552.004, T1195.002"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "A CI/CD pipeline builds, signs and ships your software, so it necessarily holds powerful secrets: cloud credentials, deployment tokens, and code/artefact SIGNING keys. Compromise the pipeline and you inherit all of it. The worst case is a leaked signing key: downstream systems and customers trust artefacts signed with it, so an attacker who holds it can sign MALICIOUS software that everyone accepts as genuine -- a supply-chain attack. The 2026 HashiCorp CI signing-key exposure put exactly this material at risk for widely used infrastructure tools. ATT&CK: Unsecured Credentials: Private Keys (T1552.004) and Supply Chain Compromise: Compromise Software Supply Chain (T1195.002).",
+        "Hunting here means watching WHO and WHAT touches secrets and keys. Secret managers and CI systems log access; the anomalies are a secret read by an unexpected job or principal, a signing key used outside the normal release pipeline, and a CI runner or token acting from an unexpected context."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on public reporting of CI signing-key exposure; the lab scenario and all data here are fictional): a pipeline or its secret store is accessed by an unauthorised principal; sensitive secrets, including a signing key, are read; the key is then usable to sign artefacts that downstream consumers trust.",
+        "TTPs to hunt: Private Keys (T1552.004); Compromise Software Supply Chain (T1195.002)."
+      ],
+      "steps": [
+        "Turn the brief into signals: anomalous secret access, off-process signing-key use, and unexpected CI runner/token context. Hunt each."
+      ]
+    },
+    {
+      "heading": "Hunt: anomalous secret access",
+      "queries": [
+        {
+          "label": "Secret reads from the secret manager",
+          "query": "metadata.product_event_type = /(GetSecretValue|secret.*(read|access)|vault.*read|AccessSecret)/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /(GetSecretValue|secret read|vault read|AccessSecret)/",
+              "meaning": "The secret-manager read operations (AWS Secrets Manager GetSecretValue, Vault reads, and so on). Carry principal.user.userid and target.resource.name."
+            },
+            {
+              "part": "target.resource.name / principal.user.userid",
+              "meaning": "WHICH secret and WHO read it. A sensitive secret (especially a signing key) read by a principal or job that is not the one that normally uses it is the finding."
+            }
+          ]
+        }
+      ],
+      "tip": "Map each sensitive secret to the one or two jobs/principals that legitimately use it. Access by anything else is immediately interesting -- a tight, high-value baseline."
+    },
+    {
+      "heading": "Hunt: off-process signing-key use",
+      "paragraphs": [
+        "A signing key should be used only by the official release pipeline, at release time. Use of it from a manual run, a different job, an interactive session, or at an odd time is a red flag -- it may mean someone is signing something that is not an official release."
+      ],
+      "queries": [
+        {
+          "label": "Signing operations outside the release job",
+          "query": "metadata.product_event_type = /(sign|Sign|kms.*Sign|signing)/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /(sign|kms Sign|signing)/",
+              "meaning": "Signing operations (for example a KMS Sign call, or a CI signing step). Compare the context against the normal release pipeline."
+            },
+            {
+              "part": "principal.user.userid / metadata.description",
+              "meaning": "Who/what invoked the signing and in what context. A sign operation outside the official release job, or by an unexpected principal, is the supply-chain alarm."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: CI runner/token context",
+      "queries": [
+        {
+          "label": "CI logins and token use from odd sources",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND principal.ip = /SUSPECT_IP/",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"USER_LOGIN\" / principal.ip",
+              "meaning": "CI platform logins or token uses. A pipeline token authenticating from an IP outside your CI infrastructure, or a runner acting from an unexpected network, suggests the token or runner is compromised."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Blast radius and containment",
+      "paragraphs": [
+        "The reason signing-key exposure is an emergency: everything signed with that key is now suspect, and everyone who trusts the key is exposed, potentially including external customers. Containment is heavy -- REVOKE and ROTATE the key, re-sign legitimate artefacts with the new key, publish the revocation so downstream consumers stop trusting the old one, and audit everything the key signed during the exposure window to find any malicious artefact. This is why CI/CD security is treated as tier-one: the blast radius extends beyond your own estate into everyone who consumes what you build."
+      ]
+    },
+    {
+      "heading": "Writing the hunt report",
+      "steps": [
+        "Brief: the CI/CD secret/signing-key compromise pattern and the reporting you modelled it on.",
+        "TTPs: private keys and software-supply-chain compromise, with IDs.",
+        "Evidence: anomalous secret access, off-process signing, odd CI context (principal, resource, source, time) or 'not observed'.",
+        "Assessment and blast radius: what the exposed secrets/keys can reach, and the revoke-rotate-re-sign-notify-audit containment, noting the downstream (customer) exposure."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The secret-access answer",
+      "answer": "Secret-manager read events (metadata.product_event_type for GetSecretValue / Vault read / AccessSecret) where target.resource.name is a sensitive secret and principal.user.userid is a job or principal that does not normally use it. Mapping each secret to its legitimate user makes off-baseline access stand out."
+    },
+    {
+      "question": "The signing answer",
+      "answer": "A signing operation (KMS Sign or a CI signing step) invoked outside the official release job, by an unexpected principal, or at an odd time -- a sign that something which is not an official release is being signed with a trusted key."
+    },
+    {
+      "question": "The CI-context answer",
+      "answer": "A CI platform login or pipeline token used from a principal.ip outside your CI infrastructure, or a runner acting from an unexpected network -- indicating a compromised token or runner."
+    },
+    {
+      "question": "The blast-radius answer",
+      "answer": "A leaked signing key makes everything signed with it suspect and exposes everyone who trusts it, including external customers. Containment is heavy: revoke and rotate the key, re-sign legitimate artefacts, publish the revocation, and audit everything signed during the exposure window for malicious artefacts -- the blast radius reaches downstream consumers, which is why CI/CD is tier-one."
+    }
+  ]
+}

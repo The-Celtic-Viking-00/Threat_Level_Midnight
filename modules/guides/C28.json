@@ -1,0 +1,113 @@
+{
+  "module": "C28",
+  "minutes": 90,
+  "objective": "By the end you understand the foundation under every other cloud hunt in this tier: AWS CloudTrail, and the small set of detections every AWS environment must have. Attackers know CloudTrail is watching, so a priority move is to blind it -- stop or delete the trail. They also reach for the all-powerful root account and the console. You will perform benign versions of these sensitive actions in your own account and build the handful of high-value detections that protect the audit trail and catch the most dangerous identity actions.",
+  "attack": {
+    "goal": "Perform benign sensitive actions in your OWN lab account, and revert.",
+    "steps": [
+      "Note the account and time.",
+      "Sign in to the console as an IAM user (ConsoleLogin), ideally once with and once without MFA to see the difference.",
+      "Sign in once as root (then stop using root -- it is for this exercise only).",
+      "Make a benign, reversible logging-config change (for example toggle a trail setting) and REVERT it, to generate a logging-change event safely.",
+      "Wait for ingestion and hunt each."
+    ],
+    "tooling": "T1562.008, T1078.004"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "CloudTrail is the record of everything that happens in your AWS account, so it is both your most valuable hunting surface and a target in its own right. An attacker who can STOP or DELETE the trail blinds all your cloud detections at once -- which is why disabling cloud logs is its own ATT&CK technique (Impair Defenses: Disable Cloud Logs, T1562.008). Two other actions sit at the top of the danger list: use of the ROOT account (which bypasses most guardrails and should almost never be used) and console logins (Valid Accounts: Cloud, T1078.004), especially without MFA or from odd places.",
+        "These make the foundational detections every account should have, because they are rare, high-impact, and protect the integrity of everything else. If you only ever built three cloud detections, these would be strong candidates."
+      ]
+    },
+    {
+      "heading": "Hunt: logging tampering",
+      "queries": [
+        {
+          "label": "CloudTrail being stopped, deleted or reconfigured",
+          "query": "metadata.product_event_type = /(StopLogging|DeleteTrail|UpdateTrail|PutEventSelectors)/",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /(StopLogging|DeleteTrail|UpdateTrail|PutEventSelectors)/",
+              "meaning": "The operations that blind or narrow the trail: StopLogging and DeleteTrail turn it off/remove it; UpdateTrail and PutEventSelectors can quietly stop it recording certain events. Any of these is high-severity."
+            },
+            {
+              "part": "principal.user.userid / principal.ip",
+              "meaning": "Who did it and from where. A trail change outside your logging automation is a prime attacker move -- and often the first thing they do."
+            }
+          ]
+        }
+      ],
+      "tip": "Alert on StopLogging and DeleteTrail with the highest priority. An attacker turning off the recorder is both an attack and the reason you must ship logs somewhere they cannot reach (a separate, locked-down account)."
+    },
+    {
+      "heading": "Hunt: root-account use",
+      "queries": [
+        {
+          "label": "Any use of the root account",
+          "query": "principal.user.userid = /root/ nocase",
+          "explain": [
+            {
+              "part": "principal.user.userid = /root/",
+              "meaning": "The root user. In a well-run account, root is used almost never -- so ANY root activity is worth an immediate look. Read metadata.product_event_type to see what root did and principal.ip for where from."
+            }
+          ]
+        }
+      ],
+      "tip": "This is one of the cleanest cloud alerts there is: root should be locked away with MFA and not used for daily work, so a root sign-in or API call is nearly always either a serious mistake or an attacker."
+    },
+    {
+      "heading": "Hunt: console-login anomalies",
+      "queries": [
+        {
+          "label": "Console logins without MFA or from odd sources",
+          "query": "metadata.product_event_type = \"ConsoleLogin\"",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = \"ConsoleLogin\"",
+              "meaning": "Interactive console sign-ins. Carry principal.user.userid, principal.ip, extensions.auth.mechanism and security_result.action into results."
+            },
+            {
+              "part": "extensions.auth.mechanism / principal.ip / security_result.action",
+              "meaning": "A ConsoleLogin without MFA, from a new country/ASN, or a run of failed logins then a success -- the same sign-in-anomaly logic as the identity tier, applied to the cloud console."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Protecting the audit trail itself",
+      "paragraphs": [
+        "The principle that ties this module to all the others: your hunts are only as trustworthy as the log they run on. If an attacker can tamper with CloudTrail, every other detection in this tier becomes unreliable. So protecting the trail is a prerequisite, not an afterthought -- ship CloudTrail to a separate, tightly locked logging account the production principals cannot write to, enable log-file integrity validation, and alert loudly on any StopLogging/DeleteTrail. Secure the recorder first; then the rest of your hunting stands on solid ground."
+      ]
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "The foundational detections: logging tampering, root use, console-login anomalies -- with an example of each.",
+        "The evidence for your example: the event, principal, source and time.",
+        "The protection: CloudTrail shipped to a locked logging account, integrity validation on, high-priority alerts on trail changes.",
+        "The dependency: why these underpin every other cloud hunt."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The logging-tampering answer",
+      "answer": "CloudTrail StopLogging/DeleteTrail (turn off/remove) or UpdateTrail/PutEventSelectors (quietly narrow what is recorded), by a principal outside your logging automation -- an attempt to blind your detections, often the attacker's first move, and the highest-priority alert."
+    },
+    {
+      "question": "The root answer",
+      "answer": "Any activity where principal.user.userid is root. Root should be locked with MFA and essentially unused day to day, so any root sign-in or API call is almost always a serious mistake or an attacker and warrants immediate review."
+    },
+    {
+      "question": "The console answer",
+      "answer": "A ConsoleLogin without MFA (extensions.auth.mechanism), from a new country/ASN (principal.ip), or a failed-then-successful pattern (security_result.action) -- the identity-tier sign-in-anomaly logic applied to the AWS console."
+    },
+    {
+      "question": "The audit-trail answer",
+      "answer": "Every other hunt runs on CloudTrail, so if an attacker can tamper with it those hunts become unreliable. Protecting the trail is a prerequisite: ship it to a separate locked logging account, enable log-file integrity validation, and alert loudly on StopLogging/DeleteTrail. Secure the recorder first, then the rest of the hunting stands on solid ground."
+    }
+  ]
+}

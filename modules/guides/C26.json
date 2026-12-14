@@ -1,0 +1,113 @@
+{
+  "module": "C26",
+  "minutes": 100,
+  "objective": "By the end you can hunt the ransomware initial-access route that CISA and the FBI called out in advisory AA26-293A for SafePay ransomware (600+ victims): exposed VPNs reached with weak, missing-MFA, or stolen credentials. SafePay's whole opening is unglamorous -- find an internet-facing VPN, get valid credentials onto it, walk in. You will generate benign VPN auth telemetry in your lab and learn to hunt brute force, credential stuffing and the anomalous successful login that marks the breach.",
+  "attack": {
+    "goal": "Generate benign VPN auth telemetry in your OWN lab.",
+    "steps": [
+      "Note the VPN and time.",
+      "Against your lab VPN, generate a burst of FAILED logins for a test account (wrong passwords) to model brute force / credential stuffing.",
+      "Then a SUCCESSFUL login for a test account from a new location (a VPN exit in another country), ideally showing whether MFA was involved.",
+      "Observe the auth-log entries: failures, the success, source IPs, and the mechanism.",
+      "Wait for ingestion and hunt from the SafePay brief."
+    ],
+    "tooling": "T1133, T1110.001"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "The most common ransomware entry point is not a clever exploit; it is an exposed remote-access service with weak authentication. CISA/FBI advisory AA26-293A on SafePay ransomware -- credited with 600+ victims across critical infrastructure -- highlighted exactly this: internet-facing VPNs, reached with weak or compromised credentials and without MFA, as the way in. ATT&CK: External Remote Services (T1133) for the exposed VPN and Brute Force: Password Guessing (T1110.001) for the credential attack.",
+        "The hunt is classic authentication analysis on the VPN logs: bursts of failures (brute force or credential stuffing), then the successful login that is anomalous -- a new country or ASN, a service account that should not use the VPN, a single-factor success where MFA was expected. And then: what did that account do once inside, because the VPN login is the doorway to everything that follows."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on CISA/FBI advisory AA26-293A for SafePay; the lab scenario and all data here are fictional): the actor targets an exposed VPN lacking MFA, obtains valid credentials by guessing, stuffing or purchase, logs in, and proceeds to internal reconnaissance, credential theft and eventually ransomware deployment -- often also targeting backups.",
+        "TTPs to hunt: External Remote Services (T1133); Brute Force / Password Guessing (T1110.001); and the anomalous valid login that follows."
+      ],
+      "steps": [
+        "Turn the brief into a sequence: failed-login bursts, an anomalous success, then internal activity from the account. Hunt each."
+      ]
+    },
+    {
+      "heading": "Hunt: brute force and credential stuffing",
+      "queries": [
+        {
+          "label": "Failed VPN logins in bursts",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"BLOCK\" AND principal.hostname = /VPN_NAME/ nocase",
+          "explain": [
+            {
+              "part": "security_result.action = \"BLOCK\"",
+              "meaning": "Failed authentications. Group by principal.user.userid and principal.ip: many failures on one account is guessing; a few failures each across many accounts from one source is stuffing/spraying."
+            },
+            {
+              "part": "principal.hostname = /VPN_NAME/",
+              "meaning": "Scope to the VPN (replace with its name). The VPN auth log is the surface."
+            }
+          ]
+        }
+      ],
+      "tip": "Credential stuffing is quieter than brute force -- only a handful of tries per account, because the attacker is testing known password lists. Low-and-slow across many accounts from one or a few IPs is its shape; do not only look for loud bursts."
+    },
+    {
+      "heading": "Hunt: the anomalous successful login",
+      "queries": [
+        {
+          "label": "Successful VPN login from a new context",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"ALLOW\" AND principal.hostname = /VPN_NAME/ nocase",
+          "explain": [
+            {
+              "part": "security_result.action = \"ALLOW\"",
+              "meaning": "Successful VPN logins. The one that matters often follows the failure burst or comes from a new country/ASN."
+            },
+            {
+              "part": "principal.ip / principal.user.userid / extensions.auth.mechanism",
+              "meaning": "Source, account and whether MFA was used. A success from a new ASN, for an account that should not VPN, or without a second factor, is the breach moment."
+            }
+          ]
+        }
+      ],
+      "tip": "Pair this with the failure hunt: a cluster of failures for an account followed by a success from a new IP is brute force that worked -- a high-confidence finding."
+    },
+    {
+      "heading": "Hunt: what the account did inside",
+      "paragraphs": [
+        "The VPN login is a doorway. Once an account is in, pivot to its internal activity: unusual internal connections, discovery commands (the LOTL hunt from the A-tier), access to file shares and -- a SafePay specialty -- reconnaissance of BACKUP systems, because disabling backups is how ransomware crews stop you recovering. Early internal recon from a freshly VPN'd account is the window to stop the intrusion before encryption."
+      ],
+      "steps": [
+        "Take the account and source from the anomalous login.",
+        "Look for its first internal actions: scanning, share access, admin-tool use, and especially any touch of backup infrastructure.",
+        "That early internal activity is where you can still get ahead of the ransomware."
+      ]
+    },
+    {
+      "heading": "Writing the hunt report",
+      "steps": [
+        "Brief: the SafePay exposed-VPN pattern and advisory AA26-293A you modelled it on.",
+        "TTPs: external remote services and brute force, plus the anomalous valid login, with IDs.",
+        "Evidence: the failure burst, the anomalous success, and the account's internal activity (accounts, sources, times) or 'not observed'.",
+        "Assessment and controls the advisory calls for: MFA on all remote access, strong/rotated credentials, limiting VPN exposure, and protecting backups."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The brute-force answer",
+      "answer": "USER_LOGIN BLOCK events on the VPN in bursts -- many failures on one account (guessing) or a few failures each across many accounts from one source (stuffing/spraying). Credential stuffing is low-and-slow, so do not look only for loud bursts."
+    },
+    {
+      "question": "The anomalous-success answer",
+      "answer": "A USER_LOGIN ALLOW on the VPN from a new country/ASN (principal.ip), for an account that should not use the VPN, or single-factor where MFA was expected (extensions.auth.mechanism) -- especially right after a failure burst, which marks brute force that succeeded."
+    },
+    {
+      "question": "The inside answer",
+      "answer": "The first account to succeed, pivoted to its internal activity: discovery/scanning, share and admin-tool access, and particularly reconnaissance of backup systems (a SafePay specialty, since disabling backups blocks recovery). Early internal recon is the window to stop the intrusion before encryption."
+    },
+    {
+      "question": "The why-VPN answer",
+      "answer": "SafePay (CISA/FBI AA26-293A) targets exposed VPNs without MFA because they are a direct, exploit-free doorway in: valid credentials plus no second factor equals a walk-in. The controls the advisory calls for -- MFA on all remote access, strong/rotated credentials, limited VPN exposure, protected backups -- close that door."
+    }
+  ]
+}

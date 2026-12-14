@@ -1,0 +1,118 @@
+{
+  "module": "C20",
+  "minutes": 105,
+  "objective": "By the end you can hunt exploitation of Cisco network-edge gear -- modelled on CVE-2026-20349 (an ASA/FTD zero-day exploited in the wild, CVSS 8.6) and the UAT-8616 campaign that chained multiple Cisco Catalyst SD-WAN vulnerabilities (including CVE-2026-20182) through 2026. As with NetScaler, there is no safe exploitation here; the module is defence-only. You learn to read what these devices DO tell you -- syslog, config changes, admin sessions, reboots -- and to understand firmware persistence, the reason edge compromises are so stubborn.",
+  "attack": {
+    "goal": "Defence-only. Learn the pattern and hunt benign device telemetry; do NOT attempt exploitation.",
+    "steps": [
+      "Note the device and time window.",
+      "Read the public reporting on CVE-2026-20349 and the UAT-8616 SD-WAN campaign to understand the pattern: exploitation of the device, config or firmware changes, and persistence that can survive reboots.",
+      "In the lab, ensure your collector ingests the device syslog and netflow. Perform a benign admin login and a benign config change to see what normal looks like.",
+      "Do NOT attempt any exploit. Hunt from telemetry.",
+      "Work the questions below."
+    ],
+    "tooling": "T1190, T1601.001"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Network devices are a prized target because they sit at the choke point, they are rarely patched quickly, and -- crucially -- they can hold persistence in firmware that survives reboots and even reinstalls. The UAT-8616 campaign in 2026 showed the pattern at scale, chaining a string of Cisco SD-WAN and firewall CVEs; the ASA/FTD zero-day CVE-2026-20349 showed the single-device version. ATT&CK: Exploit Public-Facing Application (T1190) and Modify System Image: Patch System Image (T1601.001) for firmware persistence.",
+        "You cannot run an EDR on a router. So the hunt is syslog-and-netflow forensics: unexpected reloads (a crash during exploitation, or an implant install), configuration changes and admin logins outside change windows, and -- a subtle one -- gaps in the syslog stream where an attacker suppressed logging. Each is a thread; together they tell you the device was touched."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on public reporting of the 2026 Cisco edge campaigns; the lab scenario and all data here are fictional): the attacker exploits the device, makes configuration or firmware changes to persist and to route or capture traffic, and manages the device over admin sessions from their own infrastructure, sometimes suppressing logs around their activity.",
+        "TTPs to hunt: Exploit Public-Facing Application (T1190); Patch System Image / firmware persistence (T1601.001)."
+      ],
+      "steps": [
+        "Turn the brief into observable device events: unexpected reloads, off-window config/admin activity, and logging gaps. Hunt each."
+      ]
+    },
+    {
+      "heading": "Hunt: unexpected reloads and config changes",
+      "queries": [
+        {
+          "label": "Device reloads and configuration writes",
+          "query": "metadata.product_event_type = /(reload|reboot|%SYS-5-RELOAD|config.*(change|write)|running-config|%SYS-5-CONFIG)/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /(reload|reboot|...CONFIG...)/",
+              "meaning": "Cisco syslog uses facility-severity-mnemonic codes like %SYS-5-RELOAD and %SYS-5-CONFIG_I. Matching these finds reloads and config writes. Confirm the exact mnemonics your devices emit."
+            },
+            {
+              "part": "metadata.description / principal.user.userid",
+              "meaning": "The message detail and the account. A reload with no planned-maintenance reason, or a config write outside a change window, is the lead."
+            }
+          ]
+        }
+      ],
+      "tip": "Correlate every reload and config change against your change calendar. The attacker's changes are the ones with no ticket behind them."
+    },
+    {
+      "heading": "Hunt: admin-session anomalies",
+      "queries": [
+        {
+          "label": "Admin logins to the device",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND principal.hostname = /DEVICE_NAME/ nocase",
+          "explain": [
+            {
+              "part": "principal.hostname = /DEVICE_NAME/",
+              "meaning": "Scope to the device (replace with its name/host). Pull principal.ip and principal.user.userid: an admin login from an unfamiliar source IP, or a service/default account logging in interactively, is suspicious on network gear."
+            },
+            {
+              "part": "security_result.action",
+              "meaning": "Successful vs failed. A burst of failures then a success is a brute force against the management interface -- which should not be internet-exposed at all."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: logging gaps",
+      "paragraphs": [
+        "A quieter but important signal: a device that sends syslog steadily and then goes silent for a window, while still being reachable, may have had logging suppressed during an intrusion. Treat an unexplained gap in a normally chatty device's log stream as a hunt lead, the same silence-is-a-signal instinct from the BYOVD module."
+      ],
+      "steps": [
+        "Know each device's normal syslog cadence.",
+        "Look for windows where a device stops logging but is still up (still forwarding traffic, still answering).",
+        "Investigate what happened at the edges of the gap -- a reload or config change right before silence is a strong combination."
+      ]
+    },
+    {
+      "heading": "Why firmware persistence is so hard",
+      "paragraphs": [
+        "The sobering lesson: persistence in a device's firmware or boot image lives below the operating configuration, so it can survive a reboot, a config wipe, and sometimes a software reinstall. You often cannot see it from the running device at all. This is why edge-device compromise is treated as potentially requiring hardware replacement or vendor-assisted firmware verification to fully evict, and why DETECTING the intrusion early -- from the syslog and traffic signals above -- matters so much: once firmware persistence is established, eviction is expensive and uncertain."
+      ]
+    },
+    {
+      "heading": "Writing the hunt report",
+      "steps": [
+        "Brief: the Cisco edge-exploitation pattern and the CVEs/campaign you modelled it on.",
+        "TTPs: exploit public-facing app and firmware persistence, with IDs.",
+        "Evidence: reloads, off-window config/admin activity, logging gaps (device, source, time) or 'not observed'.",
+        "Assessment and limits: patch status, management-interface exposure, and the honest limit that firmware persistence may need vendor-assisted verification or hardware replacement to evict."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The reload answer",
+      "answer": "Device syslog showing an unexpected reload/reboot (for example %SYS-5-RELOAD) or a config write with no matching maintenance ticket -- a reload can mark a crash during exploitation or an implant install, and an off-window config change marks attacker tampering."
+    },
+    {
+      "question": "The admin answer",
+      "answer": "A USER_LOGIN to the device from an unfamiliar principal.ip, or a service/default account logging in interactively, or a brute-force failure burst then success against the management interface -- which should not be internet-exposed in the first place."
+    },
+    {
+      "question": "The logging-gap answer",
+      "answer": "A window where a normally chatty device stops sending syslog while still up and forwarding traffic, especially bracketed by a reload or config change -- the same silence-is-a-signal instinct, here meaning logging may have been suppressed during the intrusion."
+    },
+    {
+      "question": "The firmware answer",
+      "answer": "Firmware/boot-image persistence lives below the running config, so it can survive reboots, config wipes and sometimes reinstalls and is often invisible from the running device -- which is why eviction may need vendor-assisted firmware verification or hardware replacement, and why early detection from syslog and traffic is so important."
+    }
+  ]
+}

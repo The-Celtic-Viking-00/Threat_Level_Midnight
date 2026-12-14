@@ -459,6 +459,296 @@
         "What timeline would you hand to an incident lead?"
       ],
       "write_up": "Produce a short intel-driven hunt report: the brief, the TTPs mapped to ATT&CK, the evidence you found for each, and your assessment."
+    },
+    {
+      "id": "C19",
+      "title": "Intel: NetScaler edge exploitation and web shells",
+      "attack": "T1190, T1505.003",
+      "host": "Appliance web and syslog, perimeter NETWORK_HTTP (lab/collector)",
+      "learn": [
+        "How an internet-facing appliance gets exploited and back-doored with a web shell",
+        "Hunting post-exploitation behaviour on an edge device from telemetry",
+        "Writing an intel hunt when you cannot and must not reproduce the exploit"
+      ],
+      "red_objective": "No exploitation. Study the CVE-2026-88771/88772 pattern, generate benign edge web/syslog telemetry in the lab, and hunt the web-shell and outbound-callback behaviour from the brief.",
+      "telemetry": "Appliance HTTP logs, syslog, perimeter netflow",
+      "udm_fields": [
+        "metadata.event_type = \"NETWORK_HTTP\"",
+        "network.http.method",
+        "network.http.response_code",
+        "target.url",
+        "principal.ip",
+        "metadata.product_event_type",
+        "network.sent_bytes"
+      ],
+      "hunt": [
+        "Were there requests to unusual paths on the appliance, especially POSTs to new files under web-served directories?",
+        "Did the appliance start making unexpected OUTBOUND connections after a suspicious request?",
+        "Do the HTTP response codes and sizes show a request succeeding where it should have failed?",
+        "How do you hunt an appliance you cannot put an endpoint agent on?"
+      ],
+      "write_up": "Produce an intel hunt report for NetScaler edge exploitation, mapping exploit, web shell and callback to ATT&CK, and note the detection you can build without an agent."
+    },
+    {
+      "id": "C20",
+      "title": "Intel: Cisco edge exploitation and firmware persistence",
+      "attack": "T1190, T1601.001",
+      "host": "Cisco ASA/FTD and SD-WAN syslog, perimeter netflow (lab/collector)",
+      "learn": [
+        "Why network-edge devices are a top target and how attackers persist in firmware",
+        "Hunting device reboots, config changes and admin-session anomalies from syslog",
+        "Recognising a campaign that chains many device CVEs"
+      ],
+      "red_objective": "No exploitation. Study the CVE-2026-20349 and UAT-8616 pattern, generate benign device syslog in the lab, and hunt reboot/config/admin anomalies from the brief.",
+      "telemetry": "Cisco ASA/FTD/SD-WAN syslog, netflow",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "metadata.event_type = \"USER_LOGIN\"",
+        "principal.ip",
+        "principal.user.userid",
+        "security_result.action",
+        "metadata.description",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Did the device reboot or reload unexpectedly, which can mark a crash or an implant install?",
+        "Were there configuration changes or admin logins outside a change window or from odd sources?",
+        "Do syslog gaps suggest logging was tampered with around the event?",
+        "Why is firmware-level persistence so hard to detect and evict?"
+      ],
+      "write_up": "Produce an intel hunt report for Cisco edge exploitation and explain the limits of host-based detection on network gear."
+    },
+    {
+      "id": "C21",
+      "title": "Web-app SQL injection as a ransomware precursor",
+      "attack": "T1190, T1505.003",
+      "host": "Web application and WAF logs, perimeter NETWORK_HTTP (lab)",
+      "learn": [
+        "How a web-app flaw like SQL injection becomes the first step of a ransomware intrusion",
+        "Hunting injection patterns and anomalous responses in web logs",
+        "Connecting an exploited app to the hands-on-keyboard activity that follows"
+      ],
+      "red_objective": "In your own lab web app, send benign SQLi test strings against a deliberately vulnerable test endpoint you control, then hunt the injection attempts and success indicators.",
+      "telemetry": "Web server access logs, WAF logs, app logs",
+      "udm_fields": [
+        "metadata.event_type = \"NETWORK_HTTP\"",
+        "target.url",
+        "network.http.method",
+        "network.http.response_code",
+        "principal.ip",
+        "network.http.user_agent",
+        "security_result.action"
+      ],
+      "hunt": [
+        "Which requests carried SQL-injection patterns in the URL or parameters?",
+        "Did any injection attempt get an anomalous response -- an error, a huge body, or a success where a block was expected?",
+        "Did one source IP probe many parameters or endpoints in a short burst?",
+        "How does a web-app exploit connect to the ransomware activity that can follow?"
+      ],
+      "write_up": "Document the SQL-injection hunt, show attempt and success evidence, and explain the exploit-to-ransomware path."
+    },
+    {
+      "id": "C22",
+      "title": "Intel: cloud exfiltration with trusted transfer tools",
+      "attack": "T1567.002, T1537",
+      "host": "AWS CloudTrail / S3 access logs, endpoint process (lab)",
+      "learn": [
+        "How attackers stage stolen data to their own cloud storage using legitimate tools",
+        "Hunting high-speed transfer tools and cross-account storage writes",
+        "Writing an intel hunt for a cloud-exfiltration campaign"
+      ],
+      "red_objective": "In your own lab/account, use a fast transfer tool (such as s5cmd or the AWS CLI) to move benign test data to a lab bucket, then hunt the tool usage and the outbound write volume.",
+      "telemetry": "AWS CloudTrail, S3 server access logs, endpoint process logs",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "target.resource.name",
+        "principal.user.userid",
+        "network.sent_bytes",
+        "principal.ip"
+      ],
+      "hunt": [
+        "Was a high-speed transfer tool like s5cmd run, and by what account or on what host?",
+        "Were objects written or copied to a storage bucket outside your organisation's accounts?",
+        "Does the volume or object count indicate a bulk data movement rather than normal use?",
+        "How do you detect exfiltration that rides on legitimate, encrypted cloud APIs?"
+      ],
+      "write_up": "Produce an intel hunt report for cloud exfiltration and explain why trusted-tool, trusted-destination exfil is hard to catch."
+    },
+    {
+      "id": "C23",
+      "title": "Cloud credential and key abuse in CloudTrail",
+      "attack": "T1098.001, T1078.004",
+      "host": "AWS CloudTrail (lab account)",
+      "learn": [
+        "How attackers create new keys, users and roles to entrench in a cloud account",
+        "Hunting IAM changes and cross-account role assumptions in CloudTrail",
+        "Spotting privilege escalation and persistence in cloud identity"
+      ],
+      "red_objective": "In your own lab account, create an access key, an IAM user and a role, and assume the role, then hunt those IAM and STS events in CloudTrail.",
+      "telemetry": "AWS CloudTrail (IAM and STS events)",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "principal.ip",
+        "target.resource.name",
+        "security_result.action",
+        "metadata.event_type = \"USER_CREATION\"",
+        "metadata.description"
+      ],
+      "hunt": [
+        "Were new access keys created, and for which principals?",
+        "Were new IAM users or roles created, or policies attached granting broad permissions?",
+        "Were roles assumed (AssumeRole) from unusual source IPs or across accounts?",
+        "How do you tell attacker persistence from routine infrastructure automation?"
+      ],
+      "write_up": "Reconstruct the cloud-credential persistence and escalation steps and recommend CloudTrail detections for them."
+    },
+    {
+      "id": "C24",
+      "title": "Intel: CI/CD secret and signing-key compromise",
+      "attack": "T1552.004, T1195.002",
+      "host": "CI/CD logs, secret-manager and cloud logs (lab)",
+      "learn": [
+        "Why CI/CD pipelines and their secrets are a high-value target",
+        "Hunting anomalous secret access and signing-key use",
+        "Understanding the blast radius when a signing key leaks"
+      ],
+      "red_objective": "In your own lab CI pipeline, access a stored secret and use a test signing key from an unusual job/context, then hunt the secret-access and key-use events.",
+      "telemetry": "CI/CD audit logs, secret-manager access logs, cloud logs",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "principal.ip",
+        "target.resource.name",
+        "metadata.event_type = \"USER_LOGIN\"",
+        "security_result.action",
+        "metadata.description"
+      ],
+      "hunt": [
+        "Which pipeline jobs or principals accessed sensitive secrets, and was any access unusual?",
+        "Was a signing key used to sign something outside the normal release process?",
+        "Did a CI runner or token act from an unexpected context?",
+        "What is the blast radius if a signing key is exposed, and how do you contain it?"
+      ],
+      "write_up": "Produce an intel hunt report for a CI/CD secret compromise and explain why signing-key exposure is a supply-chain emergency."
+    },
+    {
+      "id": "C25",
+      "title": "Load-balancer and management-interface exposure",
+      "attack": "T1190, T1133",
+      "host": "Load-balancer/ADC logs, perimeter NETWORK_HTTP (lab/collector)",
+      "learn": [
+        "Why exposed management interfaces on load balancers and ADCs are exploited",
+        "Hunting management-plane access and exploitation attempts from telemetry",
+        "Reducing attack surface as the primary control for edge devices"
+      ],
+      "red_objective": "No exploitation. Identify whether lab management interfaces are reachable and generate benign management-plane telemetry, then hunt for exposure and access anomalies.",
+      "telemetry": "Device management logs, perimeter netflow and HTTP",
+      "udm_fields": [
+        "metadata.event_type = \"NETWORK_HTTP\"",
+        "target.url",
+        "target.port",
+        "principal.ip",
+        "network.http.response_code",
+        "metadata.event_type = \"USER_LOGIN\"",
+        "security_result.action"
+      ],
+      "hunt": [
+        "Is a device management interface reachable from untrusted networks?",
+        "Were there management-plane logins or exploitation attempts from outside the admin network?",
+        "Do access patterns show scanning or probing of the management interface?",
+        "Why is reducing exposure the most effective control for edge devices?"
+      ],
+      "write_up": "Document management-interface exposure and access anomalies, and recommend an attack-surface-reduction plan."
+    },
+    {
+      "id": "C26",
+      "title": "Intel: exposed-VPN access and the SafePay pattern",
+      "attack": "T1133, T1110.001",
+      "host": "VPN/SSL-VPN logs, perimeter netflow (lab/collector)",
+      "learn": [
+        "How ransomware crews get in through exposed VPNs with weak or stolen credentials",
+        "Hunting VPN brute force, credential stuffing and anomalous successful logins",
+        "Writing an intel hunt grounded in a CISA ransomware advisory"
+      ],
+      "red_objective": "In your own lab, generate benign VPN auth telemetry (failures and a success from a new location), then hunt the brute-force and anomalous-access patterns from the SafePay brief.",
+      "telemetry": "VPN / SSL-VPN authentication logs, netflow",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "principal.user.userid",
+        "principal.ip",
+        "security_result.action",
+        "extensions.auth.mechanism",
+        "metadata.product_event_type",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Were there bursts of failed VPN logins indicating brute force or credential stuffing?",
+        "Did a successful VPN login come from a new country/ASN or without MFA?",
+        "Which account first succeeded, and what did it do once inside?",
+        "Why does SafePay specifically target exposed VPNs and missing MFA?"
+      ],
+      "write_up": "Produce an intel hunt report for exposed-VPN ransomware access modelled on the SafePay advisory, and recommend the controls it calls out."
+    },
+    {
+      "id": "C27",
+      "title": "Triaging AWS GuardDuty findings into a hunt",
+      "attack": "T1078.004, T1530",
+      "host": "AWS GuardDuty and CloudTrail (lab account)",
+      "learn": [
+        "How to read a GuardDuty finding and turn it into an investigation",
+        "Pivoting from a finding to the CloudTrail evidence behind it",
+        "Prioritising findings so real threats are not lost in the noise"
+      ],
+      "red_objective": "In your own lab account, generate benign GuardDuty sample findings, then triage them and pivot to the underlying CloudTrail events.",
+      "telemetry": "AWS GuardDuty findings, CloudTrail",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "security_result.category",
+        "security_result.severity",
+        "principal.user.userid",
+        "principal.ip",
+        "target.resource.name",
+        "metadata.description"
+      ],
+      "hunt": [
+        "What does each GuardDuty finding type actually mean, and how severe is it?",
+        "Which principal, resource and source IP does the finding point to?",
+        "What CloudTrail events corroborate or explain the finding?",
+        "How do you prioritise findings so the important ones get attention first?"
+      ],
+      "write_up": "Document a GuardDuty triage workflow and show one finding taken from alert to corroborated conclusion."
+    },
+    {
+      "id": "C28",
+      "title": "CloudTrail fundamentals: logging tampering and root use",
+      "attack": "T1562.008, T1078.004",
+      "host": "AWS CloudTrail (lab account)",
+      "learn": [
+        "Why CloudTrail is the foundation of all AWS hunting and how attackers attack it",
+        "Hunting logging-tampering, root-account use and console-login anomalies",
+        "Protecting the audit trail so your other hunts remain trustworthy"
+      ],
+      "red_objective": "In your own lab account, perform benign sensitive actions (a console login, a root sign-in, a logging-config change you revert), then hunt them in CloudTrail.",
+      "telemetry": "AWS CloudTrail",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "principal.ip",
+        "extensions.auth.mechanism",
+        "security_result.action",
+        "target.resource.name",
+        "metadata.description"
+      ],
+      "hunt": [
+        "Did anyone stop, delete or reconfigure CloudTrail logging?",
+        "Was the root account used, and for what -- it should almost never be used day to day?",
+        "Were there console logins without MFA or from unusual locations?",
+        "Why is protecting the audit trail itself a prerequisite for every other hunt?"
+      ],
+      "write_up": "Document the foundational CloudTrail detections every AWS environment should have and show one example from each category."
     }
   ]
 }

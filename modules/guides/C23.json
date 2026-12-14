@@ -1,0 +1,118 @@
+{
+  "module": "C23",
+  "minutes": 100,
+  "objective": "By the end you can hunt cloud credential and key abuse in AWS CloudTrail -- the way attackers who get into a cloud account (via stolen keys, a vendor's credentials, or an exploited edge device) entrench and escalate. They mint new access keys, create backdoor IAM users and roles, attach powerful policies, and assume roles from their own infrastructure. ATT&CK: Account Manipulation: Additional Cloud Credentials (T1098.001) and Valid Accounts: Cloud (T1078.004). You will perform each benign action in your own lab account and learn the CloudTrail signatures.",
+  "attack": {
+    "goal": "Perform each action in your OWN lab account, then clean up.",
+    "steps": [
+      "Note the actor and time.",
+      "Create a new access key for a lab IAM user (CreateAccessKey).",
+      "Create a new IAM user and a new role, and attach a policy (CreateUser, CreateRole, AttachRolePolicy).",
+      "Assume the role (AssumeRole), ideally from a different source IP via a VPN.",
+      "Delete everything you created afterwards -- these are powerful objects; do not leave them.",
+      "Wait for CloudTrail ingestion and hunt the events."
+    ],
+    "tooling": "T1098.001, T1078.004"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "CloudTrail is AWS's audit log: every API call -- who, what, when, from where -- is recorded. That makes it the single most important hunting surface in AWS, and the place an attacker's entrenchment shows up. After getting in, attackers reach for durable access: a NEW access key (a long-lived credential they control), a NEW IAM user or role (a backdoor identity), a powerful policy ATTACHED to something they hold, and AssumeRole calls to move into roles and across accounts. ATT&CK: Additional Cloud Credentials (T1098.001) and Valid Accounts: Cloud (T1078.004).",
+        "The challenge is that infrastructure automation does these same things all day -- Terraform creates roles, CI pipelines assume roles, admins rotate keys. So the hunt is not 'did a key get created' but 'did it get created by an UNEXPECTED principal, from an UNEXPECTED place, OUTSIDE the automation that normally does it'. Context separates persistence from plumbing."
+      ]
+    },
+    {
+      "heading": "Hunt: new access keys",
+      "queries": [
+        {
+          "label": "Access key creation",
+          "query": "metadata.product_event_type = \"CreateAccessKey\"",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = \"CreateAccessKey\"",
+              "meaning": "The CloudTrail event for minting a new long-lived key. Carry principal.user.userid (who did it), target.resource.name (for whom) and principal.ip (from where)."
+            },
+            {
+              "part": "principal.user.userid / target.resource.name",
+              "meaning": "A key created BY one principal FOR another (especially a privileged or service account) is a classic persistence move. A principal creating a key for itself from a new IP is also suspicious."
+            }
+          ]
+        }
+      ],
+      "tip": "Keys created outside your key-rotation automation, or for accounts that should use short-lived role credentials rather than long-lived keys, are the ones to chase."
+    },
+    {
+      "heading": "Hunt: new identities and policy attachments",
+      "queries": [
+        {
+          "label": "IAM user/role creation and policy attachment",
+          "query": "metadata.product_event_type = /(CreateUser|CreateRole|AttachUserPolicy|AttachRolePolicy|PutUserPolicy|PutRolePolicy|CreateLoginProfile)/",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /(CreateUser|CreateRole|AttachRolePolicy|PutRolePolicy|CreateLoginProfile)/",
+              "meaning": "Creating backdoor identities and granting them power. CreateLoginProfile is notable -- it gives a console password to a user that may have been API-only, a common persistence trick."
+            },
+            {
+              "part": "target.resource.name / metadata.description",
+              "meaning": "Which identity and which policy. An attachment of AdministratorAccess or a broad wildcard policy is high-severity; read the policy from the event detail if present."
+            }
+          ]
+        }
+      ],
+      "tip": "Watch especially for a new user getting a console login profile plus a powerful policy -- that is a hands-on backdoor, not automation, which uses roles and short-lived credentials."
+    },
+    {
+      "heading": "Hunt: role assumption from odd places",
+      "queries": [
+        {
+          "label": "AssumeRole calls",
+          "query": "metadata.product_event_type = /AssumeRole/ AND principal.ip = /SUSPECT_IP/",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /AssumeRole/",
+              "meaning": "STS role assumption -- how principals step into roles and move across accounts. Legitimate automation assumes roles constantly, so filter hard on context."
+            },
+            {
+              "part": "principal.ip = /SUSPECT_IP/",
+              "meaning": "Scope to a suspect source, or invert: baseline the IPs/accounts that normally assume each role and flag assumptions from anywhere else. A role assumed from an external or new IP is the lead."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Persistence vs plumbing",
+      "paragraphs": [
+        "The judgement that makes this hunt work: build a picture of your NORMAL automation. Which principals create keys and roles (your IaC pipeline, your admins)? From which source IPs and accounts? On what cadence? Store that as the baseline. Then attacker activity is what falls OUTSIDE it -- a key created by a user account instead of the pipeline, a role assumed from an IP your automation never uses, a console login profile added to a service account. Without that baseline every CreateRole looks alarming; with it, the handful that matter stand out."
+      ]
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "The persistence: new keys, users, roles and policy attachments -- by whom, for whom, from where.",
+        "The escalation/movement: broad policies attached and AssumeRole calls from unusual sources.",
+        "The context check: inside or outside your known automation and admin baseline.",
+        "The control: alert on IAM changes by non-automation principals, console-login-profile additions, and AssumeRole from off-baseline sources."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The key answer",
+      "answer": "CloudTrail CreateAccessKey events, especially a key created by one principal for another (a privileged/service account) or for an account that should use short-lived role credentials, and outside your key-rotation automation -- a long-lived credential the attacker now controls."
+    },
+    {
+      "question": "The identity answer",
+      "answer": "CreateUser/CreateRole with AttachRolePolicy/PutRolePolicy (and CreateLoginProfile giving a console password), target.resource.name showing a new backdoor identity granted a broad policy like AdministratorAccess -- a hands-on persistence move, not automation."
+    },
+    {
+      "question": "The assume-role answer",
+      "answer": "AssumeRole (STS) calls from a principal.ip or account outside the baseline of what normally assumes that role -- role movement from an external or new source. Automation assumes roles constantly, so the anomaly is the off-baseline source."
+    },
+    {
+      "question": "The persistence-vs-plumbing answer",
+      "answer": "Baseline normal automation: which principals create keys/roles, from which IPs/accounts, on what cadence. Attacker activity falls outside it -- a key made by a user not the pipeline, a role assumed from a never-used IP, a login profile added to a service account. The baseline turns a flood of routine IAM events into the few that matter."
+    }
+  ]
+}

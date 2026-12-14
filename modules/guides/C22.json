@@ -1,0 +1,113 @@
+{
+  "module": "C22",
+  "minutes": 105,
+  "objective": "By the end you can hunt cloud exfiltration carried out with LEGITIMATE transfer tools -- modelled on reporting that actors (tracked as Storm-2570 among others) used the fast open-source tool s5cmd to stage stolen data to attacker-controlled S3 buckets. The trick is that everything looks normal: a real tool, the real S3 API, TLS-encrypted traffic. You will reproduce the benign version in your own account and learn to hunt the two things the attacker cannot hide -- WHICH tool ran and WHERE the data went.",
+  "attack": {
+    "goal": "Reproduce the benign transfer in your OWN lab account.",
+    "steps": [
+      "Note the account, host and time.",
+      "In your lab, run a fast transfer tool (s5cmd, or the AWS CLI s3 cp/sync) to copy BENIGN test data from a lab source to a lab bucket you control.",
+      "Observe the endpoint process event (the tool and its command line), the CloudTrail PutObject/CopyObject events, and the volume.",
+      "Optionally copy to a second lab 'external' bucket to model a cross-account write.",
+      "Wait for ingestion and hunt the tool usage and destination."
+    ],
+    "tooling": "T1567.002, T1537"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "The final step of a data breach is getting the data out, and the modern way is to push it to cloud storage the attacker controls, using ordinary cloud tools. s5cmd is a legitimate, very fast S3 transfer utility; in the wrong hands it moves gigabytes to an attacker bucket in minutes. Because it uses the standard S3 API over TLS, there is no malware signature and no plaintext to inspect. ATT&CK: Exfiltration to Cloud Storage (T1567.002) and Transfer Data to Cloud Account (T1537).",
+        "Two things still give it away. First, the TOOL: s5cmd (or a sudden burst of aws s3 cp/sync) running on a host or by an account that does not normally do bulk transfers. Second, the DESTINATION: objects written or copied to a bucket that is not one of your organisation's. Trusted tool, trusted protocol -- but an untrusted destination and an abnormal volume."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on public reporting of s5cmd-based cloud exfiltration; the lab scenario and all data here are fictional): after collecting data, the actor uses a fast, legitimate transfer tool to copy it to an S3 bucket in an account they control, in a short high-volume burst.",
+        "TTPs to hunt: Exfiltration Over Web Services to Cloud Storage (T1567.002); Transfer Data to Cloud Account (T1537)."
+      ],
+      "steps": [
+        "Turn the brief into two signals: the transfer TOOL running, and WRITES to a non-organisation bucket. Hunt each and join by account, host and time."
+      ]
+    },
+    {
+      "heading": "Hunt: the transfer tool",
+      "queries": [
+        {
+          "label": "Fast S3 transfer tools and bulk CLI copies",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(s5cmd|aws\\s+s3\\s+(cp|sync|mv)|rclone|aws\\s+s3api\\s+(put|copy)-object)/ nocase",
+          "explain": [
+            {
+              "part": "target.process.command_line = /(s5cmd|aws s3 (cp|sync|mv)|rclone|...)/",
+              "meaning": "The tools and commands that move data to S3 in bulk: s5cmd, rclone, and the AWS CLI s3 cp/sync/mv. A benign environment uses these in known, limited ways."
+            },
+            {
+              "part": "principal.user.userid / principal.hostname",
+              "meaning": "WHO ran it and WHERE. The finding is a bulk-transfer tool on a host or by an account with no legitimate reason to move data in volume."
+            }
+          ]
+        }
+      ],
+      "tip": "If you lack endpoint telemetry on the exfil host, the CloudTrail side below still catches it -- the writes land in the log regardless of which tool made them."
+    },
+    {
+      "heading": "Hunt: writes to a non-organisation bucket",
+      "queries": [
+        {
+          "label": "S3 writes and copies by destination bucket",
+          "query": "metadata.product_event_type = /(PutObject|CopyObject|UploadPart)/ AND principal.user.userid = /SUSPECT_USER/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /(PutObject|CopyObject|UploadPart)/",
+              "meaning": "The CloudTrail S3 write operations. CopyObject is especially relevant -- it can copy straight from your bucket to the attacker's, server-side, without the data ever touching their host."
+            },
+            {
+              "part": "target.resource.name",
+              "meaning": "The destination bucket (and object). Compare it against your allow-list of organisation-owned buckets; a write/copy to a bucket NOT on that list is the exfiltration."
+            }
+          ]
+        }
+      ],
+      "tip": "Maintain an allow-list of your account/bucket identifiers. Then the detection is crisp: any PutObject/CopyObject whose destination is outside the list, especially in volume, is exfil."
+    },
+    {
+      "heading": "Hunt: the volume burst",
+      "paragraphs": [
+        "Exfiltration is usually a burst -- many objects or many bytes in a short window, far above the account's norm. Use the per-account volume baseline idea from the stolen-credential module: sum network.sent_bytes or count write operations per account per window and flag the spike."
+      ],
+      "steps": [
+        "Count PutObject/CopyObject/UploadPart operations (and bytes if available) per account per short window.",
+        "Compare to that account's baseline.",
+        "A sudden burst, especially to an off-list destination, is the exfiltration event."
+      ]
+    },
+    {
+      "heading": "Writing the hunt report",
+      "steps": [
+        "Brief: the trusted-tool cloud-exfil pattern and the reporting you modelled it on.",
+        "TTPs: exfil to cloud storage and transfer to cloud account, with IDs.",
+        "Evidence: the tool run (account/host/command), the off-list destination writes, and the volume (objects/bytes, time) or 'not observed'.",
+        "Assessment and the hard part: trusted tool + trusted protocol + TLS means no signature or payload to inspect, so detection rests on destination allow-listing and volume baselining, plus egress controls that restrict which buckets/accounts data can be written to."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The tool answer",
+      "answer": "A PROCESS_LAUNCH whose command line is a bulk S3 transfer tool (s5cmd, rclone, aws s3 cp/sync/mv, s3api put/copy-object), run by an account or on a host with no legitimate reason to move data in volume. The tool identity and the who/where are the first signal."
+    },
+    {
+      "question": "The destination answer",
+      "answer": "CloudTrail PutObject/CopyObject/UploadPart (metadata.product_event_type) whose target.resource.name destination bucket is NOT on your allow-list of organisation-owned buckets -- CopyObject can even move data server-side to the attacker's bucket without touching their host."
+    },
+    {
+      "question": "The volume answer",
+      "answer": "A burst of write operations or bytes (network.sent_bytes / object counts) per account in a short window far above that account's baseline -- bulk movement rather than normal use, strongest when the destination is off-list."
+    },
+    {
+      "question": "The trusted-channel answer",
+      "answer": "Because the tool is legitimate, the S3 API is standard, and the traffic is TLS-encrypted, there is no signature or payload to inspect. Detection rests on destination allow-listing (writes to non-org buckets) and volume baselining, backed by egress controls limiting which buckets/accounts can receive data."
+    }
+  ]
+}

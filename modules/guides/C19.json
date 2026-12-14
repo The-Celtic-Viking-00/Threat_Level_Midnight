@@ -1,0 +1,115 @@
+{
+  "module": "C19",
+  "minutes": 110,
+  "objective": "By the end you can hunt exploitation of an internet-facing NetScaler appliance -- modelled on CVE-2026-88771 and CVE-2026-88772, two zero-days Citrix and CISA flagged as actively exploited in September 2026 (CVSS 9.5, added to the CISA Known Exploited Vulnerabilities catalogue). You will NOT exploit anything: edge CVEs have no safe lab emulation and are off limits. Instead you learn the defender's real job here -- hunting post-exploitation behaviour (web shells, odd outbound callbacks) on a device you cannot put an agent on, using only its logs and the traffic around it.",
+  "attack": {
+    "goal": "Defence-only. Learn the pattern and hunt benign edge telemetry; do NOT attempt the exploit.",
+    "steps": [
+      "Note the appliance and time window.",
+      "Read the public write-ups of CVE-2026-88771/88772 to understand the pattern: unauthenticated exploitation of the web interface, followed by a web shell planted under a web-served path and outbound callbacks.",
+      "In the lab, make sure your collector is capturing the appliance's HTTP logs and syslog, and perimeter netflow. Generate benign web traffic to have normal data to contrast against.",
+      "Do NOT download or run any exploit. The skill is detection from telemetry.",
+      "Hunt the post-exploitation shapes from the questions below."
+    ],
+    "tooling": "T1190, T1505.003"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Internet-facing appliances -- VPNs, gateways, load balancers, mail security -- are the number-one initial-access target of the last year, because one unauthenticated flaw gives an attacker a foothold at the perimeter with no phishing required. NetScaler (ADC/Gateway) had exactly this in 2026: CVE-2026-88771 and CVE-2026-88772, exploited as zero-days before patches were widely deployed, letting attackers run code and plant web shells. ATT&CK: Exploit Public-Facing Application (T1190) and Server Software Component: Web Shell (T1505.003).",
+        "The hard part for defenders is that you usually cannot install an endpoint agent on a sealed appliance. So you hunt from the outside-in: the appliance's own HTTP and system logs, and the network traffic to and from it. The durable signals are a web shell (a new file under a web path that answers requests) and the appliance suddenly making OUTBOUND connections it never normally makes."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on public reporting of the 2026 NetScaler zero-days; the lab scenario and all data here are fictional): an unauthenticated request exploits the web interface; the attacker writes a web shell to a directory the appliance serves; thereafter they interact with that shell over HTTP and the appliance beacons outbound to attacker infrastructure for tasking or data staging.",
+        "TTPs to hunt: Exploit Public-Facing Application (T1190); Web Shell (T1505.003). You cannot see the exploit's internals, but you can see its consequences in traffic."
+      ],
+      "steps": [
+        "Turn the brief into observable consequences: odd inbound requests and new served files, then anomalous outbound from the appliance. Hunt both."
+      ]
+    },
+    {
+      "heading": "Hunt: suspicious requests and new served files",
+      "queries": [
+        {
+          "label": "POSTs to unusual appliance paths",
+          "query": "metadata.event_type = \"NETWORK_HTTP\" AND network.http.method = \"POST\" AND target.url = /(\\.php|\\.jsp|\\.pl|/netscaler/|/vpns/|cgi)/ nocase AND network.http.response_code = /2[0-9][0-9]/",
+          "explain": [
+            {
+              "part": "network.http.method = \"POST\"",
+              "meaning": "Web shells are usually driven by POST requests carrying commands. Narrowing to POST cuts ordinary GET browsing noise."
+            },
+            {
+              "part": "target.url = /(\\.php|\\.jsp|/netscaler/|/vpns/|cgi)/",
+              "meaning": "Paths and extensions associated with the appliance's web surface and with script files a shell would live in. Tune to the real paths of your device."
+            },
+            {
+              "part": "network.http.response_code = /2[0-9][0-9]/",
+              "meaning": "A 2xx (success) response to a POST at a path that should not accept one -- a sign the request did something, like a planted shell answering."
+            }
+          ]
+        }
+      ],
+      "tip": "Baseline the appliance's normal URL set. These devices serve a known, small set of paths; a request to a path outside that set, especially a POST that succeeds, is the lead."
+    },
+    {
+      "heading": "Hunt: the appliance phoning out",
+      "paragraphs": [
+        "This is the strongest signal you can get without an agent. A gateway's job is to receive connections, not initiate them. If the appliance's own IP starts making OUTBOUND connections -- to a raw IP, a new domain, on odd ports -- that is deeply abnormal and often the clearest evidence of compromise."
+      ],
+      "queries": [
+        {
+          "label": "Outbound connections sourced from the appliance",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND principal.ip = /APPLIANCE_IP/ AND network.direction = \"OUTBOUND\"",
+          "explain": [
+            {
+              "part": "principal.ip = /APPLIANCE_IP/",
+              "meaning": "The appliance as the SOURCE of the connection (replace with its real address). An edge device initiating connections is the anomaly."
+            },
+            {
+              "part": "network.direction = \"OUTBOUND\"",
+              "meaning": "Outbound specifically. Carry target.ip, target.port and network.sent_bytes into results: a new destination or a large upload is the callback or data staging."
+            }
+          ]
+        }
+      ],
+      "tip": "Keep a tiny allow-list of the appliance's legitimate outbound (licensing, NTP, updates). Anything outside it is a high-severity finding."
+    },
+    {
+      "heading": "Hunting a device with no agent",
+      "paragraphs": [
+        "The general lesson, which recurs for every edge module: when you cannot instrument the host, you instrument its SURROUNDINGS. Collect the device's own logs (HTTP, syslog, auth), capture the network on both sides of it (inbound requests, outbound connections, netflow volumes), and baseline hard -- these devices are predictable, so deviations stand out. You detect the compromise by its effects in traffic and logs, not by a process list you cannot see."
+      ]
+    },
+    {
+      "heading": "Writing the hunt report",
+      "steps": [
+        "Brief: the NetScaler zero-day pattern and the CVEs/reporting you modelled it on.",
+        "TTPs: exploit public-facing app and web shell, with IDs.",
+        "Evidence: the suspicious requests/new served paths and the anomalous outbound (source, destination, bytes, time) or 'not observed'.",
+        "Assessment and control: patch/compliance status of the device, and an agentless detection -- baseline URL set plus any-outbound-from-appliance alerting."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The inbound answer",
+      "answer": "NETWORK_HTTP POST requests to appliance paths outside its known URL set (script extensions or device-specific paths) that return a 2xx success -- a request succeeding where the baseline says it should not, consistent with a planted web shell answering."
+    },
+    {
+      "question": "The outbound answer",
+      "answer": "NETWORK_CONNECTION events with the appliance's IP as principal.ip and network.direction OUTBOUND to a new/raw destination or with a large network.sent_bytes. A gateway initiating outbound is deeply abnormal and often the clearest compromise evidence without an agent."
+    },
+    {
+      "question": "The response-code answer",
+      "answer": "HTTP response codes and sizes showing a request succeeding (2xx, non-trivial body) at a path or with a method that should fail or not exist -- the trace of the exploit or shell doing something, since you cannot see the appliance's internals."
+    },
+    {
+      "question": "The no-agent answer",
+      "answer": "Instrument the surroundings: collect the device's own HTTP/syslog/auth logs and capture network on both sides (inbound requests, outbound connections, netflow), then baseline hard because these devices are predictable. Detect the compromise by its effects in traffic and logs, not by a process list you cannot obtain."
+    }
+  ]
+}

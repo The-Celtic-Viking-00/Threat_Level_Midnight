@@ -1,0 +1,101 @@
+{
+  "module": "C27",
+  "minutes": 90,
+  "objective": "By the end you can turn AWS GuardDuty findings from a noisy alert feed into real investigations. GuardDuty watches CloudTrail, DNS and flow logs and raises findings for things like credential use from a new location, S3 data-access anomalies, and known-bad IP contact -- exactly the cloud attacks in this tier. But a finding is a LEAD, not a verdict. You will generate benign sample findings in your own account and learn to read, pivot from, and prioritise them, so the real threats surface.",
+  "attack": {
+    "goal": "Generate benign sample findings in your OWN lab account.",
+    "steps": [
+      "Note the account and time.",
+      "Use GuardDuty's built-in sample-findings generator to populate a realistic set of finding types safely (these are clearly flagged as samples).",
+      "For each, read the finding type, severity and the entities it names.",
+      "Pivot to CloudTrail to see the underlying events (for a real finding) or confirm the sample shape.",
+      "Practise the triage and prioritisation workflow below."
+    ],
+    "tooling": "T1078.004, T1530"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "GuardDuty is AWS's managed threat-detection service. It analyses your CloudTrail, VPC flow logs and DNS logs and emits FINDINGS -- named, scored alerts like 'UnauthorizedAccess:IAMUser/InstanceCredentialExfiltration', 'Exfiltration:S3/AnomalousBehavior', or 'CredentialAccess from a new location'. These map directly onto the cloud attacks you have been hunting: valid-account abuse (T1078.004), data-from-cloud-storage (T1530), and more. The value is that AWS has done the first layer of detection for you.",
+        "The trap is treating a finding as a conclusion. A finding means 'something matched a pattern', not 'you are breached'. The analyst's job is triage: understand what the finding type means, see which principal, resource and source it names, pivot to the CloudTrail evidence to confirm or dismiss it, and prioritise so the genuine high-severity findings are not buried under low-severity noise."
+      ]
+    },
+    {
+      "heading": "Hunt: read the finding",
+      "queries": [
+        {
+          "label": "GuardDuty findings by type and severity",
+          "query": "metadata.product_name = /GuardDuty/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_name = /GuardDuty/",
+              "meaning": "Scope to GuardDuty-sourced events. Carry the key fields into results: security_result.category (the finding type), security_result.severity (its score), and the entities."
+            },
+            {
+              "part": "security_result.category / security_result.severity",
+              "meaning": "The finding type tells you WHAT pattern matched (credential exfil, S3 anomaly, crypto-mining, recon). The severity (GuardDuty scores low/medium/high) tells you how urgent. Read both before acting."
+            },
+            {
+              "part": "principal.user.userid / principal.ip / target.resource.name",
+              "meaning": "WHO, from WHERE, against WHAT. These are the pivot points for the next step."
+            }
+          ]
+        }
+      ],
+      "tip": "Learn the common finding-type families (UnauthorizedAccess, Exfiltration, CredentialAccess, Discovery, CryptoCurrency). Knowing what a type means on sight is half of fast triage."
+    },
+    {
+      "heading": "Hunt: pivot to CloudTrail",
+      "paragraphs": [
+        "A finding names a principal, a source IP, a resource and a time window. Take those and pull the matching CloudTrail events to see what actually happened -- the API calls the principal made from that IP around that time. This is where you confirm (the calls are clearly malicious), explain (it was your own automation), or escalate (it corroborates an attack chain from another tier)."
+      ],
+      "queries": [
+        {
+          "label": "CloudTrail around the finding",
+          "query": "principal.user.userid = /FINDING_PRINCIPAL/ nocase AND principal.ip = /FINDING_IP/",
+          "explain": [
+            {
+              "part": "principal.user.userid = /FINDING_PRINCIPAL/  AND  principal.ip = /FINDING_IP/",
+              "meaning": "Scope CloudTrail to the exact principal and source the finding named. Read metadata.product_event_type across the results to reconstruct what that principal did -- the real evidence behind the finding."
+            }
+          ]
+        }
+      ],
+      "tip": "This pivot -- from a finding to the raw CloudTrail behind it -- is the single most useful cloud-IR habit. The finding is the smoke; CloudTrail is the fire."
+    },
+    {
+      "heading": "Prioritising findings",
+      "paragraphs": [
+        "GuardDuty can produce many findings, and drowning in them is the real failure mode. A workable priority order: first, HIGH severity on a PRODUCTION or privileged principal/resource; then findings that CORROBORATE something you are already investigating (a finding plus a matching identity or endpoint lead is far stronger than either alone); then medium severity on sensitive resources; then the rest on a review cadence. Suppress or tune the known-benign (your own scanners, expected automation) so they stop generating noise. The goal is that a genuine high-severity, corroborated finding is never sitting unread behind a hundred low ones."
+      ]
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "The finding: type, severity, and the principal/resource/source it named.",
+        "The pivot: the CloudTrail events behind it and what they show.",
+        "The conclusion: confirmed threat, benign explanation, or escalation -- with the evidence.",
+        "The tuning: any suppression/priority change so the feed stays signal-rich."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The finding-meaning answer",
+      "answer": "The finding's security_result.category (type, for example UnauthorizedAccess/Exfiltration/CredentialAccess) tells you what pattern matched, and security_result.severity (low/medium/high) tells you urgency. Read both before acting; a finding means 'a pattern matched', not 'you are breached'."
+    },
+    {
+      "question": "The entities answer",
+      "answer": "principal.user.userid (who), principal.ip (from where) and target.resource.name (against what), plus the time window -- the pivot points the finding hands you for the investigation."
+    },
+    {
+      "question": "The pivot answer",
+      "answer": "Scope CloudTrail to the finding's principal, source IP and time window and read metadata.product_event_type across the results to reconstruct the actual API calls -- confirming, explaining or escalating the finding. The finding is the smoke; CloudTrail is the fire."
+    },
+    {
+      "question": "The prioritisation answer",
+      "answer": "Work high severity on production/privileged entities first, then findings that corroborate an existing investigation, then medium on sensitive resources, then the rest on a cadence; suppress/tune known-benign sources. The aim is that a genuine high-severity, corroborated finding is never buried under low-severity noise."
+    }
+  ]
+}

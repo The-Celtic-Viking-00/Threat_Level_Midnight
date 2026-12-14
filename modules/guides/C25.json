@@ -1,0 +1,115 @@
+{
+  "module": "C25",
+  "minutes": 90,
+  "objective": "By the end you can hunt exploitation and exposure of load balancers and application delivery controllers -- devices like F5 BIG-IP and Progress LoadMaster, repeatedly targeted in 2026 web-device exploitation waves. The recurring root cause is a management interface reachable from places it should not be. This module is defence-only (no exploitation) and leans into the most effective control for all edge gear: reducing the attack surface so the exploit never has a path.",
+  "attack": {
+    "goal": "Defence-only. Check exposure and generate benign management telemetry; do NOT exploit.",
+    "steps": [
+      "Note the devices and admin network.",
+      "In the lab, determine whether each device's management interface is reachable from untrusted networks (it should be restricted to a dedicated admin network only).",
+      "Generate benign management-plane telemetry: an admin login from the correct admin network, and some normal data-plane traffic for contrast.",
+      "Do NOT attempt exploitation. Hunt the exposure and access patterns."
+    ],
+    "tooling": "T1190, T1133"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Load balancers and application delivery controllers sit in front of your applications, so they are both exposed and powerful -- and in 2026 they were a favourite target (F5, Progress LoadMaster and others featured in the year's edge-exploitation waves). The single most common enabling mistake is an exposed MANAGEMENT interface: the admin plane of the device reachable from the internet or from general user networks, when it should be locked to a small, dedicated admin network. Exploit Public-Facing Application (T1190) does the compromise; External Remote Services (T1133) describes the exposed management access it rides on.",
+        "Defence has two jobs. Hunt the management plane for access and exploitation attempts from the wrong places. And -- more powerful -- REDUCE the exposure, because a management interface that untrusted networks cannot reach cannot be exploited from them regardless of what CVE lands next."
+      ]
+    },
+    {
+      "heading": "Hunt: is the management interface exposed",
+      "queries": [
+        {
+          "label": "Management-plane access from outside the admin network",
+          "query": "metadata.event_type = \"NETWORK_HTTP\" AND target.port = /(443|8443|4443|8080)/ AND NOT principal.ip = /ADMIN_NET/",
+          "explain": [
+            {
+              "part": "target.port = /(443|8443|4443|8080)/",
+              "meaning": "The ports management interfaces commonly listen on (adjust to your devices). You are looking for who reaches the admin plane."
+            },
+            {
+              "part": "NOT principal.ip = /ADMIN_NET/",
+              "meaning": "NOT negates the match, so this returns management access from sources OUTSIDE your admin network (replace ADMIN_NET with your admin CIDR). Any result is an exposure finding: the admin plane is reachable from where it should not be."
+            }
+          ]
+        }
+      ],
+      "tip": "Even a single successful management-plane request from a user subnet or the internet is worth acting on -- it means the surface exists for the next exploit to use."
+    },
+    {
+      "heading": "Hunt: management logins and probing",
+      "queries": [
+        {
+          "label": "Management logins and failed-access bursts",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND principal.hostname = /DEVICE_NAME/ nocase",
+          "explain": [
+            {
+              "part": "principal.hostname = /DEVICE_NAME/",
+              "meaning": "Scope to the device's management logins. A login, or a burst of failed logins, from outside the admin network is both an exposure and an attack signal."
+            },
+            {
+              "part": "security_result.action",
+              "meaning": "Successful vs failed. Many failures from one external source is brute forcing the exposed interface; a success is worse."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: exploitation attempts",
+      "queries": [
+        {
+          "label": "Odd requests to management paths",
+          "query": "metadata.event_type = \"NETWORK_HTTP\" AND target.url = /(/mgmt|/tmui|/access|/admin|/api/v)/ nocase AND network.http.response_code = /(200|500)/",
+          "explain": [
+            {
+              "part": "target.url = /(/mgmt|/tmui|/access|/admin|/api/v)/",
+              "meaning": "Management and admin API paths (tune to your devices; /mgmt and /tmui are F5-style examples). Requests here from untrusted sources, especially succeeding ones, suggest exploitation of the management plane."
+            },
+            {
+              "part": "network.http.response_code = /(200|500)/",
+              "meaning": "A success or a server error to an unusual management request echoes the appliance-hunt logic from the NetScaler module."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Attack-surface reduction as the control",
+      "paragraphs": [
+        "The strategic point of this module: for edge devices, DETECTION is necessary but PREVENTION-BY-EXPOSURE-REDUCTION is decisive. You cannot patch a zero-day before it exists, but you CAN ensure the management interface is reachable only from a dedicated admin network (or a jump host / VPN), so an internet-based attacker has no path to it. Restricting the management plane, disabling unused features and services, and keeping the device patched together shrink the surface so that most edge CVEs simply have nowhere to land. Hunting tells you if the surface is being probed; reduction removes the surface."
+      ]
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "The exposure: which management interfaces are reachable from which untrusted networks.",
+        "The access anomalies: external management logins, failed-login bursts, and exploitation-shaped requests.",
+        "The surface-reduction plan: restrict the management plane to the admin network/jump host, disable unused services, and patch cadence.",
+        "The detection kept in place: alert on any management-plane access from outside the admin network."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The exposure answer",
+      "answer": "NETWORK_HTTP to management ports (443/8443/4443/8080) where principal.ip is NOT in the admin network -- any such result means the admin plane is reachable from where it should not be, which is the surface the next exploit will use."
+    },
+    {
+      "question": "The login answer",
+      "answer": "Management USER_LOGIN events for the device from outside the admin network, especially a burst of failures (brute forcing the exposed interface) or a success -- both an exposure and an attack signal."
+    },
+    {
+      "question": "The probing answer",
+      "answer": "Requests to management/admin paths (/mgmt, /tmui, /admin, /api/v) from untrusted sources that return 200 or 500 -- the same request-succeeding-where-it-should-fail logic as the appliance hunts, indicating management-plane exploitation attempts."
+    },
+    {
+      "question": "The reduction answer",
+      "answer": "You cannot patch a zero-day before it exists, but restricting the management interface to a dedicated admin network/jump host, disabling unused services, and patching shrink the surface so most edge CVEs have nowhere to land. Hunting detects probing; exposure reduction removes the path entirely, which is why it is the decisive control."
+    }
+  ]
+}

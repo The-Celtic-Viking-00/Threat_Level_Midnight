@@ -1,0 +1,120 @@
+{
+  "module": "C21",
+  "minutes": 95,
+  "objective": "By the end you can hunt SQL injection against a web application -- a flaw that in 2026 repeatedly served as the FIRST step of ransomware intrusions (exposed analytics and business apps, including Metabase-style tools, exploited to get a foothold). Unlike the sealed appliances, here you CAN practise safely against your own deliberately vulnerable test endpoint. You learn to read injection patterns and success indicators in web logs, and to connect the web exploit to the hands-on-keyboard activity it leads to.",
+  "attack": {
+    "goal": "Practise against your OWN lab app and a test endpoint you control.",
+    "steps": [
+      "Note the app, the test endpoint and the time.",
+      "Stand up a deliberately vulnerable test endpoint in your lab (or use an intentionally vulnerable training app). Only ever test apps you own.",
+      "Send benign SQL-injection test strings (classic ones like a single quote, OR 1=1, UNION SELECT markers) at a parameter, observing how attempts and any success look in the logs.",
+      "Note the responses: errors, unusually large bodies, or successes.",
+      "Wait for ingestion and hunt the injection and success signals."
+    ],
+    "tooling": "T1190, T1505.003"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Ransomware does not start with encryption; it starts with a way in. Through 2026, exposed web applications -- business intelligence dashboards, admin panels, analytics tools -- were a common first step, exploited via injection flaws to run queries or commands and gain a foothold, after which the crew moved laterally and eventually deployed ransomware. SQL injection (a subset of Exploit Public-Facing Application, T1190) is the classic example, and a successful one can lead to command execution and a web shell (T1505.003).",
+        "Injection leaves a very recognisable trace in web logs: the payloads appear right there in the URL or parameters, because they have to be sent to the app. The hunt is two-part -- find the injection ATTEMPTS (the payload patterns) and then find the SUCCESS indicators (an error that reveals the database, an abnormally large response, or a block that should have happened and did not)."
+      ]
+    },
+    {
+      "heading": "Hunt: injection attempts in requests",
+      "queries": [
+        {
+          "label": "SQL-injection payload patterns in URLs",
+          "query": "metadata.event_type = \"NETWORK_HTTP\" AND target.url = /(union\\s+select|or\\s+1=1|sleep\\(|benchmark\\(|information_schema|';|%27|xp_cmdshell)/ nocase",
+          "explain": [
+            {
+              "part": "target.url = /(union select|or 1=1|sleep(|information_schema|%27|xp_cmdshell)/",
+              "meaning": "Classic SQLi fragments: UNION SELECT (data extraction), OR 1=1 (auth/logic bypass), sleep()/benchmark() (time-based blind), information_schema (schema enumeration), %27 (URL-encoded single quote), xp_cmdshell (command execution on SQL Server). Any is a probe."
+            },
+            {
+              "part": "principal.ip / network.http.user_agent",
+              "meaning": "The source and client. Automated SQLi tools often have distinctive user agents and hammer many parameters fast."
+            }
+          ]
+        }
+      ],
+      "tip": "A WAF may already block these; do not stop there. Hunt the ones that got THROUGH (see the next query), and hunt attempts the WAF logged but did not block."
+    },
+    {
+      "heading": "Hunt: success indicators",
+      "queries": [
+        {
+          "label": "Anomalous responses to suspicious requests",
+          "query": "metadata.event_type = \"NETWORK_HTTP\" AND network.http.response_code = /(200|500)/ AND target.url = /(union\\s+select|information_schema|%27|sleep\\()/ nocase",
+          "explain": [
+            {
+              "part": "network.http.response_code = /(200|500)/",
+              "meaning": "A 200 to an injection request can mean it worked; a 500 (server error) often means the payload reached the database and broke a query -- both say the input was processed, not safely rejected."
+            },
+            {
+              "part": "target.url = /(union select|information_schema|%27|sleep()/",
+              "meaning": "Scope to the injection requests. Carry response size in if you have it: an unusually large body to a UNION SELECT is extracted data."
+            }
+          ]
+        }
+      ],
+      "tip": "A time-based blind injection shows as repeated requests with sleep() where the RESPONSE TIME, not the content, carries the answer. If you have latency data, a cluster of slow responses to sleep() payloads is the tell."
+    },
+    {
+      "heading": "Hunt: the probing burst",
+      "paragraphs": [
+        "A human or a tool finding an injection point usually probes -- many variations against many parameters and endpoints in a short time from one source. That burst, followed by a single clean successful request, is the shape of discovery-then-exploitation."
+      ],
+      "queries": [
+        {
+          "label": "One source hitting many endpoints quickly",
+          "query": "metadata.event_type = \"NETWORK_HTTP\" AND principal.ip = /SOURCE_IP/ AND network.http.response_code = /(4[0-9][0-9]|5[0-9][0-9])/",
+          "explain": [
+            {
+              "part": "principal.ip = /SOURCE_IP/",
+              "meaning": "Scope to a suspicious source. A flood of 4xx/5xx responses across many distinct target.url paths from one IP is scanning or injection probing."
+            },
+            {
+              "part": "network.http.response_code = /(4xx|5xx)/",
+              "meaning": "Error responses dominate during probing; the dangerous moment is when the errors stop and a 200 to a crafted request appears."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "From web exploit to ransomware",
+      "paragraphs": [
+        "The reason this is a Cloud/Network module and not just a web-security curiosity: the injection is step one. A successful SQLi can yield credentials from the database, command execution, or a web shell, from which the crew pivots to internal hosts, harvests more credentials (the identity tier), and eventually deploys ransomware (the APT tier). Catching the web exploit early is catching the intrusion at its cheapest point -- before lateral movement, before data theft, before encryption. That is the argument for treating web-log hunting as frontline work."
+      ]
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "The attempts: the injection payloads, source IP(s) and user agents, and which endpoints/parameters were targeted.",
+        "The success indicators: anomalous 200/500 responses, large bodies or time-based latency to injection payloads.",
+        "The path: how this foothold could lead to credentials, a web shell, lateral movement and ransomware.",
+        "The control: fix the injection (parameterised queries), tune the WAF, and alert on injection patterns that return 200/500."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The attempt answer",
+      "answer": "NETWORK_HTTP requests whose target.url carries SQLi fragments (UNION SELECT, OR 1=1, sleep()/benchmark(), information_schema, %27, xp_cmdshell). The payloads must be sent to the app, so they appear directly in the URL/parameters; the source IP and user agent identify the prober."
+    },
+    {
+      "question": "The success answer",
+      "answer": "An anomalous response to an injection request: a 200 with an unusually large body (extracted data), a 500 server error (the payload reached and broke a query), or repeated slow responses to sleep() payloads (time-based blind) -- all showing the input was processed rather than safely rejected."
+    },
+    {
+      "question": "The burst answer",
+      "answer": "One principal.ip generating many 4xx/5xx responses across many distinct target.url paths/parameters in a short time (discovery probing), with the dangerous moment being when the errors give way to a clean 200 to a crafted request."
+    },
+    {
+      "question": "The ransomware-path answer",
+      "answer": "A successful SQLi can yield database credentials, command execution or a web shell, from which the crew pivots internally, harvests credentials and eventually deploys ransomware. Catching the web exploit is catching the intrusion at its cheapest point -- before lateral movement, data theft and encryption."
+    }
+  ]
+}
