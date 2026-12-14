@@ -1,0 +1,98 @@
+{
+  "module": "R19",
+  "minutes": 100,
+  "objective": "By the end you can respond to an attacker in your cloud control plane -- the incident behind the C-tier cloud-abuse modules. A compromised cloud console or API credential is dangerous because the attacker can create their own persistence (keys, users, roles), tamper with logging, and reach data and infrastructure at scale. You will work a benign cloud-compromise scenario and learn to contain the identity, find and reverse their changes, rotate the right credentials in the right order, and use CloudTrail to both drive and verify the response.",
+  "attack": {
+    "goal": "Set up a benign cloud-compromise scenario in your OWN lab account.",
+    "steps": [
+      "Note the principal and time.",
+      "Reproduce C23 benignly: with a lab principal, create an access key, a user and a role, and assume the role from an unusual IP.",
+      "Treat it as a confirmed cloud-console compromise.",
+      "Run the cloud response, then verify with CloudTrail. Clean up lab objects after."
+    ],
+    "tooling": "T1078.004, T1562.008"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "A cloud-console compromise means the attacker can act in your cloud control plane -- the API and console that create and govern everything. This is high-leverage for them: they can mint new credentials (C23), weaken or disable logging (C28), reach storage and compute, and build persistence that outlives the original foothold. Your response has to be as broad as their reach: contain the identity, undo their changes, rotate everything they could have touched, and verify via the audit trail.",
+        "CloudTrail is both your weapon and your witness here. It tells you what the attacker did (so you know what to reverse and rotate) and, after you respond, whether they are still active (so you know you succeeded). The response is essentially a disciplined read-and-reverse of the attacker's CloudTrail footprint."
+      ]
+    },
+    {
+      "heading": "Containment: cut the attacker's cloud access",
+      "steps": [
+        "Disable the compromised principal(s) and deactivate their access keys immediately.",
+        "Revoke active sessions / temporary credentials (STS tokens) the attacker may be holding -- as with identity IR, key/session revocation, not just a password change.",
+        "If logging was tampered with (StopLogging/DeleteTrail, C28), restore logging FIRST so you can see the rest of the response.",
+        "Block the attacker's source IPs at the perimeter/WAF if possible."
+      ],
+      "tip": "Check for and handle the attacker's CREATED credentials, not just the one you know about. A compromised user who made a new access key and a new role is three access paths, not one -- the scoping discipline from R13 applies to cloud identity too."
+    },
+    {
+      "heading": "Reversing malicious changes",
+      "paragraphs": [
+        "Using the attacker's CloudTrail footprint, find and reverse what they changed: delete the IAM users, roles, keys and login profiles they created (C23); detach the policies they attached; re-enable and reconfigure any logging they disabled (C28); reverse security-group or resource changes that opened access. Work from a list built directly from CloudTrail so you reverse everything, not just the obvious. Every create has a matching delete; every disable has a matching enable."
+      ],
+      "queries": [
+        {
+          "label": "The attacker's control-plane changes to reverse",
+          "query": "principal.user.userid = /COMPROMISED_PRINCIPAL/ nocase AND metadata.product_event_type = /(Create|Attach|Put|Delete|Update|Stop|Disable)/",
+          "explain": [
+            {
+              "part": "principal.user.userid = /COMPROMISED_PRINCIPAL/",
+              "meaning": "Everything the compromised principal did."
+            },
+            {
+              "part": "product_event_type = /(Create|Attach|Put|Delete|Update|Stop|Disable)/",
+              "meaning": "The CHANGE operations specifically -- creations, attachments, deletions, logging stops. This list is your reversal checklist: each change the attacker made needs an explicit undo."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Rotation: what, and in what order",
+      "steps": [
+        "Rotate any credentials the compromised principal could have accessed or created: its own keys, keys it created, and secrets it could read.",
+        "Prioritise by blast radius: the most privileged and most widely trusted credentials first (an admin key before a narrow service key).",
+        "Rotate in a way that does not break legitimate systems -- coordinate so that rotating a shared credential does not cause an outage; this is where preparation (knowing what uses each credential) pays off."
+      ],
+      "tip": "If you are unsure whether the attacker reached a particular credential, rotate it anyway. Over-rotating costs some coordination; under-rotating leaves a door open. When in doubt, rotate."
+    },
+    {
+      "heading": "Verification via CloudTrail",
+      "paragraphs": [
+        "Close the loop with the audit trail. After containment, reversal and rotation, watch CloudTrail for any continued activity from the attacker's principals or source IPs, any use of credentials you thought you rotated, and any re-creation of the persistence you removed. Silence from the attacker's footprint, plus confirmation that logging is intact and all their changes are reversed, is how you verify the cloud is clean. As with identity IR, the test is strict: is there any remaining path by which the attacker could still act in the account?"
+      ]
+    },
+    {
+      "heading": "Writing the runbook",
+      "steps": [
+        "Containment: disable principals and keys, revoke sessions/STS, restore logging first, block sources.",
+        "Reversal: a CloudTrail-built checklist of every change to undo.",
+        "Rotation: credentials by blast radius, coordinated to avoid outages, rotating when in doubt.",
+        "Verification: CloudTrail confirms no continued activity, logging intact, persistence gone."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The containment answer",
+      "answer": "Disable the compromised principal(s) and deactivate their access keys, revoke active STS/temporary credentials (not just a password change), restore any tampered logging FIRST so you can see the response, and block the attacker's source IPs -- handling all the attacker-created credentials, not just the known one, since each is a separate access path."
+    },
+    {
+      "question": "The reversal answer",
+      "answer": "Build a checklist from the attacker's CloudTrail footprint and reverse every change: delete created IAM users/roles/keys/login-profiles, detach attached policies, re-enable disabled logging, reverse opened security-group/resource access. Every create has a delete and every disable has an enable -- reverse all, not just the obvious."
+    },
+    {
+      "question": "The rotation answer",
+      "answer": "Rotate any credentials the compromised principal could access or created -- its keys, keys it created, secrets it could read -- prioritised by blast radius (most privileged/widely trusted first), coordinated to avoid breaking legitimate systems, and rotating when in doubt because under-rotating leaves a door open."
+    },
+    {
+      "question": "The cloudtrail answer",
+      "answer": "CloudTrail drives the response (what the attacker did tells you what to reverse and rotate) and verifies it (after responding, no continued activity from their principals/IPs, no use of rotated credentials, no re-created persistence, logging intact). The strict test: is there any remaining path by which the attacker could still act?"
+    }
+  ]
+}

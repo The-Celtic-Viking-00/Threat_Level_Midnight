@@ -1,0 +1,90 @@
+{
+  "module": "R15",
+  "minutes": 100,
+  "objective": "By the end you can respond to a compromised cloud identity -- the incident type behind most 2026 intrusions and squarely on your career path. You will take a benign identity-compromise scenario from the A-tier (reset MFA, stolen session, consent grant) and run containment, eradication and verification. The defining lesson ties together everything the identity modules taught: against token-, cookie- and grant-based access, a PASSWORD RESET IS NOT ENOUGH -- you must revoke the sessions, tokens and grants, and remove the persistence, or the attacker simply stays.",
+  "attack": {
+    "goal": "Set up a benign identity-compromise scenario in your OWN lab tenant.",
+    "steps": [
+      "Note the account and time.",
+      "Reproduce the compromise benignly: an MFA reset and new-factor enrol (A26), a reused session (A28), and a consent grant to a test app (A29).",
+      "Treat it as a confirmed identity incident for the lab account.",
+      "Run the response below, then verify."
+    ],
+    "tooling": "T1556.006, T1539"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "An identity compromise means the attacker controls, or can act as, an account in your identity provider. Because modern access is token- and grant-based, this incident has a trap that catches many responders: the obvious fix -- reset the password -- addresses only one of the ways the attacker holds access. If they have a live session token (pass-the-cookie, A28), an OAuth grant (consent phishing, A29), a new MFA factor they enrolled (A26), or an added role (A30), the password reset leaves every one of those intact.",
+        "So identity IR is a CHECKLIST of access paths, each of which must be closed. Contain fast to stop active use, then systematically eradicate every form of persistence, then verify the attacker is actually out. Done right it is very effective; done as a lone password reset it fails silently."
+      ]
+    },
+    {
+      "heading": "Containment: stop active access now",
+      "steps": [
+        "REVOKE SESSIONS and refresh tokens for the account (sign-out-everywhere). This kills live stolen sessions -- the step a password reset skips.",
+        "Reset the password AND reset/remove MFA factors, then re-enrol a trusted factor under your control.",
+        "If the account is highly privileged or you are unsure of scope, temporarily DISABLE it while you investigate.",
+        "Block the attacker's known source IPs/ASNs if your controls allow, to cut active connections."
+      ],
+      "tip": "Session/token revocation is the single most important containment action for identity, because it is the only one that stops an attacker who is in on a stolen token rather than a password. Do it first."
+    },
+    {
+      "heading": "Eradication: remove every persistence",
+      "steps": [
+        "MFA factors: remove any factor you did not re-enrol (the attacker's enrolled factor, A26).",
+        "App grants: revoke OAuth consent grants / service-principal credentials the attacker created (A29), and delete malicious apps.",
+        "Roles and policies: remove any privileged-role or group additions and reverse conditional-access weakening (A30).",
+        "Federation/trust: check for and remove rogue federated domains or added signing credentials (A32) -- the deepest persistence.",
+        "Downstream credentials: rotate anything the compromised identity could have accessed (cloud keys, secrets)."
+      ],
+      "tip": "Work from the A-tier modules as a checklist: each attack you learned to hunt has a matching eradication step here. That is the payoff of learning the techniques -- they become your cleanup list."
+    },
+    {
+      "heading": "Verification: confirm they are out",
+      "paragraphs": [
+        "Eradication is not complete until you have verified it. Watch the account and tenant for renewed anomalous activity: any sign-in from the attacker's context, any re-creation of a grant or factor, any use of a credential you thought you rotated. Confirm there is no NEW persistence you missed -- especially the federation/signing-credential layer, which can mint fresh tokens and defeat all the account-level steps. The verification question is strict: can the attacker still get back in by ANY path you have enumerated? Only when the answer is a documented no is the identity contained."
+      ],
+      "queries": [
+        {
+          "label": "Watch for renewed access after eradication",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND principal.user.userid = /AFFECTED_ACCOUNT/ nocase AND principal.ip = /ATTACKER_IP/",
+          "explain": [
+            {
+              "part": "principal.user.userid = /AFFECTED_ACCOUNT/ AND principal.ip = /ATTACKER_IP/",
+              "meaning": "Post-eradication, any sign-in for the account from the attacker's known source means a path remained open -- go back and find it (likely a token, grant or trust you missed)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Writing the runbook",
+      "steps": [
+        "Containment: revoke sessions/tokens first, reset password and MFA, disable if needed, block sources.",
+        "Eradication checklist: factors, app grants, roles/policies, federation/trust, downstream credentials -- mapped to the A-tier techniques.",
+        "Verification: monitoring for renewed access and confirming no remaining persistence.",
+        "The headline rule: password reset alone is never sufficient for a modern identity compromise."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The containment answer",
+      "answer": "Revoke sessions and refresh tokens first (kills live stolen sessions), reset the password and reset/re-enrol MFA, temporarily disable the account if privileged or unscoped, and block the attacker's source IPs. Session/token revocation is the key action because it is the only one that stops a token-based attacker."
+    },
+    {
+      "question": "The password-reset answer",
+      "answer": "A password reset closes only the password path; it leaves live session tokens (pass-the-cookie), OAuth consent grants, attacker-enrolled MFA factors, and added roles fully intact. Token-, cookie- and grant-based access survive a reset, so each path must be closed explicitly."
+    },
+    {
+      "question": "The eradication answer",
+      "answer": "Remove attacker-enrolled MFA factors (A26), revoke OAuth grants/service-principal credentials and delete malicious apps (A29), reverse privileged-role additions and conditional-access weakening (A30), remove rogue federation/signing credentials (A32), and rotate downstream credentials the identity could reach -- the A-tier techniques become the cleanup checklist."
+    },
+    {
+      "question": "The verification answer",
+      "answer": "Monitor the account/tenant for renewed anomalous access (a sign-in from the attacker's context, a re-created grant/factor, use of a credential thought rotated) and confirm no remaining persistence -- especially federation/signing-credential trust that can mint fresh tokens. The strict test: can the attacker get back in by any enumerated path? Only a documented no means contained."
+    }
+  ]
+}

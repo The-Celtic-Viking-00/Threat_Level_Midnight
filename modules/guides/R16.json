@@ -1,0 +1,82 @@
+{
+  "module": "R16",
+  "minutes": 105,
+  "objective": "By the end you can run a ransomware incident response from detection through verified recovery. This builds directly on the ransomware campaign modules (P22, P24): you learned to DETECT the precursors; now you RESPOND. You will work a benign precursor scenario (never real encryption) and learn the runbook's hard-won order -- isolate fast, protect and assess backups before anything else, eradicate the attacker completely before recovering, and recover in a way that does not simply reinfect you. This is a non-operational module: no payment handling, no decryptor operation.",
+  "attack": {
+    "goal": "Set up a benign ransomware-precursor scenario in your OWN lab; no encryption.",
+    "steps": [
+      "Note the hosts and time.",
+      "Reproduce precursors from P22 benignly: an anomalous access, lateral movement to a second lab host, and a read-only shadow-copy listing (NOT deletion, NOT encryption).",
+      "Treat it as 'ransomware detected at the precursor stage' -- the best case, where you caught it in the window.",
+      "Run the response runbook through to recovery planning."
+    ],
+    "tooling": "T1486, T1490"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Ransomware response is the most time-critical runbook in IR, and its order is dictated by hard experience. If you caught it at the precursor stage (recovery inhibition firing, P22), you may prevent encryption entirely. If encryption is underway or done, your goals shift to stopping its spread, preserving the ability to recover, removing the attacker, and restoring safely. ATT&CK frames the impact as Data Encrypted for Impact (T1486) and Inhibit System Recovery (T1490).",
+        "Two beginner-critical principles. First, BACKUPS are the center of gravity -- the attacker has been trying to destroy them, so protecting and assessing them is an early, urgent priority, not a recovery-phase afterthought. Second, ERADICATE BEFORE YOU RECOVER -- restoring systems while the attacker still has access just gives them fresh systems to re-encrypt. Many organisations get hit twice by skipping this."
+      ]
+    },
+    {
+      "heading": "Containment: isolate and protect backups",
+      "steps": [
+        "ISOLATE affected hosts immediately -- disconnect them from the network to stop encryption spreading laterally. This is the one place in IR where speed beats deliberation.",
+        "PROTECT the backups now: verify they are isolated/immutable and that the attacker's accounts cannot reach them. If backups are still online and reachable, securing them is as urgent as isolating hosts.",
+        "Disable the compromised accounts and revoke their sessions (identity IR, R15) to cut the attacker's control.",
+        "Preserve evidence as you go (R14): snapshot before wiping, because you will want to know how they got in."
+      ],
+      "tip": "If a recovery-inhibition signal (vssadmin delete shadows) is what alerted you, assume encryption is seconds-to-minutes away and isolate first, investigate second. This is the exception to the 'understand before you act' rule from R12."
+    },
+    {
+      "heading": "Assessing backups",
+      "paragraphs": [
+        "Before planning recovery, you must know the TRUTH about your backups: which exist, whether the attacker reached or deleted them, how old the clean ones are, and whether they themselves are free of the attacker's implants. A backup that was online and writable during the intrusion may be encrypted or booby-trapped. The assessment answers the recovery question: what is the most recent trustworthy restore point, and how much data loss does restoring to it imply? This is why the earlier modules stressed protected, immutable, tested backups -- here is where that investment pays or fails."
+      ]
+    },
+    {
+      "heading": "Eradication before recovery",
+      "steps": [
+        "Complete the scoping (R13) so you know every compromised host and account.",
+        "Remove the attacker's access everywhere: disable/rotate compromised accounts and credentials, remove persistence (R15 for identity; R22 for endpoint/driver), close the entry point (patch the VPN, fix the exposed service).",
+        "Only when you are confident the attacker is OUT do you begin recovery. Recovering into a still-compromised environment is the classic way to get encrypted a second time."
+      ],
+      "tip": "Write down the explicit criterion for 'eradicated enough to recover': entry point closed, all known compromised accounts/credentials handled, persistence removed, monitoring in place. Recovery starts only when that is met."
+    },
+    {
+      "heading": "Recovery without reinfection",
+      "paragraphs": [
+        "Recover deliberately: rebuild or restore affected systems from clean backups (or rebuild from known-good images), bring them back in a controlled order, and WATCH them closely as they return -- renewed malicious activity means eradication was incomplete. Restore data from the most recent trustworthy restore point identified in the backup assessment. Verify each restored system is clean and functioning before trusting it. Recovery is not 'turn everything back on'; it is a staged, monitored return with verification at each step."
+      ]
+    },
+    {
+      "heading": "Writing the runbook",
+      "steps": [
+        "Containment: isolate hosts fast, protect backups now, disable accounts, preserve evidence.",
+        "Backup assessment: what exists, what is clean, the most recent trustworthy restore point and the data-loss it implies.",
+        "Eradication: full scope, remove access/persistence, close the entry point -- with an explicit 'ready to recover' criterion.",
+        "Recovery: staged restore from clean backups, monitored return, per-system verification. (Non-operational: no payment or decryptor handling.)"
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The containment answer",
+      "answer": "Isolate affected hosts from the network immediately to stop lateral encryption, protect the backups now (verify they are isolated/immutable and unreachable by the attacker), disable compromised accounts and revoke sessions, and preserve evidence as you go. If a recovery-inhibition signal alerted you, isolate first and investigate second -- encryption is imminent."
+    },
+    {
+      "question": "The backup answer",
+      "answer": "Backups are the recovery center of gravity and the attacker has been trying to destroy them, so assessing and protecting them is an early urgent priority: determine which exist, whether the attacker reached/deleted them, the most recent trustworthy (implant-free) restore point, and the data loss restoring to it implies."
+    },
+    {
+      "question": "The eradicate-first answer",
+      "answer": "Complete scoping, then remove the attacker's access everywhere (disable/rotate accounts and credentials, remove persistence, close the entry point) BEFORE recovering. Restoring into a still-compromised environment just gives the attacker fresh systems to re-encrypt -- the classic way to get hit twice."
+    },
+    {
+      "question": "The recovery answer",
+      "answer": "Rebuild/restore from clean backups or known-good images in a controlled order, restore data to the most recent trustworthy restore point, watch each system closely as it returns (renewed activity means incomplete eradication), and verify each is clean and functioning before trusting it -- a staged, monitored return with per-step verification, not a mass power-on."
+    }
+  ]
+}

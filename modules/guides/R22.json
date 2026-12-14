@@ -1,0 +1,92 @@
+{
+  "module": "R22",
+  "minutes": 95,
+  "objective": "By the end you can eradicate a deeply compromised endpoint -- one hit by a BYOVD EDR-killer or a crypter-loaded implant (E26, E27). The lesson parallels edge-device IR: when the compromise reached the KERNEL or DISABLED your security tooling, you can no longer trust that a clean-up found everything, so rebuilding from a known-good image is the safer default. You will work a benign deep-compromise scenario and learn when to rebuild, how to stop the vulnerable driver being reused across the estate, and how to restore the visibility you lost.",
+  "attack": {
+    "goal": "Work a benign deep-endpoint-compromise scenario in your OWN lab.",
+    "steps": [
+      "Note the host and time.",
+      "Reproduce the telemetry shape from E26/E27 benignly: a staged/executed benign loader and benign driver-load events (NOT a real vulnerable driver, NOT real EDR tampering).",
+      "Treat it as a confirmed deep endpoint compromise where EDR may have been blinded.",
+      "Plan eradication and rebuild through the questions below."
+    ],
+    "tooling": "T1562.001, T1068"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Some endpoint compromises are shallow (a user-space tool you can confidently remove) and some are deep (kernel-level via BYOVD, or an implant that ran with your EDR disabled). For deep compromise the same honesty as edge IR applies: if the attacker reached the kernel or blinded your security tool, you cannot be confident that any clean-up found everything, because the very tool you would use to verify may have been fooled or disabled. ATT&CK: Impair Defenses (T1562.001) and Exploitation for Privilege Escalation (T1068).",
+        "So the default for a deep endpoint compromise is REBUILD from a known-good image, not clean-in-place. And because BYOVD relies on a specific vulnerable DRIVER, there is an estate-wide action: block that driver everywhere so the technique cannot be reused on the next host. Finally, since the compromise may have disabled your visibility, part of eradication is restoring that visibility and confirming it is healthy."
+      ]
+    },
+    {
+      "heading": "Can you trust clean-up?",
+      "paragraphs": [
+        "The judgement. For a SHALLOW compromise (a known user-space payload, EDR intact and trustworthy throughout), targeted removal plus verification can be sufficient. For a DEEP compromise -- kernel-level access via a vulnerable driver (E27), an implant that ran while EDR was disabled, or process-ghosting that hid the payload (E26) -- you cannot trust that you have seen everything, because your inspection tools operate at or below the level the attacker reached. The safe assumption: if the attacker was in the kernel or your EDR was blinded during the incident, treat the host as not-provably-clean and rebuild it."
+      ]
+    },
+    {
+      "heading": "Rebuild as the default for deep compromise",
+      "steps": [
+        "Isolate the host from the network first (stop spread, cut attacker control).",
+        "Preserve evidence (R14): capture volatile state and disk/memory before wiping, so you learn how it happened.",
+        "Rebuild from a known-good image rather than cleaning in place -- reimage the OS, restore data from clean sources only.",
+        "Rotate any credentials that were on or used from the host (the attacker may have harvested them, E30).",
+        "Restore and verify EDR/logging on the rebuilt host before trusting it."
+      ],
+      "tip": "Rebuilding feels heavier than clean-up, but for deep compromise it is usually FASTER to trust a reimage than to chase certainty you cannot achieve on a kernel-compromised box. Weigh the hours of uncertain clean-up against a reliable rebuild."
+    },
+    {
+      "heading": "Blocking the driver estate-wide",
+      "paragraphs": [
+        "The BYOVD-specific eradication step, from E27: the attack depends on a particular vulnerable signed driver. Identify that driver (its name and SHA-256 from your driver-load telemetry) and BLOCK it across the whole estate -- via Microsoft's vulnerable-driver blocklist, your EDR's blocking, or application-control policy. This turns one host's incident into an estate-wide immunisation: even if the attacker tries the same driver on another machine, it will not load. Add the hash to your known-bad list so the hunt (E27) catches any future attempt."
+      ],
+      "queries": [
+        {
+          "label": "Find the vulnerable driver across the estate",
+          "query": "metadata.product_event_type = /(^|\\D)6($|\\D)/ AND target.file.full_path = /\\.sys$/ nocase AND target.file.sha256 = /KNOWN_BAD_HASH/ nocase",
+          "explain": [
+            {
+              "part": "target.file.sha256 = /KNOWN_BAD_HASH/",
+              "meaning": "The specific driver hash from the incident. Running this across all hosts shows everywhere the driver loaded -- any other host that loaded it is also in scope and also needs the block."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Restoring lost visibility",
+      "paragraphs": [
+        "A compromise that disabled your EDR left a blind spot, so part of recovery is restoring and validating visibility. Confirm the rebuilt host's security tooling is installed, running and REPORTING to your SIEM (the heartbeat you learned to watch for in E27). Check that no other host went silent during the incident (a sign the attacker blinded more than one). Restoring visibility is not optional polish -- without it you cannot verify the host is clean or detect a recurrence."
+      ]
+    },
+    {
+      "heading": "Writing the runbook",
+      "steps": [
+        "Trust judgement: shallow (targeted removal + verify) vs deep/kernel/EDR-disabled (treat as not-provably-clean).",
+        "Rebuild: isolate, preserve evidence, reimage from known-good, rotate host credentials, restore EDR.",
+        "Estate-wide: identify and block the vulnerable driver by hash everywhere; add to known-bad.",
+        "Visibility: confirm EDR/logging healthy and reporting on the rebuilt host; check for other blinded hosts."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The trust answer",
+      "answer": "For a shallow compromise (known user-space payload, EDR trustworthy throughout) targeted removal plus verification can suffice; for a deep one (kernel access via a vulnerable driver, an implant run with EDR disabled, or process-ghosting) you cannot trust clean-up because your inspection tools operate at or below the level the attacker reached -- so treat the host as not-provably-clean."
+    },
+    {
+      "question": "The rebuild answer",
+      "answer": "Isolate, preserve evidence, then reimage from a known-good image rather than cleaning in place, restore data from clean sources, rotate credentials the host held, and restore/verify EDR before trusting it. For deep compromise a reliable rebuild is usually faster and safer than chasing unachievable certainty on a kernel-compromised box."
+    },
+    {
+      "question": "The driver-block answer",
+      "answer": "Identify the vulnerable driver's name and SHA-256 from driver-load telemetry and block it estate-wide (Microsoft vulnerable-driver blocklist, EDR blocking, or application control), turning one host's incident into estate-wide immunisation, and add the hash to the known-bad list so the E27 hunt catches future attempts -- also checking which other hosts loaded it."
+    },
+    {
+      "question": "The visibility answer",
+      "answer": "Confirm the rebuilt host's security tooling is installed, running and reporting its heartbeat to the SIEM, and check whether any other host went silent during the incident (the attacker may have blinded more than one). Restoring visibility is required to verify the host is clean and to detect recurrence, not optional polish."
+    }
+  ]
+}

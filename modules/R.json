@@ -256,6 +256,470 @@
         "What must be eradicated and verified before you call it closed?"
       ],
       "write_up": "Write the incident report: summary, timeline, scope, containment, eradication, recovery and lessons, in plain language."
+    },
+    {
+      "id": "R12",
+      "title": "Incident response: the lifecycle and your first hour",
+      "attack": "T1078.004, T1486",
+      "host": "Lab incident scenario across identity, endpoint and cloud",
+      "learn": [
+        "The incident-response lifecycle and why each phase exists",
+        "What to do -- and not do -- in the first hour of an incident",
+        "Setting up the preparation that makes response possible"
+      ],
+      "red_objective": "Set up a benign lab incident (a detected anomalous login plus suspicious process) and work it through the first hour of the lifecycle.",
+      "telemetry": "Identity, endpoint and cloud logs; the detections from earlier tiers",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "principal.user.userid",
+        "principal.ip",
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "security_result.action",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "What are the phases of the incident-response lifecycle, and what is the goal of each?",
+        "In the first hour, what do you do before you touch the affected systems?",
+        "Why can premature containment or clean-up destroy your ability to investigate?",
+        "What preparation must exist before an incident for response to work?"
+      ],
+      "write_up": "Write a first-hour runbook for a suspected account-and-endpoint compromise, mapped to the lifecycle phases."
+    },
+    {
+      "id": "R13",
+      "title": "Triage and scoping an incident",
+      "attack": "T1078.004, T1190",
+      "host": "Lab incident scenario across identity, endpoint and cloud",
+      "learn": [
+        "Turning a single alert into a correctly scoped incident",
+        "Pivoting across accounts, hosts and time to find the full footprint",
+        "Avoiding the two scoping failures: too narrow and too wide"
+      ],
+      "red_objective": "Set up a multi-stage benign incident and scope it fully from one starting alert.",
+      "telemetry": "All earlier-tier log sources",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "principal.user.userid",
+        "principal.ip",
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "principal.hostname",
+        "metadata.product_event_type",
+        "target.resource.name"
+      ],
+      "hunt": [
+        "From one alert, how do you find every account, host and resource the attacker touched?",
+        "Which pivots (by account, by source IP, by host, by time) widen the picture?",
+        "How do you know when scoping is complete enough to contain?",
+        "What goes wrong if you scope too narrowly, or too widely?"
+      ],
+      "write_up": "Document a scoping investigation that starts from one alert and ends with the incident's full footprint."
+    },
+    {
+      "id": "R14",
+      "title": "Collecting and preserving evidence",
+      "attack": "T1070.001, T1070.004",
+      "host": "Lab incident scenario across identity, endpoint and cloud",
+      "learn": [
+        "The order of volatility and why it dictates collection order",
+        "Preserving evidence so it stays trustworthy, including in the cloud",
+        "Keeping a chain of custody and an incident timeline"
+      ],
+      "red_objective": "Practise evidence collection on a benign lab host and cloud account, in the right order and with preservation.",
+      "telemetry": "Host state, logs, cloud snapshots and audit trails",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "metadata.id",
+        "metadata.event_timestamp",
+        "metadata.ingested_timestamp",
+        "principal.hostname",
+        "metadata.product_event_type",
+        "target.resource.name"
+      ],
+      "hunt": [
+        "What is the order of volatility, and why collect the most volatile evidence first?",
+        "How do you preserve evidence so it remains trustworthy later?",
+        "What does evidence collection look like for cloud resources specifically?",
+        "Why do chain of custody and an accurate timeline matter even for internal response?"
+      ],
+      "write_up": "Write an evidence-collection plan for a compromised host and a compromised cloud account, in volatility order."
+    },
+    {
+      "id": "R15",
+      "title": "Responding to an identity compromise",
+      "attack": "T1556.006, T1539",
+      "host": "Lab incident scenario across identity, endpoint and cloud",
+      "learn": [
+        "Containing and eradicating a compromised cloud identity",
+        "Why token and session revocation, not just password reset, is required",
+        "Verifying the attacker is actually out of the identity plane"
+      ],
+      "red_objective": "Set up a benign identity-compromise scenario (from the A-tier) and run the full response.",
+      "telemetry": "Entra/Okta sign-in and audit logs",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "principal.ip",
+        "extensions.auth.mechanism",
+        "target.resource.name",
+        "security_result.action"
+      ],
+      "hunt": [
+        "What are the containment steps for a compromised identity, and in what order?",
+        "Why is a password reset alone insufficient against token and consent-based access?",
+        "How do you eradicate persistence like new factors, app grants and added roles?",
+        "How do you verify the attacker no longer has access to the identity plane?"
+      ],
+      "write_up": "Write an identity-compromise response runbook covering containment, eradication and verification."
+    },
+    {
+      "id": "R16",
+      "title": "Ransomware incident response runbook",
+      "attack": "T1486, T1490",
+      "host": "Lab incident scenario across identity, endpoint and cloud",
+      "learn": [
+        "Responding to ransomware across detection, containment, eradication and recovery",
+        "Why isolating and assessing backups come before anything else",
+        "Running recovery safely without reinfecting"
+      ],
+      "red_objective": "Set up a benign ransomware-precursor scenario (no encryption) and run the response runbook up to recovery planning.",
+      "telemetry": "Endpoint, backup and infrastructure logs",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "principal.hostname",
+        "metadata.event_type = \"FILE_MODIFICATION\"",
+        "target.file.full_path",
+        "network.direction",
+        "principal.user.userid"
+      ],
+      "hunt": [
+        "What are the first containment actions when ransomware is detected or imminent?",
+        "Why is assessing and protecting backups the critical early step?",
+        "How do you eradicate the attacker before recovering, to avoid reinfection?",
+        "How do you recover safely and verify the environment is clean?"
+      ],
+      "write_up": "Write a ransomware response runbook from detection through verified recovery (non-operational)."
+    },
+    {
+      "id": "R17",
+      "title": "The ransom-payment decision framework",
+      "attack": "T1486, T1657",
+      "host": "Lab incident scenario across identity, endpoint and cloud",
+      "learn": [
+        "The factors that go into a ransom-payment decision, at a policy level",
+        "Why the decision is a business, legal and ethical one, not a technical one",
+        "Preparing the decision before an incident so it is not made in panic"
+      ],
+      "red_objective": "Study and reason about the ransom decision as a tabletop; this module is non-operational and involves no payment.",
+      "telemetry": "Incident facts: scope, backup state, data-theft status, legal context",
+      "udm_fields": [
+        "metadata.event_type = \"FILE_MODIFICATION\"",
+        "target.file.full_path",
+        "principal.hostname",
+        "metadata.product_event_type",
+        "target.resource.name",
+        "network.sent_bytes",
+        "principal.user.userid"
+      ],
+      "hunt": [
+        "What factors legitimately inform a ransom-payment decision?",
+        "Why is this a business/legal/ethical decision rather than one the technical team makes?",
+        "What legal and regulatory constraints can bear on whether paying is even permitted?",
+        "Why should the decision framework be prepared before an incident?"
+      ],
+      "write_up": "Write a non-operational ransom-decision framework describing the factors and who decides, not a recommendation to pay."
+    },
+    {
+      "id": "R18",
+      "title": "Responding to data theft and extortion",
+      "attack": "T1567.002, T1657",
+      "host": "Lab incident scenario across identity, endpoint and cloud",
+      "learn": [
+        "Responding when the harm is stolen data, not encrypted systems",
+        "Scoping exactly what data left, for notification and legal duties",
+        "Managing disclosure risk when backups cannot help"
+      ],
+      "red_objective": "Set up a benign data-theft scenario (from P23) and run the response focused on scoping the loss.",
+      "telemetry": "Data-store, cloud and egress logs",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "principal.ip",
+        "target.resource.name",
+        "network.sent_bytes",
+        "metadata.event_type = \"USER_LOGIN\"",
+        "security_result.action"
+      ],
+      "hunt": [
+        "How does response differ when the harm is disclosure rather than downtime?",
+        "How do you scope precisely what data was accessed and exfiltrated?",
+        "Why is accurate scope essential for notification and legal obligations?",
+        "What can and cannot be contained once data has left?"
+      ],
+      "write_up": "Write a data-theft/extortion response runbook centred on scoping the loss and managing disclosure."
+    },
+    {
+      "id": "R19",
+      "title": "Responding to a cloud-console compromise",
+      "attack": "T1078.004, T1562.008",
+      "host": "Lab incident scenario across identity, endpoint and cloud",
+      "learn": [
+        "Containing and eradicating an attacker in your cloud control plane",
+        "Rotating credentials and reversing malicious cloud changes safely",
+        "Using CloudTrail to reconstruct and verify the cloud response"
+      ],
+      "red_objective": "Set up a benign cloud-compromise scenario (from the C-tier) and run the cloud response.",
+      "telemetry": "AWS CloudTrail and IAM (lab account)",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "principal.ip",
+        "target.resource.name",
+        "security_result.action",
+        "metadata.event_type = \"USER_LOGIN\"",
+        "metadata.description"
+      ],
+      "hunt": [
+        "What are the containment steps when an attacker is in your cloud control plane?",
+        "How do you find and reverse the malicious changes they made?",
+        "Which credentials and keys must be rotated, and in what order?",
+        "How does CloudTrail let you both respond and verify the response?"
+      ],
+      "write_up": "Write a cloud-console compromise runbook covering containment, reversal, rotation and verification."
+    },
+    {
+      "id": "R20",
+      "title": "Responding to a CI/CD and supply-chain compromise",
+      "attack": "T1195.002, T1552.004",
+      "host": "Lab incident scenario across identity, endpoint and cloud",
+      "learn": [
+        "Responding when build pipelines or signing keys are compromised",
+        "Containing blast radius that extends to downstream consumers",
+        "Revoking, rotating and re-signing to restore trust"
+      ],
+      "red_objective": "Set up a benign CI-compromise scenario (from C24) and run the response, including downstream considerations.",
+      "telemetry": "CI/CD, secret-manager and cloud logs",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "principal.ip",
+        "target.resource.name",
+        "metadata.event_type = \"USER_LOGIN\"",
+        "security_result.action",
+        "metadata.description"
+      ],
+      "hunt": [
+        "What is the first priority when a signing key or pipeline secret is compromised?",
+        "How do you determine the blast radius, including downstream consumers?",
+        "How do revocation, rotation and re-signing restore trust?",
+        "Why can this incident require notifying people outside your organisation?"
+      ],
+      "write_up": "Write a CI/CD compromise runbook addressing containment, blast radius, trust restoration and downstream notification."
+    },
+    {
+      "id": "R21",
+      "title": "Evicting an attacker from an edge device",
+      "attack": "T1190, T1601.001",
+      "host": "Lab incident scenario across identity, endpoint and cloud",
+      "learn": [
+        "Responding to a compromised internet-facing appliance you cannot run an agent on",
+        "Why eradication may require rebuild or replacement, not clean-up",
+        "Confirming firmware-level persistence is gone"
+      ],
+      "red_objective": "Work a benign edge-compromise scenario (from C19/C20) as a tabletop and plan the eviction.",
+      "telemetry": "Appliance logs, perimeter telemetry, vendor guidance",
+      "udm_fields": [
+        "metadata.event_type = \"NETWORK_HTTP\"",
+        "target.url",
+        "principal.ip",
+        "network.direction",
+        "metadata.product_event_type",
+        "metadata.description",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "How do you contain a compromised appliance without an endpoint agent on it?",
+        "Why might clean-up be insufficient, requiring a rebuild or replacement?",
+        "How do you check for and address firmware-level persistence?",
+        "How do you close the entry point so the device is not immediately re-compromised?"
+      ],
+      "write_up": "Write an edge-device eviction runbook covering containment, rebuild-vs-clean-up, firmware, and entry-point closure."
+    },
+    {
+      "id": "R22",
+      "title": "Endpoint eradication: drivers, implants and rebuild",
+      "attack": "T1562.001, T1068",
+      "host": "Lab incident scenario across identity, endpoint and cloud",
+      "learn": [
+        "Eradicating a deeply compromised endpoint, including kernel-level threats",
+        "Why a driver-level or EDR-killed host usually warrants a rebuild",
+        "Blocking the reuse of a vulnerable driver across the estate"
+      ],
+      "red_objective": "Work a benign deep-endpoint-compromise scenario (from E26/E27) and plan eradication and rebuild.",
+      "telemetry": "Endpoint telemetry, driver-load logs, EDR health",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "target.file.full_path",
+        "target.file.sha256",
+        "principal.hostname",
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "principal.user.userid"
+      ],
+      "hunt": [
+        "When an endpoint is compromised at the kernel or EDR-disabled level, can you trust clean-up?",
+        "Why is rebuilding from a known-good image the safer default for deep compromise?",
+        "How do you prevent the same vulnerable driver being reused elsewhere?",
+        "How do you restore endpoint visibility you lost during the compromise?"
+      ],
+      "write_up": "Write an endpoint eradication runbook for a deep (driver/EDR-disabled) compromise, including estate-wide driver blocking."
+    },
+    {
+      "id": "R23",
+      "title": "Responding to a third-party or vendor breach",
+      "attack": "T1199, T1078.004",
+      "host": "Lab incident scenario across identity, endpoint and cloud",
+      "learn": [
+        "Responding when the compromise entered through a trusted third party",
+        "Coordinating a response you only partly control",
+        "Containing trusted access without the full picture from the vendor"
+      ],
+      "red_objective": "Work a benign third-party-breach scenario (from P27) and plan the response, including vendor coordination.",
+      "telemetry": "Identity, remote-access and cloud logs; vendor communications",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "principal.user.userid",
+        "principal.ip",
+        "metadata.product_event_type",
+        "target.resource.name",
+        "security_result.action",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "How do you contain access that comes through a legitimate third-party relationship?",
+        "How do you respond when key facts are held by the vendor, not you?",
+        "What do you do about the vendor's standing access during and after the incident?",
+        "How does coordinating with an external party change the response?"
+      ],
+      "write_up": "Write a third-party-breach response runbook covering containment of trusted access and vendor coordination."
+    },
+    {
+      "id": "R24",
+      "title": "Capturing cloud evidence: trails, snapshots and state",
+      "attack": "T1078.004, T1530",
+      "host": "Lab incident scenario across identity, endpoint and cloud",
+      "learn": [
+        "Capturing durable, trustworthy evidence from cloud environments",
+        "Using snapshots and audit trails before resources are changed or destroyed",
+        "Reconstructing a cloud incident from its evidence"
+      ],
+      "red_objective": "Practise cloud-evidence capture in your own lab account: CloudTrail export, snapshots and identity-state capture.",
+      "telemetry": "AWS CloudTrail, EBS/instance snapshots, IAM state",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "principal.ip",
+        "target.resource.name",
+        "metadata.event_timestamp",
+        "network.sent_bytes",
+        "security_result.action"
+      ],
+      "hunt": [
+        "What are the key sources of cloud evidence, and which are most durable?",
+        "Why must you snapshot resources before remediating or terminating them?",
+        "How do you reconstruct a cloud incident timeline from CloudTrail?",
+        "What cloud evidence is volatile and easily lost?"
+      ],
+      "write_up": "Write a cloud-evidence capture checklist and reconstruct a short incident timeline from the captured evidence."
+    },
+    {
+      "id": "R25",
+      "title": "Communications, legal hold and notification",
+      "attack": "T1486, T1657",
+      "host": "Lab incident scenario across identity, endpoint and cloud",
+      "learn": [
+        "The non-technical response: communications, legal hold and notification",
+        "Who communicates to whom during an incident, and why discipline matters",
+        "The responder's role in supporting legal and notification obligations"
+      ],
+      "red_objective": "Work the communications and legal-hold dimension of a lab incident as a tabletop.",
+      "telemetry": "Incident facts and timeline; organisational contacts",
+      "udm_fields": [
+        "metadata.event_timestamp",
+        "metadata.id",
+        "principal.user.userid",
+        "target.resource.name",
+        "principal.hostname",
+        "metadata.product_event_type",
+        "network.sent_bytes"
+      ],
+      "hunt": [
+        "Who needs to communicate with whom during an incident, and what discipline applies?",
+        "What is a legal hold and why is it triggered early?",
+        "How does the responder support notification and regulatory obligations?",
+        "Why can poor communication cause as much damage as the incident itself?"
+      ],
+      "write_up": "Write the communications and legal-hold section of an incident-response plan."
+    },
+    {
+      "id": "R26",
+      "title": "The after-action review and improving detections",
+      "attack": "T1078.004, T1486",
+      "host": "Lab incident scenario across identity, endpoint and cloud",
+      "learn": [
+        "Running a blameless after-action review that produces real improvement",
+        "Turning an incident into better detections, controls and preparation",
+        "Measuring response so it improves over time"
+      ],
+      "red_objective": "Run an after-action review on a lab incident you responded to earlier in this tier.",
+      "telemetry": "Incident timeline, detections, response record",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "metadata.event_timestamp",
+        "metadata.id",
+        "principal.user.userid",
+        "principal.hostname",
+        "metadata.product_event_type",
+        "target.resource.name"
+      ],
+      "hunt": [
+        "What questions does an effective, blameless after-action review ask?",
+        "How do you turn an incident into concrete detection and control improvements?",
+        "What metrics tell you whether your response is getting better?",
+        "Why does skipping lessons-learned doom you to repeat the incident?"
+      ],
+      "write_up": "Write an after-action review for a lab incident, ending in a concrete improvement backlog."
+    },
+    {
+      "id": "R27",
+      "title": "Capstone: lead a multi-domain incident",
+      "attack": "T1656, T1486, T1078.004",
+      "host": "Lab incident scenario across identity, endpoint and cloud",
+      "learn": [
+        "Leading a response to an incident that spans identity, endpoint and cloud",
+        "Running the full lifecycle under realistic pressure as a tabletop",
+        "Integrating every IR skill from this tier into one coordinated response"
+      ],
+      "red_objective": "Run a no-walkthrough tabletop: a multi-domain incident scenario with method and hints only; the full approach is in the answer key.",
+      "telemetry": "All log sources; the full IR tier",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "principal.ip",
+        "target.resource.name",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Where did the incident start and how far did it spread across identity, endpoint and cloud?",
+        "In what order do you contain a multi-domain intrusion, and why?",
+        "How do you run the communications, legal and decision tracks alongside the technical response?",
+        "How do you drive the incident to verified eradication, recovery and lessons learned?"
+      ],
+      "write_up": "Produce a complete incident-response plan-of-action for the multi-domain scenario, then compare it to the answer key."
     }
   ]
 }

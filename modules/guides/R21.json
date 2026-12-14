@@ -1,0 +1,79 @@
+{
+  "module": "R21",
+  "minutes": 100,
+  "objective": "By the end you can respond to a compromised internet-facing appliance -- the NetScaler, Cisco and load-balancer incidents from C19, C20 and C25. Edge-device IR is distinctive because you cannot run an agent on the box, clean-up is often untrustworthy, and persistence can hide in firmware. You will work a benign edge-compromise scenario as a tabletop and learn why the honest answer is frequently rebuild or replace, how to reason about firmware persistence, and how to close the entry point so the freshly cleaned device is not immediately breached again.",
+  "attack": {
+    "goal": "Work a benign edge-compromise scenario as a tabletop in your OWN lab.",
+    "steps": [
+      "Note the appliance and time window.",
+      "Reproduce the telemetry pattern from C19/C20 benignly (suspicious requests and an unexpected outbound from the appliance), or reason from captured logs.",
+      "Treat it as a confirmed edge-device compromise.",
+      "Plan the eviction through the questions below."
+    ],
+    "tooling": "T1190, T1601.001"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "When an internet-facing appliance is compromised (C19/C20/C25), the usual endpoint IR playbook does not apply: you cannot install an EDR to clean it, you often cannot fully inspect it, and a determined attacker may have planted persistence in places a reboot or config reset will not touch -- including firmware (T1601.001). So edge-device IR leans toward REBUILD or REPLACE rather than clean-in-place, because you frequently cannot prove the device is clean by inspection alone.",
+        "The three distinctive challenges: containing a device you cannot instrument, deciding between clean-up and rebuild/replace, and confirming firmware persistence is gone. And one that applies to all edge IR: closing the ENTRY POINT, because a rebuilt appliance with the same unpatched flaw exposed the same way will be re-compromised within hours (recall the Clop-style tempo, P25)."
+      ]
+    },
+    {
+      "heading": "Containment without an agent",
+      "steps": [
+        "Isolate the device at the network: restrict or cut its connectivity (especially its ability to make outbound connections, the C19 compromise signal) while you respond.",
+        "Preserve what you can: export the appliance's logs and capture the surrounding network evidence before you change anything (R14) -- you may not get it back after a rebuild.",
+        "Fail over to a known-good device or a backup path if availability requires it, so you can take the suspect device out of service.",
+        "Treat the device as untrusted from now on: assume anything it touched may be compromised and widen scope accordingly (credentials it held, traffic it could read)."
+      ],
+      "tip": "An appliance's outbound connectivity is both the compromise signal and a containment lever: cutting the device's ability to reach the internet severs attacker callbacks even before you fully understand the intrusion."
+    },
+    {
+      "heading": "Clean-up vs rebuild vs replace",
+      "paragraphs": [
+        "The honest decision. CLEAN-UP in place is tempting but risky: if you cannot fully inspect the device, you cannot be sure you removed everything, and edge attackers are known for stealthy persistence. REBUILD -- reflash to known-good firmware and restore a clean configuration from a trusted source -- is the common baseline, following the vendor's compromise-recovery guidance. REPLACE -- physically swap the hardware -- is warranted when firmware persistence is suspected and cannot be ruled out, because some implants survive reflashing. The guiding principle: for a device you cannot prove clean, assume you cannot clean it, and rebuild or replace. Follow the vendor's specific incident guidance, which often exists for exactly these CVEs."
+      ]
+    },
+    {
+      "heading": "Firmware persistence",
+      "paragraphs": [
+        "The hardest part, from C20: persistence below the operating system survives reboots, config wipes and sometimes reflashing, and is often invisible from the running device. You generally cannot confirm firmware is clean by looking at the live device. Practical handling: follow the vendor's integrity-verification process (some provide tools or services to validate firmware), reflash from known-good vendor images, and where firmware compromise is plausible and unverifiable, escalate to hardware replacement. Be honest in your assessment about the LIMITS of your certainty -- 'we reflashed and the vendor validated the image' is a defensible state; 'we rebooted it' is not."
+      ]
+    },
+    {
+      "heading": "Closing the entry point",
+      "paragraphs": [
+        "Eviction is wasted if the door stays open. Before returning any edge device to service: PATCH the vulnerability that was exploited (or apply the vendor mitigation if no patch exists yet), and REDUCE EXPOSURE (restrict the management interface to the admin network, C25; remove unnecessary internet exposure). Rotate any credentials or keys the device held, since the attacker may have taken them. Given the mass-exploitation tempo (P25), a known-exploited edge flaw must be treated as an emergency -- an un-patched, re-exposed device is re-compromised fast."
+      ]
+    },
+    {
+      "heading": "Writing the runbook",
+      "steps": [
+        "Containment: network-isolate (cut outbound), preserve logs/evidence, fail over, treat as untrusted.",
+        "Eradication decision: clean-up vs rebuild (reflash known-good) vs replace (hardware), per vendor guidance and the 'cannot prove clean = cannot clean' principle.",
+        "Firmware: vendor integrity verification; replace where persistence cannot be ruled out; state the certainty limits honestly.",
+        "Entry point: patch/mitigate, reduce exposure, rotate device-held credentials, treat known-exploited flaws as emergencies."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The containment answer",
+      "answer": "Network-isolate the device (especially cut its outbound connectivity, which is both the compromise signal and the containment lever), preserve its logs and surrounding network evidence before changing anything, fail over to a known-good device if availability requires, and treat the device and everything it touched as untrusted."
+    },
+    {
+      "question": "The rebuild answer",
+      "answer": "Because you often cannot fully inspect an appliance or prove it clean, clean-up in place is untrustworthy; the baseline is rebuild (reflash known-good firmware, restore clean config per vendor guidance), escalating to hardware replacement when firmware persistence is suspected and cannot be ruled out. For a device you cannot prove clean, assume you cannot clean it."
+    },
+    {
+      "question": "The firmware answer",
+      "answer": "Firmware/boot persistence survives reboots, config wipes and sometimes reflashing and is usually invisible from the running device, so follow the vendor's integrity-verification process, reflash from known-good vendor images, and replace hardware where firmware compromise is plausible and unverifiable -- stating the limits of certainty honestly ('reflashed and vendor-validated' is defensible; 'rebooted' is not)."
+    },
+    {
+      "question": "The entry-point answer",
+      "answer": "Patch the exploited vulnerability (or apply the vendor mitigation) and reduce exposure (restrict the management interface, remove unnecessary internet exposure) before returning the device to service, and rotate credentials/keys it held. Given mass-exploitation tempo, a known-exploited edge flaw is an emergency -- an unpatched, re-exposed device is re-compromised within hours."
+    }
+  ]
+}

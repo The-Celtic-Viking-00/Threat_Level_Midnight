@@ -1,0 +1,86 @@
+{
+  "module": "R26",
+  "minutes": 90,
+  "objective": "By the end you can run the phase most often skipped and most quietly valuable: the after-action review (lessons learned). Its job is to turn a painful incident into a stronger organisation -- better detections, better controls, better preparation -- rather than just closing the ticket and waiting to be hit the same way again. You will run a blameless review on a lab incident you worked earlier in this tier and produce a concrete improvement backlog, and learn the metrics that tell you whether your response is actually improving.",
+  "attack": {
+    "goal": "Run an after-action review on a lab incident you already responded to.",
+    "steps": [
+      "Pick a lab incident you worked earlier in this tier (identity, ransomware, cloud, etc.).",
+      "Gather its timeline, the detections that did and did not fire, and your response record.",
+      "Run the blameless review below.",
+      "Produce an improvement backlog as the output."
+    ],
+    "tooling": "T1078.004, T1486"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "The last phase of the lifecycle (R12) is lessons learned, and it is where incidents pay you back. A good after-action review (also called a post-incident review or retrospective) asks, calmly and honestly: what happened, how did we do, and what will we change? Its product is not a document that gets filed -- it is a set of concrete IMPROVEMENTS that make the next incident less likely or less damaging. Skip it and you have paid the full cost of an incident and banked none of the learning.",
+        "The single most important ground rule is BLAMELESS. The review examines the system and the process, not individuals to punish. The moment people fear blame, they stop sharing what really happened, and you lose the truth the review depends on. You are debugging the organisation, not prosecuting a person."
+      ]
+    },
+    {
+      "heading": "The questions a good review asks",
+      "steps": [
+        "What happened? An agreed, factual timeline (from your evidence and incident log) -- attacker actions and response actions.",
+        "What went well? The detections that fired, the steps that worked -- so you keep and reinforce them.",
+        "What went badly or slowly? Where detection missed, where response was delayed or wrong, where preparation was lacking -- examined blamelessly.",
+        "Why? For the gaps, the underlying cause -- a missing log source, an unclear runbook, an untested backup, an exposed service.",
+        "What will we change? Specific, owned, time-bound improvements -- the backlog."
+      ],
+      "tip": "Drive every 'what went badly' to a 'why' and then to a concrete change with an owner. A review that lists problems but produces no owned actions is theatre; the backlog is the point."
+    },
+    {
+      "heading": "Turning the incident into improvements",
+      "paragraphs": [
+        "The highest-value output is better DETECTION and CONTROLS, drawn straight from how this incident unfolded. Did a stage go undetected? Build the detection for it (you now know the behaviour -- turn it into a rule, as the earlier tiers taught). Was a control missing (MFA on that VPN, an immutable backup, a restricted management interface)? Add it. Was a runbook unclear or absent? Write or fix it. Was a log source missing so you were blind? Onboard it. Each improvement is a direct answer to a specific failure in THIS incident, which is why incident-driven improvements are so much sharper than generic hardening."
+      ],
+      "queries": [
+        {
+          "label": "Confirm the behaviour to build a new detection from",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND metadata.event_timestamp = /INCIDENT_WINDOW/ AND principal.user.userid = /AFFECTED_ACCOUNT/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_timestamp = /INCIDENT_WINDOW/ AND principal.user.userid = /AFFECTED_ACCOUNT/",
+              "meaning": "Re-examine exactly what the attacker did at the stage you missed, so you can design a precise detection for it. The incident is the best possible source of true-positive behaviour to build and tune a rule against."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Measuring response over time",
+      "paragraphs": [
+        "To know whether you are improving, measure a few things consistently across incidents. Time-to-detect (how long from attacker action to your detection), time-to-contain (from detection to containment), and the dwell time overall are the classic ones -- shrinking them is the goal, and they map directly to the fast-crew lesson (P26). Also track how many stages were detected versus missed, and whether previous improvement backlogs were actually completed. Metrics are not for blame; they are to show, over time, that the lessons-learned loop is making the team faster and the environment harder -- and to justify the investment that keeps it so."
+      ]
+    },
+    {
+      "heading": "Writing the after-action review",
+      "steps": [
+        "The factual timeline of attacker and response actions.",
+        "What went well and what went badly (blamelessly), each gap driven to its underlying cause.",
+        "The improvement backlog: specific, owned, time-bound detection, control, runbook and logging changes.",
+        "Metrics: time-to-detect, time-to-contain, dwell, stages detected-vs-missed, and backlog-completion from last time."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The questions answer",
+      "answer": "A blameless review asks: what happened (an agreed factual timeline), what went well (detections/steps that worked), what went badly or slowly (missed detection, delayed/wrong response, lacking preparation), why (the underlying cause of each gap), and what will we change (specific, owned, time-bound improvements) -- examining the system and process, not individuals to punish."
+    },
+    {
+      "question": "The improvements answer",
+      "answer": "Turn each failure into a concrete fix drawn from how this incident unfolded: build the detection for a stage that went undetected (you now know the behaviour), add a missing control (MFA, immutable backup, restricted interface), write or fix an unclear runbook, and onboard a missing log source. Incident-driven improvements are sharper than generic hardening because each answers a specific failure in this incident."
+    },
+    {
+      "question": "The metrics answer",
+      "answer": "Time-to-detect, time-to-contain and overall dwell time (shrinking them is the goal, mapping to the fast-crew lesson), plus how many attack stages were detected versus missed and whether previous improvement backlogs were completed -- measured consistently across incidents to show the lessons-learned loop is making the team faster and the environment harder, not to assign blame."
+    },
+    {
+      "question": "The skip answer",
+      "answer": "Skipping lessons-learned means you pay the full cost of an incident and bank none of the learning -- the same gaps (undetected stages, missing controls, unclear runbooks, missing logs) remain, so you are set up to be hit the same way again. The review is where an incident pays you back by producing an owned improvement backlog."
+    }
+  ]
+}

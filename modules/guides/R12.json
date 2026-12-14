@@ -1,0 +1,74 @@
+{
+  "module": "R12",
+  "minutes": 100,
+  "objective": "By the end you understand the incident-response lifecycle -- the disciplined sequence that turns a scary alert into a controlled response -- and what to do in the critical first hour. This is the foundation of the whole IR tier and the career direction you are heading toward. You will take a benign detected incident in your lab and walk it from identification through the opening moves, learning the single most important beginner lesson: slow down and preserve before you act.",
+  "attack": {
+    "goal": "Set up a benign incident in your OWN lab to respond to.",
+    "steps": [
+      "Note the time you 'detect' the incident -- IR runs on an accurate timeline.",
+      "Create the scenario from earlier modules: an anomalous login (A27) and a suspicious process on a lab host (E24), using benign markers.",
+      "Treat it as a fresh alert you have just received, with nothing else known yet.",
+      "Work it through the first-hour process below. Do not jump to cleaning up."
+    ],
+    "tooling": "T1078.004, T1486"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Incident response is a lifecycle, usually taught as six phases: Preparation (everything you do BEFORE an incident -- logging, access, runbooks, contacts), Identification (confirming something real is happening and scoping it), Containment (stopping the spread without tipping off the attacker prematurely or destroying evidence), Eradication (removing the attacker's access and tools), Recovery (restoring to safe operation and verifying), and Lessons Learned (improving so it is less likely or less damaging next time). Every phase exists because skipping it causes a specific failure later.",
+        "For a beginner the most valuable instinct is counter-intuitive: the first hour is mostly about NOT acting. Your job early is to understand and preserve, not to fix. The urge to immediately reimage the machine or delete the malicious file is exactly how responders destroy the evidence they need to learn how bad it is and whether they got all of it."
+      ]
+    },
+    {
+      "heading": "The first hour: understand before you touch",
+      "steps": [
+        "Record the start: time detected, what triggered it, who is involved. Open a timeline you will add to throughout.",
+        "Confirm it is real: is this a true positive or a false alarm? Use the detections you have (the login anomaly, the process) to decide. Do not launch a full response on a misfire.",
+        "Scope what you can see: which account(s), which host(s), which log sources are involved? You will widen this, but start it now.",
+        "Preserve: make sure the relevant logs and, if feasible, host state are being retained before anything changes them. Evidence is perishable (next module).",
+        "Decide on containment DELIBERATELY: only once you understand enough that containing will not blind you to the rest of the intrusion."
+      ],
+      "tip": "Keep a running incident log from minute one: every observation, decision and action with a timestamp. It is your evidence, your handover, and the raw material for the lessons-learned phase."
+    },
+    {
+      "heading": "Why premature action hurts",
+      "paragraphs": [
+        "Two specific traps. First, premature CLEAN-UP: reimaging the host or deleting the payload before you have collected evidence erases the record of how the attacker got in and what they did -- so you cannot tell if they are still elsewhere, and you learn nothing. Second, premature or clumsy CONTAINMENT: if you noisily lock one account while the attacker holds three, you tip them off and they accelerate or go quieter. Containment is still vital and sometimes urgent (a ransomware precursor firing means contain NOW), but it is a deliberate decision made on what you know, not a reflex."
+      ]
+    },
+    {
+      "heading": "Preparation is most of the battle",
+      "paragraphs": [
+        "The quiet truth of IR: how well you respond is mostly decided BEFORE the incident. Do you have the logs (this whole range assumes you do)? Can you actually isolate a host and revoke a session quickly? Do you know who to call -- management, legal, the cloud provider? Do you have runbooks for the common incident types (the rest of this tier)? Are backups protected and tested? Preparation is unglamorous and it is where you win or lose, because in the first hour you will only be as fast and calm as your preparation lets you be."
+      ]
+    },
+    {
+      "heading": "Writing the first-hour runbook",
+      "steps": [
+        "Identification: how you confirm a true incident and open the timeline.",
+        "Initial scope: the accounts, hosts and sources to check first.",
+        "Preservation: what to retain before anything changes.",
+        "Containment decision: the criteria for acting now versus watching, and the one exception (recovery-inhibition / encryption-imminent = contain immediately)."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The lifecycle answer",
+      "answer": "Preparation (before: logging, access, runbooks, contacts), Identification (confirm and scope a real incident), Containment (stop spread without tipping off the attacker or destroying evidence), Eradication (remove access and tools), Recovery (restore and verify), and Lessons Learned (improve). Each phase exists because skipping it causes a specific later failure."
+    },
+    {
+      "question": "The first-hour answer",
+      "answer": "Before touching systems: record the start and open a timeline, confirm it is a true positive, scope what is visible (accounts/hosts/sources), and preserve the relevant logs and host state. The first hour is mostly understanding and preserving, not fixing."
+    },
+    {
+      "question": "The premature-action answer",
+      "answer": "Premature clean-up (reimaging/deleting the payload) erases how the attacker got in and what they did, so you cannot tell if they are still elsewhere; premature or noisy containment tips off an attacker who holds more than you have found. Containment stays vital but is a deliberate decision on what you know -- except a recovery-inhibition/encryption-imminent signal, which means contain now."
+    },
+    {
+      "question": "The preparation answer",
+      "answer": "Logging coverage, the ability to isolate hosts and revoke sessions quickly, known contacts (management, legal, provider), runbooks for common incident types, and protected/tested backups. Response quality is mostly decided before the incident, because in the first hour you are only as fast and calm as your preparation allows."
+    }
+  ]
+}

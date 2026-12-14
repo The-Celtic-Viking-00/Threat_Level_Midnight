@@ -1,0 +1,79 @@
+{
+  "module": "R23",
+  "minutes": 95,
+  "objective": "By the end you can respond to an intrusion that entered through a trusted third party -- the vendor/MSP compromise from P27. This IR is distinctive because the root cause lives in someone else's environment: you only partly control the response, key facts are held by the vendor, and you must contain LEGITIMATE access without necessarily being able to end the business relationship. You will work a benign third-party-breach scenario and learn to contain trusted access, coordinate a response you do not fully own, and handle the standing access going forward.",
+  "attack": {
+    "goal": "Work a benign third-party-breach scenario in your OWN lab.",
+    "steps": [
+      "Note the vendor account, its access path and time.",
+      "Reproduce P27 benignly: a lab 'vendor' account used anomalously (new location, out-of-scope activity).",
+      "Treat it as a confirmed compromise that entered via the vendor's legitimate access.",
+      "Plan the response, including what you coordinate with the vendor, through the questions below."
+    ],
+    "tooling": "T1199, T1078.004"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "When an attacker reaches you through a compromised vendor, MSP or partner (P27), the incident spans two organisations, and you control only your half. ATT&CK: Trusted Relationship (T1199) and Valid Accounts: Cloud (T1078.004). Three things make it hard: the ROOT CAUSE is in the vendor's environment (you may never see how they were breached), the ACCESS you must contain is legitimate (the vendor is supposed to have it), and the FACTS you need (what the attacker did on the vendor side, when, how) are held by someone else whose priorities and timeline differ from yours.",
+        "So this IR adds a coordination dimension to the usual contain-eradicate-recover. You act decisively on YOUR side to contain the trusted access, while working with the vendor to understand the root cause and to ensure they have evicted the attacker before you re-enable anything."
+      ]
+    },
+    {
+      "heading": "Containing trusted access",
+      "steps": [
+        "SUSPEND the third party's access immediately -- disable the vendor accounts, revoke their sessions/keys, and cut their connection paths. Legitimate access that is being abused must be stopped even though it is 'supposed' to be there.",
+        "Scope what the trusted access reached on YOUR side (R13): the vendor account's activity, anything it created, anywhere it pivoted. Treat the vendor account as a compromised identity (R15).",
+        "Preserve your-side evidence of what came through the trusted relationship.",
+        "Do NOT simply re-enable the vendor to 'keep things working' -- their access is the attack path until proven safe."
+      ],
+      "tip": "Suspending a vendor's access can disrupt a service you depend on, creating pressure to leave it on. Resist that the same way you resist delaying a signing-key revocation: the trusted access is the live attack path."
+    },
+    {
+      "heading": "Responding with partial information",
+      "paragraphs": [
+        "A reality of third-party IR: you must act decisively on incomplete facts, because the vendor controls the other half of the story. Do not wait for the vendor's full report to contain -- contain on what YOU can see (the anomalous use of their access, P27) and widen scope on your side independently. Where facts are missing, make conservative assumptions: assume the trusted access was fully abused unless the vendor can evidence otherwise. Your timeline and the vendor's will not match; protect your organisation on your own schedule."
+      ]
+    },
+    {
+      "heading": "Coordinating with the vendor",
+      "paragraphs": [
+        "The coordination work, which is as much communication as technical: establish a contact and channel with the vendor's security team; ask the specific questions your response needs (what was accessed, when did the compromise start -- which sets how far back YOU must hunt, is their attacker evicted); and crucially, do not re-enable their access until they can demonstrate they have contained their side. Understand their incident may be large (an MSP breach affects many customers) and slow. Leadership and legal (R25) will often own the formal relationship and any contractual/notification aspects; as the responder you drive the technical coordination and translate it into actions on your side."
+      ]
+    },
+    {
+      "heading": "Handling standing access going forward",
+      "paragraphs": [
+        "The recovery and lessons question: what happens to the vendor's access after the incident? Re-enable only once their side is contained and verified, and take the opportunity to REDUCE the standing access that made this possible -- move to least-privilege and just-in-time access (the P27 control), add the per-vendor monitoring you learned to hunt with, and reassess whether the relationship meets your security requirements. The incident is also evidence for the broader lesson that third-party access is attack surface to be governed, not granted-and-forgotten."
+      ]
+    },
+    {
+      "heading": "Writing the runbook",
+      "steps": [
+        "Containment: suspend the vendor's access, scope what it reached on your side, treat the vendor account as compromised, preserve evidence.",
+        "Partial-information stance: contain on what you can see; assume full abuse of the trusted access until the vendor evidences otherwise.",
+        "Vendor coordination: contact and channel, the specific questions to ask, and no re-enablement until their side is verified contained.",
+        "Going forward: least-privilege/just-in-time access, per-vendor monitoring, relationship reassessment; leadership/legal own the formal relationship."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The containment answer",
+      "answer": "Immediately suspend the third party's access -- disable their accounts, revoke sessions/keys, cut connection paths -- even though the access is legitimate, because it is the live attack path; then scope what it reached on your side and treat the vendor account as a compromised identity (R15). Do not re-enable to 'keep things working' until it is proven safe."
+    },
+    {
+      "question": "The partial-information answer",
+      "answer": "Act decisively on what you can see (the anomalous use of the vendor's access) without waiting for the vendor's full report, widen scope on your side independently, and make conservative assumptions -- assume the trusted access was fully abused unless the vendor can evidence otherwise. Your timeline and theirs will not match; protect your organisation on your own schedule."
+    },
+    {
+      "question": "The standing-access answer",
+      "answer": "Re-enable the vendor's access only once their side is contained and verified, and use the incident to reduce the standing access that enabled it -- move to least-privilege/just-in-time, add per-vendor monitoring, and reassess whether the relationship meets your security requirements."
+    },
+    {
+      "question": "The coordination answer",
+      "answer": "The incident spans two organisations and you control only your half, so you establish a security contact/channel with the vendor, ask the specific questions your response needs (what was accessed, when the compromise started -- setting how far back you hunt, whether their attacker is evicted), and withhold re-enabling access until they demonstrate containment, while leadership/legal own the formal relationship."
+    }
+  ]
+}

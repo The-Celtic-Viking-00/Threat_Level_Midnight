@@ -1,0 +1,95 @@
+{
+  "module": "R20",
+  "minutes": 100,
+  "objective": "By the end you can respond to a compromised CI/CD pipeline or signing key -- the incident behind module C24 and the 2026 HashiCorp CI key exposure. This is a different shape of IR because the blast radius extends OUTSIDE your organisation: anything signed with a leaked key, and everyone who trusts it, is affected. You will work a benign CI-compromise scenario and learn to contain, determine the full (including downstream) blast radius, restore trust through revocation and re-signing, and handle the hard reality that this incident can require notifying external parties.",
+  "attack": {
+    "goal": "Set up a benign CI-compromise scenario in your OWN lab pipeline.",
+    "steps": [
+      "Note the pipeline, key and time.",
+      "Reproduce C24 benignly: a test signing key and secret accessed/used from an unusual context in your lab pipeline.",
+      "Treat it as a confirmed CI/signing-key compromise.",
+      "Run the response, including the downstream considerations."
+    ],
+    "tooling": "T1195.002, T1552.004"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "A CI/CD compromise -- especially a leaked SIGNING key -- is a supply-chain incident, and supply-chain incidents break the usual boundary of IR: your response has to account for people OUTSIDE your organisation who trust what you build. If an attacker holds your signing key, they can sign malicious artefacts that your customers and downstream systems will accept as genuine. ATT&CK: Compromise Software Supply Chain (T1195.002) and Unsecured Credentials: Private Keys (T1552.004).",
+        "So the response has an extra dimension beyond contain-eradicate-recover: TRUST. You must not only remove the attacker, but restore the trustworthiness of your signed artefacts and your pipeline -- and tell those who relied on them. This is where IR meets responsibility to others."
+      ]
+    },
+    {
+      "heading": "Containment: stop the bleeding",
+      "steps": [
+        "Immediately REVOKE the compromised signing key and any exposed secrets/credentials so they can no longer be used.",
+        "Freeze or lock down the pipeline to stop further builds/signings until it is known clean -- a compromised pipeline producing more artefacts makes the blast radius grow.",
+        "Disable the compromised principals/tokens/runners (identity and cloud IR apply).",
+        "Preserve evidence of what the attacker accessed and signed."
+      ],
+      "tip": "Revoking a signing key is disruptive (legitimate things that depend on it stop validating), which creates pressure to delay -- resist it. A still-valid compromised key is an open door for signing malicious software; revocation is urgent despite the disruption."
+    },
+    {
+      "heading": "Determining blast radius -- including downstream",
+      "paragraphs": [
+        "The defining task: figure out everything the compromise can affect. Internally: what the exposed secrets could reach. Externally and more importantly: WHAT was signed with the compromised key during the exposure window, and WHO consumes artefacts signed with it. Audit the signing activity over the exposure period to find any malicious artefact the attacker may have signed, and enumerate the downstream consumers (customers, dependent systems) who trust the key. The blast radius is not just your estate; it is everyone in your trust chain."
+      ],
+      "queries": [
+        {
+          "label": "Everything signed during the exposure window",
+          "query": "metadata.product_event_type = /(sign|Sign|signing)/ nocase",
+          "explain": [
+            {
+              "part": "product_event_type = /(sign|signing)/",
+              "meaning": "All signing operations. Scope to the exposure window and review each: legitimate release signings are expected; a signing outside the normal release process (C24) during the window is a candidate malicious artefact that downstream consumers may have trusted."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Restoring trust",
+      "steps": [
+        "Rotate to a NEW signing key and re-sign the legitimate artefacts with it.",
+        "Publish the revocation of the old key so downstream systems stop trusting anything signed with it.",
+        "Identify and withdraw/flag any malicious artefacts signed during the window.",
+        "Harden the pipeline (the C24 controls) before resuming: tighter secret access, signing restricted to the release job, runner/token hygiene."
+      ],
+      "tip": "Trust restoration is the part unique to supply-chain IR. Removing the attacker is necessary but not sufficient -- until the old key is revoked and legitimate artefacts re-signed, your consumers are still exposed to anything the attacker signed."
+    },
+    {
+      "heading": "Notifying downstream",
+      "paragraphs": [
+        "The hard reality: this incident can require telling external parties -- customers and downstream consumers -- that a signing key was compromised and what they should do (stop trusting the old key, update, verify). That is a leadership, legal and communications decision (R25), but as the responder you provide the technical basis: what was exposed, what might have been signed, what consumers need to do to be safe. Supply-chain incidents are where an organisation's responsibility extends beyond its own walls, and handling that transparently is both an obligation and a matter of trust."
+      ]
+    },
+    {
+      "heading": "Writing the runbook",
+      "steps": [
+        "Containment: revoke the key and secrets, freeze the pipeline, disable compromised principals, preserve evidence.",
+        "Blast radius: audit everything signed in the exposure window; enumerate downstream consumers.",
+        "Trust restoration: new key, re-sign legitimate artefacts, publish revocation, withdraw malicious artefacts, harden the pipeline.",
+        "Downstream notification: the technical basis you provide leadership/legal for telling external consumers."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The first-priority answer",
+      "answer": "Immediately revoke the compromised signing key and exposed secrets and freeze the pipeline -- a still-valid compromised key is an open door for signing malicious software, so revocation is urgent despite its disruption, and a compromised pipeline producing more artefacts makes the blast radius grow."
+    },
+    {
+      "question": "The blast-radius answer",
+      "answer": "Internally, what the exposed secrets could reach; externally and crucially, what was signed with the key during the exposure window (audit signing activity for malicious artefacts) and who downstream consumes artefacts signed with it. The blast radius extends to everyone in your trust chain, not just your estate."
+    },
+    {
+      "question": "The trust answer",
+      "answer": "Rotate to a new signing key and re-sign legitimate artefacts, publish the revocation so downstream systems stop trusting the old key, withdraw/flag any malicious artefacts signed in the window, and harden the pipeline before resuming. Removing the attacker is necessary but not sufficient -- until the key is revoked and artefacts re-signed, consumers stay exposed."
+    },
+    {
+      "question": "The downstream answer",
+      "answer": "A leaked signing key means external customers and downstream systems trust artefacts the attacker could have signed, so they must be told to stop trusting the old key, update and verify. It is a leadership/legal/comms decision (R25) for which the responder supplies the technical basis -- supply-chain incidents extend responsibility beyond the organisation's own walls."
+    }
+  ]
+}

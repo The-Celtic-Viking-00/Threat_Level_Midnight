@@ -1,0 +1,76 @@
+{
+  "module": "R27",
+  "minutes": 120,
+  "objective": "By the end you can LEAD the response to a realistic incident that spans identity, endpoint and cloud at once -- the capstone of the IR tier and a direct rehearsal for the principal-responder role you are aiming at. This is a NO-WALKTHROUGH tabletop: you get the scenario, the telemetry you would have, and a goal, plus method and progressive hints -- but not the answers. The full approach is in the answer key, to read only after you have worked it. It integrates every skill in this tier: lifecycle, scoping, evidence, the domain runbooks, decisions, and communications.",
+  "attack": {
+    "goal": "Run this as a tabletop in your OWN lab; reproduce only benign scenario conditions if you build it out.",
+    "steps": [
+      "The scenario (fictional): a help-desk MFA reset on a finance user (identity), followed within the hour by an RMM tool on that user's workstation (endpoint), then a new cloud access key and bulk reads from a data store (cloud), and finally a shadow-copy deletion on a file server (ransomware precursor).",
+      "You have: Entra/Okta logs, Sysmon, and CloudTrail -- the telemetry from across the range.",
+      "Goal: lead the full response -- identify and scope, contain in the right order, eradicate, recover, and run the parallel tracks -- and write the plan-of-action.",
+      "Work it yourself first. Use the hints if stuck. Read the answer key only after you have a plan."
+    ],
+    "tooling": "T1656, T1486, T1078.004"
+  },
+  "sections": [
+    {
+      "heading": "The scenario",
+      "paragraphs": [
+        "You are the incident lead. Over roughly ninety minutes, your telemetry has shown: (1) a help-desk MFA reset and new-factor enrolment on a finance user, then a sign-in from an unfamiliar country; (2) on that user's workstation, a legitimate RMM tool installed and launched; (3) in the cloud, a new access key created under a service principal and a burst of large reads from a data store; (4) on a file server, a shadow-copy deletion. The business is awake and asking questions. Lead the response.",
+        "This is deliberately multi-domain and time-pressured, like the real campaigns in the P-tier (it resembles a Scattered-Spider-to-ransomware chain, P21). No single runbook covers it; you must integrate several."
+      ]
+    },
+    {
+      "heading": "Method (the shape of a good response)",
+      "steps": [
+        "Identify and open the incident: confirm it is real, start the timeline and incident log (R12).",
+        "Scope across all three domains before containing: pivot by account, source, host and time to find the full footprint -- do not assume the four observations are the whole of it (R13).",
+        "Contain in a deliberate order driven by urgency and by denying the attacker a surviving foothold (see hints).",
+        "Preserve evidence as you go, cloud included -- snapshot before you remediate (R14/R24).",
+        "Eradicate across domains using the matching runbooks (identity R15, endpoint R22, cloud R19), closing the entry point.",
+        "Run the parallel tracks: the ransom/decision framing if it comes to it (R17), and communications/legal/notification throughout (R25).",
+        "Recover safely and then run the after-action review (R16 recovery discipline, R26)."
+      ]
+    },
+    {
+      "heading": "Progressive hints",
+      "paragraphs": [
+        "Hint 1 -- urgency: one of the four observations is an encryption-imminent signal. The shadow-copy deletion (R16/P22) means you may be minutes from ransomware on that file server. That urgency reorders your containment: isolate the file server NOW even as you work the rest.",
+        "Hint 2 -- order of containment: contain so the attacker cannot react from a surviving foothold. That usually means moving on all known footholds close together -- revoke the identity's sessions/tokens AND disable the cloud key AND isolate the hosts in a tight window, rather than one at a time over hours (R13 convergence, R15/R19 containment).",
+        "Hint 3 -- scope wider than the four events: an MFA reset, RMM, a cloud key and a shadow deletion are four STAGES; scope each domain for what else the attacker did (other hosts the RMM reached, other cloud actions by the key, other accounts from the attacker's IP).",
+        "Hint 4 -- the tracks run in parallel: while you contain, leadership/legal need to be engaged (data was read in the cloud -- a possible data-theft notification question, R18/R25), and a legal hold should be triggered early."
+      ],
+      "tip": "If you feel overwhelmed, that is the realistic part. The lead's job is not to do everything personally but to drive the lifecycle, keep the timeline, make the containment-order call, and run the tracks in parallel. Structure beats heroics."
+    },
+    {
+      "heading": "How to assess your plan",
+      "paragraphs": [
+        "After you have written your plan-of-action, compare it to the answer key below on these points: did you treat the shadow-copy deletion as the urgent signal? Did you scope all three domains before declaring containment complete? Did you contain the footholds close together rather than serially? Did you preserve cloud evidence before remediating? Did you map each domain to its eradication runbook and close the entry point (the help-desk process that enabled the MFA reset)? Did you run communications, legal hold and the data-theft notification question in parallel, not after? And did you end with recovery discipline and an after-action review? A strong response is judged by coverage and order, not by any single clever query."
+      ]
+    },
+    {
+      "heading": "Debrief",
+      "paragraphs": [
+        "The meta-lesson of the whole IR tier: real incidents do not arrive as one tidy category. They span domains, they are time-pressured, and they demand that you integrate identity, endpoint and cloud response while running the human tracks alongside. Everything in this tier -- the lifecycle, scoping, evidence, the domain runbooks, the decision frameworks, and communications -- exists to be combined under pressure, which is exactly what the principal-responder role you are heading toward requires. If you can lead this scenario, you can lead the real thing."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The spread answer",
+      "answer": "It starts at the help desk (identity: MFA reset and new-factor enrolment on the finance user, then a foreign sign-in) and spreads to the endpoint (RMM on the user's workstation), the cloud (a new access key and bulk data reads), and a file server (shadow-copy deletion). But those four are stages, not the full footprint -- you must scope each domain (other hosts the RMM reached, other cloud actions by the key, other accounts from the attacker's IP) before declaring the spread known."
+    },
+    {
+      "question": "The containment-order answer",
+      "answer": "Treat the shadow-copy deletion as encryption-imminent and isolate that file server immediately; then contain all known footholds close together -- revoke the identity's sessions/tokens, disable the cloud key, and isolate the hosts in a tight window -- so the attacker cannot react and continue from a surviving foothold. Urgency reorders the usual deliberate pace, and simultaneous containment beats serial."
+    },
+    {
+      "question": "The parallel-tracks answer",
+      "answer": "Run them alongside the technical response, not after: engage leadership and legal early, trigger a legal hold, and treat the cloud bulk reads as a possible data-theft notification question (R18/R25); keep communications disciplined (single source of truth, confirmed facts, designated spokespeople). The decision framing (R17) applies only if it reaches a ransom question. The lead keeps these tracks moving in parallel with containment and eradication."
+    },
+    {
+      "question": "The drive-to-closure answer",
+      "answer": "Preserve evidence (snapshot cloud resources before remediating, R24), eradicate across domains with the matching runbooks (identity R15, endpoint R22, cloud R19) and close the entry point (the help-desk verification process that enabled the MFA reset), then recover with discipline (R16: eradicate before recover, staged monitored restore) and verify no foothold remains, and finally run a blameless after-action review (R26) that turns the incident into detection, control and process improvements. Coverage and order, not a single clever query, make a strong response."
+    }
+  ]
+}

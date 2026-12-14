@@ -1,0 +1,86 @@
+{
+  "module": "R13",
+  "minutes": 100,
+  "objective": "By the end you can take a single alert and scope the whole incident around it -- the skill that decides whether your response actually works. Contain too narrowly (one account when the attacker holds three) and the intrusion survives your response; scope too widely (declare half the company compromised) and you drown. You will work a benign multi-stage incident in your lab and learn the disciplined pivots that reveal the full footprint: by account, by source, by host, and by time.",
+  "attack": {
+    "goal": "Set up a benign multi-stage incident in your OWN lab.",
+    "steps": [
+      "Note the time and the starting alert.",
+      "Create a small chain across two lab accounts and two hosts (for example: compromised account A signs in anomalously, runs a process on host 1, then account B is used on host 2), all benign.",
+      "Begin knowing ONLY the starting alert (account A's login).",
+      "Scope outward from there using the pivots below until you have the whole footprint."
+    ],
+    "tooling": "T1078.004, T1190"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "An alert is a single point; an incident is everything connected to it. Scoping is the investigative work of expanding from that one point to the full set of compromised accounts, hosts, resources and the time window involved. It matters because containment and eradication can only succeed if they cover the WHOLE footprint. The classic failure is scoping too narrowly -- you lock the one account in the alert, feel done, and the attacker simply continues from the two accounts and the cloud key you never found.",
+        "The opposite failure is also real: over-scoping, where every faint anomaly gets swept in, the incident balloons, and the response becomes unmanageable and loses credibility. Good scoping is disciplined expansion -- follow the EVIDENCE outward, pivot by pivot, and stop when the pivots stop producing new compromised entities."
+      ]
+    },
+    {
+      "heading": "The core pivots",
+      "steps": [
+        "Pivot by ACCOUNT: for the compromised account, pull everything it did everywhere -- all logins, all hosts, all cloud actions. Each new host or resource it touched is a scoping lead.",
+        "Pivot by SOURCE: take the attacker's source IP(s)/ASN and find every account and system that source touched. One attacker IP often reveals other accounts they used.",
+        "Pivot by HOST: for each involved host, find every account that logged in and every process and connection around the incident time. A second compromised account often shows up here.",
+        "Pivot by TIME: bracket the incident window and look for other anomalies in it. Attackers do many things close together; the time window is a powerful net."
+      ],
+      "tip": "Scoping is iterative. Each pivot yields new entities (an account, an IP, a host); feed each new entity back through the other pivots until nothing new appears. That convergence is how you know you are near complete."
+    },
+    {
+      "heading": "Hunt: a scoping pivot in practice",
+      "queries": [
+        {
+          "label": "Everything a source IP touched",
+          "query": "principal.ip = /ATTACKER_IP/ AND (metadata.event_type = \"USER_LOGIN\" OR metadata.event_type = \"PROCESS_LAUNCH\")",
+          "explain": [
+            {
+              "part": "principal.ip = /ATTACKER_IP/",
+              "meaning": "The attacker's source address (replace with the real one). Pulling every event from it reveals accounts and hosts beyond the one in the original alert."
+            },
+            {
+              "part": "USER_LOGIN OR PROCESS_LAUNCH",
+              "meaning": "Both authentications and executions from that source. Read principal.user.userid and principal.hostname from results -- each new value is a newly scoped entity to pivot on next."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Knowing when scoping is enough",
+      "paragraphs": [
+        "You have scoped enough when the pivots converge -- when following your known accounts, IPs, hosts and time window stops surfacing new compromised entities. That is the signal to move to containment, because you can now contain the whole footprint at once (which matters: containing all of it together denies the attacker a surviving foothold to react from). Perfect certainty is not available; you are looking for the point where diligent pivoting yields nothing new, documented so you can defend the scope decision."
+      ]
+    },
+    {
+      "heading": "Writing the scoping investigation",
+      "steps": [
+        "The starting alert and what it alone told you.",
+        "Each pivot performed (account, source, host, time) and what new entity it revealed.",
+        "The converged footprint: the full list of compromised accounts, hosts and resources, and the time window.",
+        "The containment plan that covers that whole footprint simultaneously."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The footprint answer",
+      "answer": "Expand from the one alert by following evidence outward with repeated pivots -- by account, source, host and time -- feeding each newly revealed entity back through the pivots until no new compromised entity appears. The incident is everything connected to the alert, not the alert alone."
+    },
+    {
+      "question": "The pivots answer",
+      "answer": "By account (everything the account did everywhere), by source IP/ASN (every account and system that source touched), by host (every account and process around the incident time), and by time (other anomalies in the incident window). Each surfaces entities the others miss."
+    },
+    {
+      "question": "The completeness answer",
+      "answer": "When the pivots converge -- diligent pivoting on all known accounts, IPs, hosts and the time window stops surfacing new compromised entities. That convergence (documented, since perfect certainty is unavailable) is the signal to contain the whole footprint at once."
+    },
+    {
+      "question": "The scoping-failure answer",
+      "answer": "Too narrow: you contain part of the footprint (one account of three, missing a cloud key), the intrusion survives your response, and the attacker continues. Too wide: every faint anomaly is swept in, the incident balloons, response becomes unmanageable and loses credibility. Good scoping is disciplined, evidence-led expansion."
+    }
+  ]
+}

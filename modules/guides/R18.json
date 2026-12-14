@@ -1,0 +1,90 @@
+{
+  "module": "R18",
+  "minutes": 100,
+  "objective": "By the end you can respond to data-theft extortion -- the encryptionless model from P23, where the attacker steals data and threatens to leak it. The response is fundamentally different from ransomware: the systems still work, backups do not help, and the whole game is understanding exactly WHAT LEFT, because that drives notification, legal duties and disclosure management. You will work a benign data-theft scenario and learn to scope the loss precisely and to reason about what can still be contained once data is gone.",
+  "attack": {
+    "goal": "Set up a benign data-theft scenario in your OWN lab.",
+    "steps": [
+      "Note the account, store and time.",
+      "Reproduce the P23 pattern benignly: a valid account reads bulk benign data from an unusual context and stages it to a lab bucket.",
+      "Treat it as a confirmed data-theft incident.",
+      "Run the response focused on scoping exactly what was accessed and exfiltrated."
+    ],
+    "tooling": "T1567.002, T1657"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "In a data-theft extortion incident the attacker's leverage is disclosure: they hold your data and threaten to publish it. Nothing is encrypted; your systems run normally. That makes this feel less urgent than ransomware, which is a trap -- the damage (a breach of sensitive data) is already done and expanding in the legal and reputational sense. ATT&CK: Exfiltration to Cloud Storage (T1567.002) and extortion / Financial Theft (T1657).",
+        "The response centres on one question that ransomware response does not emphasise: EXACTLY what data was accessed and exfiltrated? Because the consequences -- who must be notified, which regulations apply, what the organisation must disclose -- all depend on the precise scope of the data loss. Getting that scope right, with evidence, is the core of this incident type."
+      ]
+    },
+    {
+      "heading": "Containment: what is still possible",
+      "paragraphs": [
+        "Be honest about what containment can and cannot do once data has left. You CANNOT un-send exfiltrated data -- it is gone. What you CAN do: close the access path so no MORE leaves (disable the account, revoke sessions and keys, fix the exposed service), and preserve evidence of what happened. So containment here is about stopping continuation and preserving the record, not about recovery. Treating the systems as 'fine because they still work' while leaving the access path open lets the attacker take more."
+      ],
+      "steps": [
+        "Close the access path: disable the compromised account, revoke sessions/keys, fix the entry point.",
+        "Stop further egress: block the exfil destination and the attacker's sources where possible.",
+        "Preserve the evidence of access and exfiltration (R14) -- it is the basis for scoping."
+      ]
+    },
+    {
+      "heading": "Scoping what left -- the core task",
+      "paragraphs": [
+        "This is the heart of the incident. Reconstruct, as precisely as the evidence allows, which data the attacker accessed and which they exfiltrated. Use the access logs (which datasets/objects the account read), the egress evidence (volumes and destinations), and the volume baselines (A31) to bound it. The output is a defensible statement of the data at risk: which records, which data subjects, how sensitive. Where you cannot be precise, you must bound it (a range, a worst case) because notification decisions cannot wait for perfect certainty."
+      ],
+      "queries": [
+        {
+          "label": "What the account read and exfiltrated",
+          "query": "principal.user.userid = /SUSPECT_USER/ nocase AND metadata.product_event_type = /(select|export|getobject|download|PutObject|CopyObject)/ nocase",
+          "explain": [
+            {
+              "part": "principal.user.userid = /SUSPECT_USER/",
+              "meaning": "Scope to the compromised account."
+            },
+            {
+              "part": "product_event_type = /(select|export|getobject|download|PutObject|CopyObject)/",
+              "meaning": "Both the READS (what they accessed: select/export/GetObject/download) and the WRITES out (what they exfiltrated: PutObject/CopyObject). target.resource.name lists the datasets/objects; network.sent_bytes bounds the volume. Together these scope the loss."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Why scope drives everything",
+      "paragraphs": [
+        "The reason scoping is the core task: the entire downstream response is a function of what left. Notification obligations (which customers, which individuals) depend on whose data it was. Regulatory duties (and their deadlines) depend on the type and volume of data and the jurisdictions involved. The disclosure and reputational strategy depends on the sensitivity. Legal counsel needs the precise scope to advise. A responder who delivers a vague 'some data may have been taken' leaves the organisation unable to meet its obligations; a responder who delivers an evidence-backed scope enables the right, lawful response. This is where technical rigour directly serves legal and business outcomes."
+      ]
+    },
+    {
+      "heading": "Writing the runbook",
+      "steps": [
+        "Containment: close the access path and stop further egress; accept that sent data cannot be recalled; preserve evidence.",
+        "Scoping: reconstruct what was accessed and exfiltrated from access logs, egress evidence and volume baselines; bound it where precision is impossible.",
+        "Handover to legal/leadership: the evidence-backed data-at-risk statement that drives notification and disclosure.",
+        "Lesson: for data theft, scope IS the response; invest in the data-access and egress telemetry that makes precise scoping possible."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The difference answer",
+      "answer": "The systems still work and backups do not help, so recovery is not the goal; the harm is disclosure of stolen data, which is already done and expanding legally/reputationally. The response centres on scoping exactly what left, which drives notification, legal duties and disclosure -- not on restoration."
+    },
+    {
+      "question": "The scoping answer",
+      "answer": "Reconstruct precisely which data was accessed (read logs: select/export/GetObject/download) and which was exfiltrated (writes out: PutObject/CopyObject, egress volume), using target.resource.name for datasets and network.sent_bytes plus volume baselines (A31) to bound it. Produce a defensible data-at-risk statement; bound it as a range/worst case where precision is impossible."
+    },
+    {
+      "question": "The obligations answer",
+      "answer": "Notification (which customers/individuals), regulatory duties and deadlines, and disclosure/reputational strategy all depend on whose data, what type, how much, and which jurisdictions -- so an evidence-backed scope enables a lawful, correct response, while a vague 'some data may have been taken' leaves the organisation unable to meet its obligations."
+    },
+    {
+      "question": "The containment answer",
+      "answer": "You cannot recall exfiltrated data -- it is gone. You can close the access path (disable the account, revoke sessions/keys, fix the entry point), stop further egress (block destination and sources), and preserve evidence. Containment here stops continuation and preserves the record rather than achieving recovery."
+    }
+  ]
+}

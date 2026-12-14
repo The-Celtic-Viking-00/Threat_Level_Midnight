@@ -1,0 +1,80 @@
+{
+  "module": "R14",
+  "minutes": 95,
+  "objective": "By the end you can collect and preserve incident evidence so it stays trustworthy and useful -- the phase that, done badly, quietly ruins investigations. You will learn the order of volatility (why memory before disk before archived logs), how to preserve evidence against tampering (including the attacker's own log-clearing), what collection means for cloud resources, and why chain of custody and a precise timeline matter even when the only audience is your own team. You practise on a benign lab host and cloud account.",
+  "attack": {
+    "goal": "Practise collection on a benign lab host and cloud account.",
+    "steps": [
+      "Note the host, account and time.",
+      "On a lab host, practise capturing the volatile-first set: current processes and network connections, then relevant files/logs. Use read-only methods that do not alter the system.",
+      "In the lab cloud account, practise taking a snapshot of a volume/instance and exporting the relevant CloudTrail window.",
+      "Record each collection step with a timestamp and who did it -- your chain of custody.",
+      "Review the collected set against the questions below."
+    ],
+    "tooling": "T1070.001, T1070.004"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Evidence is the raw material of everything else in IR -- scoping, eradication, lessons, and any legal or regulatory follow-up. Two things threaten it: volatility (some evidence vanishes quickly) and tampering (the attacker may be actively destroying it -- the log-clearing you hunted in the LOTL module is Indicator Removal, T1070). Good collection races the first and defends against the second.",
+        "The guiding principle is the ORDER OF VOLATILITY: collect the most perishable evidence first. Memory and live network connections disappear the instant a machine is powered off or a session ends; disk contents survive a bit; archived logs in your SIEM survive longest (if protected). So you collect in that order -- volatile to durable -- to lose the least."
+      ]
+    },
+    {
+      "heading": "The order of volatility",
+      "steps": [
+        "Most volatile first: running processes, open network connections, logged-on sessions, memory -- gone on power-off.",
+        "Then: the live file system -- recently modified files, temp folders, the artifacts your hunts pointed to.",
+        "Then: local logs on the host.",
+        "Most durable: centralised logs in your SIEM and cloud audit trails -- durable IF you have protected them (the attacker cannot reach your separate logging account)."
+      ],
+      "tip": "This is also an argument for centralised logging: a log shipped off the host in real time already survived the attacker's log-clearing and the machine's power state. The SIEM is your most durable evidence store, which is why protecting it (module C28) matters so much."
+    },
+    {
+      "heading": "Preserving against tampering",
+      "paragraphs": [
+        "Preservation means making the evidence trustworthy and unchangeable from the moment you collect it. Capture to a separate, controlled location, not back onto the affected system. Record cryptographic hashes of collected files so you can prove they have not changed. For logs, rely on your protected central store with integrity validation (C28). And remember the attacker's incentive to destroy: the SYSTEM_AUDIT_LOG_WIPE events and wevtutil/Clear-EventLog activity you hunt are attempts to erase exactly what you are trying to preserve -- another reason durable off-host logging wins."
+      ]
+    },
+    {
+      "heading": "Evidence in the cloud",
+      "paragraphs": [
+        "Cloud evidence is its own skill (expanded in module R24). The essentials: SNAPSHOT volumes and instances before you change or terminate them -- a snapshot is a preserved point-in-time copy you can investigate at leisure. Export the relevant CLOUDTRAIL window, which is your authoritative record of API activity. Capture the state of identity objects (keys, roles, grants) involved. And do it BEFORE remediation, because terminating a compromised instance without snapshotting it destroys the memory and disk evidence just as surely as pulling the plug on a physical host."
+      ]
+    },
+    {
+      "heading": "Chain of custody and the timeline",
+      "paragraphs": [
+        "Even for a purely internal response, two records matter. Chain of custody -- who collected what, when, from where, and where it has been since -- keeps evidence credible and is essential if the incident ever becomes legal or regulatory. The TIMELINE -- a time-ordered record of attacker actions and your response actions -- is the spine of the whole investigation; it is how you understand sequence, prove scope, and brief others. Note that UDM keeps two timestamps, event_timestamp (when it happened) and ingested_timestamp (when you received it); use event_timestamp for the attacker timeline, and be aware of any gap between them."
+      ]
+    },
+    {
+      "heading": "Writing the collection plan",
+      "steps": [
+        "Host: the volatile-first collection order and the read-only methods for each.",
+        "Cloud: snapshots to take and the CloudTrail/identity state to export, before remediation.",
+        "Preservation: separate storage, hashing, protected central logs.",
+        "Records: the chain-of-custody log and the master timeline."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The volatility answer",
+      "answer": "Collect most-perishable first: running processes/connections/sessions/memory (gone on power-off), then the live file system, then local logs, then durable centralised SIEM and cloud audit logs. Volatile-to-durable order loses the least evidence."
+    },
+    {
+      "question": "The preservation answer",
+      "answer": "Capture to a separate controlled location (not the affected system), hash collected files to prove they are unchanged, and rely on protected central logs with integrity validation -- defending against the attacker's own log-clearing (SYSTEM_AUDIT_LOG_WIPE / wevtutil / Clear-EventLog), which targets exactly what you are preserving."
+    },
+    {
+      "question": "The cloud answer",
+      "answer": "Snapshot volumes/instances before changing or terminating them, export the relevant CloudTrail window (the authoritative API record), and capture involved identity objects -- all BEFORE remediation, because terminating a compromised instance without a snapshot destroys its memory and disk evidence like pulling the plug."
+    },
+    {
+      "question": "The custody-and-timeline answer",
+      "answer": "Chain of custody (who collected what, when, from where, kept where) keeps evidence credible and is essential if the incident becomes legal/regulatory; the timeline (attacker and response actions in time order, using event_timestamp) is the investigation's spine for understanding sequence, proving scope and briefing others."
+    }
+  ]
+}

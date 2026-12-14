@@ -1,0 +1,92 @@
+{
+  "module": "R24",
+  "minutes": 95,
+  "objective": "By the end you can capture evidence from a cloud environment properly -- the cloud-specific deepening of R14, and essential for the cloud incidents (C-tier, R19). Cloud evidence has its own sources (audit trails, snapshots, identity state), its own volatility (terminate an instance and its memory and disk are gone instantly), and its own power (CloudTrail is a near-complete record of API activity). You will practise capture in your own lab account and learn to reconstruct a cloud incident from what you gathered.",
+  "attack": {
+    "goal": "Practise capture in your OWN lab account.",
+    "steps": [
+      "Note the account and time window.",
+      "Export a window of CloudTrail covering some benign lab activity you performed.",
+      "Take a snapshot of a lab EBS volume or instance.",
+      "Capture the state of a lab IAM user/role (its keys, policies, recent activity).",
+      "Use the captured evidence to reconstruct what happened, as practice."
+    ],
+    "tooling": "T1078.004, T1530"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Cloud incidents are investigated from cloud evidence, and the sources differ from on-premises. The three pillars: the AUDIT TRAIL (CloudTrail in AWS) -- a durable, near-complete log of every API call, who made it, from where, and when; SNAPSHOTS -- preserved point-in-time copies of volumes and instances you can investigate offline; and IDENTITY STATE -- the configuration of users, roles, keys and grants at the time of the incident. Each answers different questions, and together they reconstruct the incident.",
+        "Two properties to internalise. CloudTrail is your most DURABLE and authoritative evidence (if protected, C28) -- it survives the termination of the resources it describes. But the resources themselves are highly VOLATILE: terminate a compromised instance and its memory and disk vanish instantly, far more completely than powering off a physical machine. So the rule is sharper than on-prem: snapshot BEFORE you remediate, always."
+      ]
+    },
+    {
+      "heading": "The cloud evidence sources",
+      "steps": [
+        "Audit trail (CloudTrail): export the relevant time window -- the authoritative record of what was done in the account. Most durable; capture it first and it will still be there later.",
+        "Snapshots: snapshot the volumes and instances involved BEFORE changing or terminating them -- this preserves disk (and, via memory-capture tooling, potentially memory) for offline forensics.",
+        "Identity state: capture the configuration of involved IAM users, roles, keys, policies and grants -- what access existed at incident time (and what the attacker added, C23).",
+        "Supporting logs: VPC flow logs, S3 access logs, GuardDuty findings (C27) -- the network and service context."
+      ],
+      "tip": "Order mirrors volatility (R14): the live resources are the perishable evidence, so snapshot them first; CloudTrail, being durable, can be exported calmly afterward. But capture CloudTrail you depend on before any risk of tampering."
+    },
+    {
+      "heading": "Why snapshot before remediating",
+      "paragraphs": [
+        "The cloud version of 'do not pull the plug before collecting'. A common remediation for a compromised instance is to terminate it -- and termination destroys its ephemeral disk and all memory instantly and irrecoverably. If you terminate before snapshotting, you lose every trace of what the attacker did ON that instance: the processes, the staged data, the implant. So the sequence is immutable: SNAPSHOT (and ideally capture memory) FIRST, THEN remediate. A snapshot lets you terminate the live threat quickly while keeping the evidence for a calm offline investigation."
+      ]
+    },
+    {
+      "heading": "Reconstructing from CloudTrail",
+      "paragraphs": [
+        "CloudTrail is where the cloud incident timeline comes from. Each event carries the principal, the source IP, the action and the timestamp -- everything you need to order the attacker's actions. Reconstruct by scoping to the attacker's principals and source IPs (R13 pivots) and reading their actions in time order."
+      ],
+      "queries": [
+        {
+          "label": "Build the cloud timeline",
+          "query": "principal.user.userid = /SUSPECT_PRINCIPAL/ nocase OR principal.ip = /ATTACKER_IP/",
+          "explain": [
+            {
+              "part": "principal.user.userid = /SUSPECT_PRINCIPAL/ OR principal.ip = /ATTACKER_IP/",
+              "meaning": "Pull everything by the attacker's principal(s) and source(s). Order by metadata.event_timestamp and read metadata.product_event_type down the list -- that sequence IS the cloud incident timeline, from first access through each action to the objective."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "What is easily lost",
+      "paragraphs": [
+        "Know the perishable cloud evidence so you protect it deliberately: instance MEMORY and ephemeral/instance-store DISK (gone on termination), temporary STS credentials and their context (short-lived), and -- critically -- CloudTrail itself if it is not protected (an attacker who can StopLogging/DeleteTrail, C28, destroys the authoritative record). The defences are the ones you have learned: snapshot before remediation, ship CloudTrail to a separate locked account with integrity validation, and capture volatile state early. Cloud makes some evidence MORE durable (the trail) and some LESS (the resources) than on-prem; handle each accordingly."
+      ]
+    },
+    {
+      "heading": "Writing the checklist",
+      "steps": [
+        "Sources to capture: CloudTrail window, snapshots (before remediation), identity state, supporting logs.",
+        "Order: snapshot volatile live resources first; export durable CloudTrail (protected) with confidence.",
+        "Reconstruction: scope to attacker principals/IPs, order by event_timestamp, read the action sequence.",
+        "Perishables to protect: instance memory/disk, STS credentials, and CloudTrail integrity itself."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The sources answer",
+      "answer": "The audit trail (CloudTrail -- a durable, near-complete record of API calls), snapshots (point-in-time copies of volumes/instances for offline forensics), and identity state (users, roles, keys, grants at incident time), plus supporting VPC flow/S3 access logs and GuardDuty. CloudTrail is the most durable and authoritative."
+    },
+    {
+      "question": "The snapshot-first answer",
+      "answer": "Terminating a compromised instance destroys its memory and ephemeral disk instantly and irrecoverably, so you must snapshot (and ideally capture memory) BEFORE remediating -- the snapshot lets you kill the live threat quickly while preserving the evidence of what the attacker did on the instance for a calm offline investigation."
+    },
+    {
+      "question": "The reconstruction answer",
+      "answer": "Scope CloudTrail to the attacker's principals and source IPs (R13 pivots), order the events by metadata.event_timestamp, and read metadata.product_event_type down the list -- that sequence is the cloud incident timeline, from first access through each action to the objective, since every event carries principal, source, action and time."
+    },
+    {
+      "question": "The volatility answer",
+      "answer": "Easily lost: instance memory and ephemeral/instance-store disk (gone on termination), short-lived STS credentials and their context, and CloudTrail itself if unprotected (an attacker can StopLogging/DeleteTrail). Protect them by snapshotting before remediation, shipping CloudTrail to a separate locked account with integrity validation, and capturing volatile state early."
+    }
+  ]
+}

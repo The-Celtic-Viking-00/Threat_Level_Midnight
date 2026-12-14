@@ -1,0 +1,79 @@
+{
+  "module": "R25",
+  "minutes": 90,
+  "objective": "By the end you understand the non-technical half of incident response that beginners often overlook: communications, legal hold and notification. Many incidents do as much damage through botched communication -- rumour, premature statements, missed obligations -- as through the attack itself. You will work the communications dimension of a lab incident as a tabletop and learn who talks to whom, what a legal hold is and why it fires early, and how you, the technical responder, support the legal and notification work without overstepping into it.",
+  "attack": {
+    "goal": "Work the communications dimension as a tabletop on a lab incident.",
+    "steps": [
+      "Take a lab incident with a clear timeline and scope (from any earlier module).",
+      "Identify the parties who would need to communicate: responders, leadership, legal, affected teams, and potentially external parties.",
+      "Reason through the communications, legal-hold and notification steps below.",
+      "Produce the communications and legal-hold plan, not external messages themselves."
+    ],
+    "tooling": "T1486, T1657"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Incident response is not only technical. Alongside contain-eradicate-recover runs a parallel track of COMMUNICATION (who is told what, when, and by whom), LEGAL HOLD (preserving records because the incident may have legal consequences), and NOTIFICATION (the obligations to tell regulators, customers or individuals). Done well, this track protects the organisation and the people affected. Done badly, it compounds the harm: panicked internal rumour, a premature public statement that turns out wrong, or a missed regulatory deadline can each be more damaging than the breach.",
+        "As a technical responder you will not own this track -- leadership, legal and communications do -- but you ENABLE it, and you must not undermine it. Understanding it is part of being a mature responder, and it is central to the IR career you are heading toward."
+      ]
+    },
+    {
+      "heading": "Who communicates to whom",
+      "steps": [
+        "Internal, restricted: the response team and leadership need frequent, accurate updates -- on a need-to-know basis, often on an out-of-band channel in case normal systems are compromised.",
+        "Internal, broad: affected teams and staff get only what they need, when it is confirmed -- to act (for example, reset credentials) without spreading rumour.",
+        "External: customers, regulators, partners and the public are communicated to by designated people (leadership, legal, PR) -- never ad hoc by responders.",
+        "Discipline: single source of truth, confirmed facts only, and a clear spokesperson. Speculation stays inside the response team."
+      ],
+      "tip": "Two communication rules that prevent most self-inflicted damage: say only what you have confirmed, and route all external communication through designated owners. A responder casually telling a colleague 'we've been hacked, millions of records gone' before scope is confirmed can cause real harm."
+    },
+    {
+      "heading": "Legal hold",
+      "paragraphs": [
+        "A legal hold is an instruction to PRESERVE records and evidence that might be relevant to anticipated legal or regulatory proceedings -- and it is triggered EARLY, often as soon as a significant incident is suspected, precisely because evidence is perishable (R14/R24) and routine processes might otherwise delete it. For you as a responder, a legal hold reinforces the preservation discipline you already practise, and adds the duty not to destroy relevant records (do not, for example, let log-rotation or a reflex clean-up erase evidence under hold). Legal defines the scope of the hold; you help ensure the technical records within it are preserved."
+      ]
+    },
+    {
+      "heading": "The responder's role in notification",
+      "paragraphs": [
+        "Notification obligations -- which regulators, which customers, which individuals, within what deadlines -- depend on facts you supply: the scope of affected data (R18), the timeline, and what was and was not accessed. Legal and leadership decide WHAT must be notified and WHEN, meeting the applicable laws and deadlines; your job is to give them accurate, evidence-backed inputs so those decisions are correct and defensible, and to do so promptly because notification clocks can be short. A vague or wrong technical picture leads to wrong notification decisions; your rigour directly serves the organisation's legal compliance."
+      ]
+    },
+    {
+      "heading": "Why communication failures hurt",
+      "paragraphs": [
+        "To make the stakes concrete: premature or inaccurate statements can create legal liability, mislead customers and have to be embarrassingly retracted; internal rumour can cause people to take harmful ad hoc actions (or tip off an insider); missed notification deadlines can bring regulatory penalties on top of the breach; and chaotic communication erodes the trust of exactly the people -- staff, customers, regulators -- whose trust the organisation needs to recover. This is why mature IR plans treat communications as a first-class workstream with its own owners, process and discipline, not an afterthought."
+      ]
+    },
+    {
+      "heading": "Writing the plan section",
+      "steps": [
+        "Communication map: internal-restricted, internal-broad, and external audiences, with owners and channels.",
+        "Discipline rules: single source of truth, confirmed facts only, designated external spokespeople, out-of-band channel.",
+        "Legal hold: triggered early, preserves relevant records, reinforces no-destruction duty; legal sets scope.",
+        "Notification support: the evidence-backed inputs responders supply so legal/leadership meet obligations and deadlines."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The who-communicates answer",
+      "answer": "Response team and leadership get frequent accurate need-to-know updates (often out-of-band); affected staff get only confirmed information needed to act; external parties (customers, regulators, partners, public) are communicated to only by designated owners (leadership/legal/PR) -- with a single source of truth, confirmed facts only, and speculation kept inside the response team."
+    },
+    {
+      "question": "The legal-hold answer",
+      "answer": "A legal hold is an instruction to preserve records that may be relevant to anticipated legal/regulatory proceedings, triggered early (as soon as a significant incident is suspected) because evidence is perishable and routine processes might delete it; legal defines its scope and the responder ensures technical records within it are preserved and not destroyed by rotation or reflex clean-up."
+    },
+    {
+      "question": "The notification answer",
+      "answer": "Legal and leadership decide what must be notified and when to meet applicable laws and deadlines; the responder supplies the accurate, evidence-backed inputs they need -- affected-data scope, timeline, what was and was not accessed -- promptly, because notification clocks can be short and a vague or wrong technical picture leads to wrong, indefensible notification decisions."
+    },
+    {
+      "question": "The failure answer",
+      "answer": "Premature or inaccurate statements create legal liability and must be retracted; internal rumour prompts harmful ad hoc actions or tips off insiders; missed notification deadlines bring regulatory penalties; and chaotic communication erodes the trust of the staff, customers and regulators the organisation needs to recover -- so mature IR treats communications as a first-class workstream with its own owners and discipline."
+    }
+  ]
+}

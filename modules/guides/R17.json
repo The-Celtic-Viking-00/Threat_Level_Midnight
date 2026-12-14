@@ -1,0 +1,74 @@
+{
+  "module": "R17",
+  "minutes": 90,
+  "objective": "By the end you understand, at a policy and framework level, how organisations decide whether to pay a ransom -- and why that decision sits with leadership, legal and the business, not with the technical responders. This is a NON-OPERATIONAL, educational module: it does not help anyone pay a ransom, negotiate, or handle cryptocurrency. Its purpose is for you, as a future responder, to understand the decision landscape so you can inform it with good technical facts and know where your role ends and leadership's begins.",
+  "attack": {
+    "goal": "Reason about the decision as a tabletop; no payment, no negotiation.",
+    "steps": [
+      "Take a hypothetical post-encryption scenario from R16 (lab, fictional).",
+      "Assemble the FACTS a decision would rest on: scope of encryption, backup state and achievable recovery, whether data was also stolen, and the legal context.",
+      "Reason through the framework below as a tabletop exercise.",
+      "Produce the framework, explicitly not a recommendation to pay."
+    ],
+    "tooling": "T1486, T1657"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "When ransomware has encrypted systems, an organisation may face the question of whether to pay for a decryptor (and, with double extortion, to prevent a data leak). This is one of the hardest decisions in security, and the first thing to understand is that it is NOT a technical decision and not yours to make as a responder. It is a business, legal and ethical decision for executive leadership, informed by counsel. Your job is to supply accurate facts and options, not to decide.",
+        "This module is deliberately non-operational. It will not help pay, negotiate, or move cryptocurrency, and nothing here should be read as advice to pay -- authorities and most experts counsel against it, and it may be legally restricted. What you need as a responder is to understand the FACTORS, so the technical picture you provide (what you can recover, how much data loss, what was stolen) lands accurately in the decision."
+      ]
+    },
+    {
+      "heading": "The factors that inform the decision",
+      "steps": [
+        "Recovery without paying: can you restore from backups, and at what data loss and downtime? This is the single most important input, and it is YOUR technical finding from R16.",
+        "Data theft: with double extortion, was data stolen, how sensitive, and does paying actually remove the leak risk (often it does not -- there is no guarantee)?",
+        "Reliability of the decryptor: even if paid, decryptors are often slow, incomplete or buggy; paying does not guarantee recovery.",
+        "Legal and regulatory: paying certain sanctioned entities may be prohibited; disclosure and reporting duties apply regardless.",
+        "Business impact: safety-of-life, critical services, and the cost of downtime versus the many downsides of paying."
+      ],
+      "tip": "Notice how many factors argue against relying on payment: no guarantee of a working decryptor, no guarantee the data will not leak, legal risk, and funding future crime. Good backups and preparation are what give leadership a real alternative."
+    },
+    {
+      "heading": "Why it is not the technical team's call",
+      "paragraphs": [
+        "The decision weighs legal exposure, regulatory duties, ethics, reputation, finances and safety -- domains outside the responder's authority and expertise. If technical responders made it, they would be deciding business and legal matters they are not positioned to own. The healthy model: responders provide the ground truth (scope, recoverability, data-theft status, timeline) and the options; leadership, advised by legal (and often law enforcement and specialist counsel), decides. Keeping that line clear protects both the quality of the decision and you."
+      ]
+    },
+    {
+      "heading": "Prepare the framework before the incident",
+      "paragraphs": [
+        "The worst time to first think about this is at 2 a.m. with systems down. Mature organisations decide the FRAMEWORK in advance: who is in the decision group, what legal and law-enforcement contacts are engaged, what factors are considered, and what the organisation's default posture is. Then, in the incident, the question is answered by a prepared process rather than invented under panic. As a responder, your contribution to that preparation is ensuring the technical inputs (recoverability, detection, scoping) will be available and trustworthy when the moment comes -- which is, once again, the preparation phase of R12."
+      ]
+    },
+    {
+      "heading": "Writing the framework",
+      "steps": [
+        "The factors: recovery-without-paying, data-theft reality, decryptor reliability, legal/regulatory, business/safety impact.",
+        "The decision owners: leadership and legal, informed by responders and law enforcement -- with the responder/leadership line stated.",
+        "The preparation: deciding the framework, group and contacts in advance.",
+        "An explicit note that this is a framework for understanding the decision, not a recommendation to pay."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The factors answer",
+      "answer": "Recovery without paying (restorability and the data loss/downtime it implies -- the key input), whether data was stolen and if paying truly removes leak risk (usually no guarantee), decryptor reliability (often slow/incomplete even if paid), legal/regulatory constraints, and business/safety impact. Many factors argue against relying on payment."
+    },
+    {
+      "question": "The who-decides answer",
+      "answer": "It is a business, legal and ethical decision for executive leadership advised by counsel (and often law enforcement), not a technical decision. Responders supply ground truth and options; leadership decides. The decision weighs legal, regulatory, ethical, financial and safety matters outside the responder's authority and expertise."
+    },
+    {
+      "question": "The legal answer",
+      "answer": "Paying certain sanctioned entities may be legally prohibited, and disclosure/reporting obligations apply regardless of whether payment is considered -- which is why legal counsel (and often law enforcement) must be engaged in the decision rather than the technical team acting alone."
+    },
+    {
+      "question": "The preparation answer",
+      "answer": "Deciding the framework in advance -- the decision group, legal and law-enforcement contacts, the factors considered, and the default posture -- so the question is answered by a prepared process rather than invented in panic at 2 a.m. The responder's role in that preparation is ensuring the technical inputs (recoverability, scoping) are available and trustworthy."
+    }
+  ]
+}
