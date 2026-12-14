@@ -11,7 +11,7 @@
 :root{color-scheme:dark;
 /* Navy page, aquamarine-accented call-out boxes, white text, red->blue gradient banner and buttons. */
 --bg:#0a192f;--panel:#10304a;--inset:#07152b;--ink:#ffffff;--mute:#cfe3e6;--line:#2f6f7a;
---aqua:#7fffd4;--red:#ff5e6c;--blue:#5b9bff;--gold:#f6c454;
+--aqua:#7fffd4;--red:#ff5e6c;--blue:#5b9bff;--gold:#f6c454;--nodefill:#070e1b;--nodering:#2a4a86;--cyan:#19e6ff;
 --grad:linear-gradient(90deg,#7f1d1d 0%,#1e3a8a 100%)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
@@ -36,16 +36,16 @@ header p{margin:8px 0 0;max-width:60ch;opacity:.92}
 .lane h3{font-size:18px}
 .lane small{display:block;color:var(--mute);font-size:13px}
 .nodes{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.node{position:relative;width:52px;height:52px;border-radius:50%;border:3px solid transparent;background:var(--grad);color:#fff;font:700 16px "Chakra Petch",sans-serif;cursor:pointer;display:grid;place-items:center;padding:0;opacity:.6}
+.node{position:relative;width:52px;height:52px;border-radius:50%;border:3px solid var(--nodering);background:var(--nodefill);color:#8ea4c2;font:700 16px "Chakra Petch",sans-serif;cursor:pointer;display:grid;place-items:center;padding:0}
 .node.soon{width:22px;height:22px;background:none;border:2px dashed var(--line);opacity:1;cursor:default}
-.node.go{opacity:1;border-color:var(--aqua)}
-.node.done{opacity:1;border-color:var(--aqua);box-shadow:0 0 0 3px color-mix(in srgb,var(--aqua) 32%,transparent)}
-.node.done::after{content:"\2713";position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;background:var(--aqua);color:#07263a;font:700 12px/18px Inter,sans-serif}
-.node.next{opacity:1;border-color:var(--red);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 32%,transparent)}
+.node.go{border-color:var(--cyan);color:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--cyan) 30%,transparent)}
+.node.done{background:var(--aqua);border-color:var(--aqua);color:#07263a}
+.node.done::after{content:"\2713";position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;background:#07263a;color:var(--aqua);font:700 12px/18px Inter,sans-serif}
+.node.next{border-color:var(--red);color:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 32%,transparent)}
 .node:focus-visible,button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:12px 0 0}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid var(--line)}
-.rk{margin-top:12px}.lg-go{border-color:var(--aqua)!important}.lg-done{background:var(--aqua);border-color:var(--aqua)!important}.lg-next{border-color:var(--red)!important}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid var(--nodering);background:var(--nodefill)}
+.rk{margin-top:12px}.lg-go{border-color:var(--cyan)!important}.lg-done{background:var(--aqua);border-color:var(--aqua)!important}.lg-next{border-color:var(--red)!important}
 .map{margin-top:14px}.flush{padding-top:0}.sr{position:absolute;left:-9999px}.body .red h4.tel{color:var(--ink);margin-top:12px}
 .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px}
 .toolbar h2{flex:1 1 260px}
