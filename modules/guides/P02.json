@@ -3,13 +3,13 @@
   "minutes": 100,
   "objective": "By the end of this module you can hunt a commodity intrusion end to end: find patient zero and the first suspicious process, link it to its first network connection, find the C2 destination and start time, and scope whether any other host is involved.",
   "attack": {
-    "goal": "Chain these earlier tests: simulated document child process, PowerShell, discovery, then a C2 callback to Kali.",
+    "goal": "The campaign tier is where the single moves you drilled become one operation, and you learn to see a whole intrusion rather than one alert. This first campaign is the most common kind: a commodity intrusion. A user opens a malicious document, it runs code, the code looks around, and then it calls home. Nothing exotic, but the value is in connecting the four stages into a single story across hosts and time. In the lab you chain earlier tests and hunt the campaign cold.",
     "tooling": "T1204.002, T1059.001, T1082, T1071.001",
     "steps": [
-      "Run, in order: the Atomic T1204.002 test that simulates a document opening a shell (E03), an encoded PowerShell test (F15), the discovery tests (F14), then start a C2 implant that calls back to Kali over HTTPS (C14).",
-      "Let the implant beacon for 30 minutes, then remove it.",
-      "Do not record the times.",
-      "Hunt on a later day, starting a fresh case log."
+      "Run, in order, the Atomic T1204.002 test that simulates a document opening a shell, then PowerShell discovery, then a C2 callback to Kali. What the attacker wants from each stage: execution, then orientation, then a line home. What links them: the same host and user carry the story forward.",
+      "Let the implant beacon for 30 minutes, then remove it. The beacon is the thread a hunter pulls, because the earlier stages are quiet but the callback repeats.",
+      "Do not record the times, so your later hunt is honest. The skill is finding patient zero, the first suspicious process, without notes.",
+      "Hunt on a later day, starting a fresh case log. Work outward from the C2 destination to confirm whether any other host talked to it, because that is how you tell a single victim from a spreading campaign."
     ]
   },
   "sections": [

@@ -3,12 +3,12 @@
   "minutes": 100,
   "objective": "By the end of this module you can triage a week of noisy telemetry down to a single intrusion step without a signature: you baseline what is normal, stack activity to see its shape, and use least-frequency analysis to surface the one rare, quiet thing that an alert on volume would never catch.",
   "attack": {
-    "goal": "Create a realistic noisy week with one malicious step buried in it, so you have to triage rather than pattern-match.",
+    "goal": "Real hunting does not happen on a quiet range; it happens in a week of thousands of benign events with one that matters hidden inside. This module builds the skill attackers count on you lacking: cutting noise down to signal. You generate a loud normal week with a single quiet beacon buried in it and have to find the one thing. The attacker's whole bet is that volume hides them. In the lab you create the haystack and the needle, then triage.",
     "steps": [
-      "Run your normal-activity generator across the lab for a simulated week (web browsing, updates, admin tasks).",
-      "Somewhere in it, start one quiet beacon to an external host at a long interval (T1071.001).",
-      "Do not mark which step is malicious in your notes; the point is to find it from the data.",
-      "Wait for everything to deliver, then triage."
+      "Run your normal-activity generator across the lab for a simulated week, so the logs look like a real environment.",
+      "Somewhere in it, start one quiet beacon to an external host at a long interval. What the attacker relies on: that one low-rate callback disappears among thousands of ordinary connections.",
+      "Do not mark which step is malicious in your notes; the point is to find it blind.",
+      "Wait for everything to deliver, then triage: which outbound destination is contacted by only one host rather than many, which process is responsible and whether you have seen it before, and how you cut thousands of benign connections down to the handful worth looking at. Rarity across hosts is the lever."
     ],
     "tooling": "T1071.001, T1059.001"
   },

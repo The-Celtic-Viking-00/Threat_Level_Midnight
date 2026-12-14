@@ -3,13 +3,12 @@
   "minutes": 110,
   "objective": "By the end you can hunt a full Scattered Spider-style intrusion from end to end -- the identity-first playbook that has driven many of 2026's biggest breaches. It starts at the help desk (not an exploit), resets MFA, signs in, pivots through the identity provider into the cloud, uses legitimate RMM for hands-on access, steals data, and ends in ransomware (often DragonForce). This is a CAPSTONE-style hunt: it chains the per-technique modules you already have into one campaign, and teaches you to build a single timeline from identity, endpoint and cloud logs together.",
   "attack": {
-    "goal": "Emulate only the technical residue across your OWN lab; never social-engineer a real person.",
+    "goal": "An intel module on Scattered Spider, the crew that turned help-desk social engineering into ransomware. Their signature is crossing domains: start in identity by talking a help desk into an MFA reset, move onto endpoints with legitimate RMM tools, pivot into cloud, and stage data. You reproduce only the technical residue across your own lab, social-engineering no one. The goal is to assemble one campaign from evidence scattered across identity, endpoint and cloud.",
     "steps": [
       "Note the accounts, hosts and time.",
-      "Identity: reset a lab account's MFA and enrol a new factor (as in A26), then sign in from a new location (A27).",
-      "Endpoint: on a lab host, install and run a legitimate RMM tool as the 'helped' user would (E28/E31).",
-      "Cloud: with the lab account, create a key and assume a role (C23), then stage benign data to a lab bucket (C22).",
-      "Do NOT practise ransomware encryption; stop at the pre-encryption staging. Then hunt the whole chain."
+      "Identity: reset a lab account's MFA and enrol a new factor, as in A26 (T1556.006). Endpoint: on a lab host, install and run a legitimate RMM tool as a talked-through user would. What the actor wants: to own the identity, then a hands-on channel to the machines.",
+      "Cloud: with the lab account, create a key and assume a role (C23), then stage benign data (T1078.004). The through-line is one actor crossing three domains that three different teams usually watch separately.",
+      "Do not practise ransomware encryption; stop at the pre-encryption stage. Then hunt: where the intrusion began (the identity event), how it moved from identity into endpoint and cloud, the objective stage, and how you assemble one timeline from evidence in three places."
     ],
     "tooling": "T1656, T1556.006, T1078.004"
   },

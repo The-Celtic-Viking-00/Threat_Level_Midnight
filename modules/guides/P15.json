@@ -3,12 +3,12 @@
   "minutes": 120,
   "objective": "By the end of this module you have hunted a full multi-day intrusion across endpoint, Active Directory and cloud entirely on your own: found initial access and patient zero, reconstructed the campaign with timestamps, scoped every affected host, account and cloud resource, and written a full report.",
   "attack": {
-    "goal": "Plan a campaign of at least eight techniques across all tiers, run it over several days, then wait a week before hunting.",
+    "goal": "The grand campaign, where you author an intrusion of your own across every tier and run it over days, then hunt it a week later with nothing but the logs. This is the fullest test of thinking like an attacker: choosing objectives, sequencing moves across endpoint, identity, cloud and network, and pacing them to stay quiet. In the lab you design, run and then reconstruct a whole operation.",
     "steps": [
-      "Write the campaign design: each step, its technique, the host or account and the order. Seal it.",
+      "Write the campaign design: each step, its technique, the host or account it touches, and how it hands access to the next, at least eight techniques across all tiers. Thinking the plan through is the attacker's real work.",
       "Prepare any test accounts, keys, buckets and files the steps need.",
-      "Run the steps over several days at irregular times, then clean up as each module describes.",
-      "Wait at least one week before hunting."
+      "Run the steps over several days at irregular times, then clean up as each module describes. Irregular timing is deliberate tradecraft against pattern-based detection.",
+      "Wait at least one week before hunting, then reconstruct it fully: find initial access and patient zero, rebuild the campaign with timestamps, and scope every affected host, account and cloud resource, which is exactly the job of a real hunt."
     ]
   },
   "sections": [

@@ -3,13 +3,13 @@
   "minutes": 95,
   "objective": "By the end of this module you can investigate an insider data theft: find files a user accessed for the first time, the archive they built and where it went, measure how much data left and when, and write a facts-only report fit for HR and legal.",
   "attack": {
-    "goal": "As a test user, gather fake sensitive files from a share, compress them and upload them to a lab S3 bucket.",
+    "goal": "Not every campaign is ransomware; some are quiet theft, and the insider or the attacker using an insider's account is the hardest to catch because every action is authorised. The pattern is simple: gather files the account can touch but normally would not, package them, and send them out. The goal is theft under valid access. In the lab you play the test user collecting, archiving and uploading fake sensitive files, and hunt the shape.",
     "tooling": "T1078, T1560.001, T1567.002",
     "steps": [
-      "Put a folder of fake sensitive files on the share that the test user has never opened, and enable S3 data events on the lab bucket.",
-      "As the test user, copy many of the files to the workstation, compress them into one archive and upload it to the lab bucket with the AWS CLI.",
-      "Delete the local copies and the archive. Keep the uploaded object for evidence.",
-      "Hunt on a later day, starting a fresh case log."
+      "Put a folder of fake sensitive files on the share that the test user can reach but has never opened, so there is a baseline to break.",
+      "As the test user, copy many of the files to the workstation and compress them into an archive (T1560.001). What the attacker wants: the data bundled for a single clean exfil. What you look at: files accessed that this user never opened before.",
+      "Upload the archive to a lab S3 bucket (T1567.002), then delete the local copies and the archive, keeping the uploaded object for the hunt. Decision point for the attacker: one big archive is efficient but conspicuous in volume.",
+      "Hunt on a later day with a fresh case log: which files were accessed abnormally, what archive was created and where it went, and how much data left and when. Access that is authorised but out of pattern is the whole signal."
     ]
   },
   "sections": [

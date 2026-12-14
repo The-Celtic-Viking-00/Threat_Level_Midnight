@@ -3,12 +3,12 @@
   "minutes": 100,
   "objective": "By the end of this module you have run a purple-team loop on command-and-control beaconing: a detection for a fixed-interval beacon, an evasion that adds jitter and longer sleeps to break it, and a tuned approach that catches the jittered beacon by its statistical regularity while leaving ordinary periodic traffic alone.",
   "attack": {
-    "goal": "Run a lab-only beacon twice -- fixed interval, then jittered -- so you can detect it and watch the evasion break a naive rule.",
+    "goal": "A purple-team round on C2 detection, and a direct look at the cat-and-mouse of beaconing. A naive implant calls back on a fixed interval, which is easy to catch; a careful attacker adds jitter and longer sleeps to break the rhythm. You build a rule on the easy case, watch it fail on the evasive one, and learn to detect regularity statistically. The goal is a beacon rule that survives a thinking adversary.",
     "steps": [
-      "In a lab-only profile, start a beacon that calls back on a fixed interval (for example every 60 seconds) to a host you control (T1071.001).",
-      "Build and test your detection, then return.",
-      "Restart the beacon with jitter and a longer base sleep (for example 10 minutes plus or minus 40 percent) to evade the fixed-interval rule.",
-      "Stop the beacon and keep your notes from both runs."
+      "In a lab-only profile, start a beacon that calls back on a fixed interval, then build and test your detection on it. The fixed interval is the obvious tell.",
+      "Restart the beacon with jitter and a longer base sleep, for example a ten-minute base with random variation. Think like the attacker: jitter smears the interval so a rule keyed on an exact period stops matching.",
+      "Watch your first rule miss the jittered beacon. This is the lesson, that evasion is cheap and your rule must expect it.",
+      "Stop the beacon and keep your notes from both runs. The craft is statistical: detect the underlying regularity, the tight distribution of intervals, without flagging every app that polls on a schedule."
     ],
     "tooling": "T1071.001, T1573"
   },

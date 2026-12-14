@@ -3,12 +3,12 @@
   "minutes": 100,
   "objective": "By the end you can hunt a Clop-style mass-exploitation campaign -- the model where a crew finds one vulnerability in a widely deployed managed-file-transfer or edge appliance and exploits it across HUNDREDS of victims in a short burst, then steals the data those appliances hold and extorts. Unlike a slow hands-on intrusion, this is access-and-grab at scale. There is no safe exploitation here (defence-only); you learn to hunt the compressed exploit-to-exfil pattern on an exposed data-handling appliance.",
   "attack": {
-    "goal": "Defence-only. Learn the pattern and hunt benign edge/data telemetry; do NOT exploit.",
+    "goal": "An intel module on the Clop pattern: mass exploitation of a single flaw in an exposed data-handling appliance, hitting many organisations at once and moving straight to bulk data theft. It is a different shape from a slow hands-on intrusion, fast and wide rather than patient. This is detection-only; you study the pattern and hunt the telemetry without exploiting anything. The goal is to recognise the exploit-to-exfil shape.",
     "steps": [
       "Note the appliance and time window.",
-      "Study the mass-exploitation pattern: one appliance flaw, exploited widely, used to read and exfiltrate the data the appliance stores or brokers.",
-      "In the lab, ensure your collector captures the appliance's web logs and the egress around it; generate benign traffic for contrast.",
-      "Do NOT attempt exploitation. Hunt the exploit-to-exfil shape."
+      "Study the mass-exploitation pattern: one appliance flaw, exploited widely, leading quickly to data access. What the actor wants: scale, the same exploit against everyone exposed.",
+      "In the lab, ensure your collector captures the appliance's web logs and data-access telemetry. Do not attempt exploitation; hunt from telemetry.",
+      "Hunt the exploit-to-exfil shape: exploitation-shaped requests against an exposed appliance, a successful exploit leading quickly to bulk data access and egress, and how this differs from a slow hands-on ransomware intrusion. Conclude why patching exposed data-handling appliances urgently matters."
     ],
     "tooling": "T1190, T1567.002"
   },

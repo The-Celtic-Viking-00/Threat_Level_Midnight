@@ -3,13 +3,13 @@
   "minutes": 110,
   "objective": "By the end of this module you can follow the classic AD attack path from one user to the whole domain, pinpoint the moment admin rights were gained, list every credential the attacker could now hold, and write a domain recovery plan in the right order.",
   "attack": {
-    "goal": "Chain earlier AD tests: spray, Kerberoast a test account, move to the server, then DCSync.",
+    "goal": "The full Active Directory takeover as one operation, the campaign the whole AD tier was preparing you for. Spray for a first credential, roast a service account, reuse it to reach a server, and DCSync the domain. Run end to end it shows how a foothold becomes total control, and how each step hands the next its access. In the lab you chain the AD tests and trace the climb to Domain Admin.",
     "tooling": "T1110.003, T1558.003, T1021.002, T1003.006",
     "steps": [
-      "Prepare test accounts, including a test service account with an SPN and a weak password that is admin on the server and, for the lab only, has replication rights.",
-      "Run in order: spray (A06), Kerberoast the service account (A08), use it to reach the server's admin share (A13), then DCSync one test account (A19).",
-      "Remove the replication rights and SPN, reset all test passwords.",
-      "Hunt on a later day with a fresh case log."
+      "Prepare test accounts, including a test service account with an SPN and a weak password, so the chain has something to work on.",
+      "Run, in order, spray (A06), Kerberoast the service account (A08), reuse a credential to reach the server (A11 or A13), and DCSync (A19). What links the steps: each one yields the credential or access the next one needs.",
+      "Remove the replication rights and the SPN and reset all test passwords afterwards. The decision points along the way are the attacker choosing the shortest path from each foothold to more privilege.",
+      "Hunt on a later day with a fresh case log: find the first compromised account, trace each privilege step to Domain Admin, and list every credential the attacker could now hold. That last list is what sizes the recovery."
     ]
   },
   "sections": [

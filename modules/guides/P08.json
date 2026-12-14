@@ -3,13 +3,13 @@
   "minutes": 100,
   "objective": "By the end of this module you can hunt over days and weeks instead of minutes, find a destination contacted once a day every day, total the data sent to it, explain why short-window searches miss it, and write a scheduled long-window hunt.",
   "attack": {
-    "goal": "Run a C2 implant with a long sleep for a week, sending a small fake file each day.",
+    "goal": "Patience as tradecraft. A low-and-slow campaign sleeps for hours between callbacks and trickles data out a little at a time, precisely to fall beneath the short time windows most searches use. It teaches you to hunt over long baselines instead of minutes. The goal is persistence that your dashboards miss. In the lab you run a week-long slow beacon and hunt it across the week.",
     "tooling": "T1071.001, T1029, T1048",
     "steps": [
-      "Set a C2 implant on a lab host to a long sleep, such as several hours with jitter, calling back to Kali.",
-      "Each day for a week, have it send a small fake file.",
-      "At the end of the week, remove the implant.",
-      "Hunt the following day with a fresh case log."
+      "Set a C2 implant on a lab host to a long sleep, such as several hours between callbacks. What the attacker trades: speed for stealth, accepting slow control to stay invisible.",
+      "Each day for a week, have it send a small fake file (T1048, T1029). Keeping each transfer tiny is deliberate, so no single day looks abnormal.",
+      "At the end of the week, remove the implant. The point to internalise: a search that looks at the last hour or day would see nothing unusual.",
+      "Hunt the following day with a fresh case log, over the whole week: which destination appears exactly once a day every day, how much data went out in total, and whether your short-window searches would have missed it. Long baselines are the counter."
     ]
   },
   "sections": [

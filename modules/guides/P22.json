@@ -3,13 +3,12 @@
   "minutes": 110,
   "objective": "By the end you can hunt a VPN-access ransomware intrusion end to end, modelled on SafePay (CISA/FBI advisory AA26-293A, 600+ victims). It is the unglamorous but dominant pattern: in through an exposed VPN without MFA, internal reconnaissance, credential theft, DELETION OF BACKUPS AND SHADOW COPIES, then encryption. You will emulate only the PRE-encryption precursors in your lab -- never real encryption -- because those precursors are exactly where a defender still has time to stop the attack, and learning to catch them is the entire point.",
   "attack": {
-    "goal": "Emulate ONLY the pre-encryption precursors in your OWN lab; never run real encryption.",
+    "goal": "An intel module on SafePay, the ransomware operation CISA and the FBI tied to exposed-VPN access in 2026. Its lifecycle is the textbook one: get in through a weakly protected VPN, recon, and move toward encryption, with shadow-copy tampering as the last precursor. You reproduce the stages up to, and stopping at, the pre-encryption line, with only a read-only shadow-copy listing. The goal is to read the SafePay lifecycle and value the window before encryption.",
     "steps": [
       "Note the accounts, hosts and time.",
-      "Access: an anomalous VPN login from a new location (as in C26).",
-      "Recon: run a burst of benign discovery commands on a lab host (as in the LOTL hunt).",
-      "Backup precursor: run a benign, read-only shadow-copy LISTING (vssadmin list shadows) to generate the telemetry shape -- do NOT delete anything, and do NOT encrypt anything.",
-      "Stop firmly at the pre-encryption line. Then hunt the lifecycle."
+      "Access: an anomalous VPN login from a new location, as in C26 (T1133). What the actor exploits: an exposed VPN without strong MFA, the front door SafePay favours.",
+      "Recon: run a burst of benign discovery commands on a lab host. Backup precursor: run a benign, read-only shadow-copy listing (vssadmin list), never a deletion, standing in for the actor checking the victim's recovery (T1490).",
+      "Stop firmly at the pre-encryption line, then hunt the lifecycle: the VPN anomaly that began it, the internal recon and credential activity, the pre-encryption precursors, and why the window between access and encryption is the most important time you have."
     ],
     "tooling": "T1133, T1490"
   },

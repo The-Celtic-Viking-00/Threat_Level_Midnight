@@ -3,13 +3,12 @@
   "minutes": 100,
   "objective": "By the end you can hunt an intrusion that reaches you through a TRUSTED THIRD PARTY -- a vendor, managed service provider, supplier or partner that you have given legitimate access. The attacker compromises them, then uses their sanctioned door into your environment. This was a recurring 2026 story (vendor-credential breaches exposing millions of records, MSP footholds pivoting into customers). ATT&CK: Trusted Relationship (T1199) and Valid Accounts: Cloud (T1078.004). You will emulate the pattern benignly and learn to treat third-party access as a first-class part of your attack surface.",
   "attack": {
-    "goal": "Emulate trusted-third-party access in your OWN lab; the 'vendor' is a lab account.",
+    "goal": "One of the hardest problems in defence: the attacker enters through a trusted third party, a vendor or managed-service account with legitimate access, so the front door is one you deliberately left open. The access is authorised, so the only tells are a vendor account behaving unlike itself. You reproduce a vendor account acting out of scope, abusing no real partner. The goal is to catch trusted-relationship abuse.",
     "steps": [
-      "Note the vendor account, its sanctioned path, and time.",
-      "Create or designate a lab account that represents a vendor/MSP with legitimate access (via a sanctioned VPN/RMM/federation path).",
-      "Sign in with it NORMALLY once to establish its baseline scope.",
-      "Then have it sign in from a new location and act OUTSIDE its normal scope (touch a resource it never normally touches), modelling the compromised-vendor pivot.",
-      "Hunt the trusted-relationship abuse."
+      "Note the vendor account, its sanctioned path, and the time.",
+      "Create or designate a lab account that represents a vendor or MSP with legitimate access (T1199), and sign in with it normally once to establish its baseline scope. The baseline is everything here.",
+      "Then have it sign in from a new location and act outside its normal scope (T1078.004). What the attacker exploits: that a vendor account is trusted and rarely watched as closely as an employee's.",
+      "Hunt the trusted-relationship abuse: which third-party accounts have access and how you track their normal behaviour, whether a vendor account signed in from a new location or acted out of scope, and how access that entered through a legitimate door still gives itself away by what it does."
     ],
     "tooling": "T1199, T1078.004"
   },

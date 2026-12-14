@@ -34,6 +34,12 @@
         "Scoping: is it one host or more?"
       ],
       "red_objective": "Chain these earlier tests: simulated document child process, PowerShell, discovery, then a C2 callback to Kali.",
+      "attack_steps": [
+        "Gain execution via a simulated malicious document (T1204.002)",
+        "Run discovery with PowerShell (T1059.001, T1082)",
+        "Beacon out to C2 on Kali (T1071.001)",
+        "Hunt it cold: find patient zero and when C2 started"
+      ],
       "telemetry": "Sysmon, Windows Security, firewall",
       "udm_fields": [
         "principal.process.file.full_path",
@@ -59,6 +65,12 @@
         "Why early-stage detection is the only stage that matters here"
       ],
       "red_objective": "Chain earlier recon, LSASS and admin share tests, then run the Atomic test for T1490 on a snapshotted test server.",
+      "attack_steps": [
+        "Recon the domain for high-value targets (T1087.002)",
+        "Dump LSASS for an admin credential (T1003.001)",
+        "Move to a server over admin shares (T1021.002)",
+        "Delete shadow copies, the encryption precursor (T1490)"
+      ],
       "telemetry": "Sysmon, Windows Security, System",
       "udm_fields": [
         "target.process.command_line",
@@ -84,6 +96,12 @@
         "Uploads to cloud storage as exfiltration"
       ],
       "red_objective": "As a test user, gather fake sensitive files from a share, compress them and upload them to a lab S3 bucket.",
+      "attack_steps": [
+        "Access fake sensitive files the user never opened (T1078)",
+        "Compress them into an archive (T1560.001)",
+        "Upload the archive to a lab S3 bucket (T1567.002)",
+        "Hunt what the user accessed, archived and sent"
+      ],
       "telemetry": "Sysmon, Security 5145, CloudTrail, firewall",
       "udm_fields": [
         "target.file.full_path",
@@ -109,6 +127,12 @@
         "SSH between servers as lateral movement"
       ],
       "red_objective": "Chain earlier tests: test web shell, cron persistence, then SSH to another Linux box with a test key.",
+      "attack_steps": [
+        "Drop and run a web shell on the web server (T1505.003)",
+        "Add cron persistence through it (T1053.003)",
+        "SSH to a second Linux box with a test key (T1021.004)",
+        "Trace the request-to-shell-to-pivot chain"
+      ],
       "telemetry": "WAF, web logs, Sysmon for Linux, Linux auth",
       "udm_fields": [
         "target.url",
@@ -134,6 +158,12 @@
         "Measuring blast radius by permissions"
       ],
       "red_objective": "Chain earlier cloud tests: lab key use from Kali, enumeration, a backdoor key, then reading a fake-data bucket.",
+      "attack_steps": [
+        "Enumerate the account with a lab key (T1580)",
+        "Create a backdoor access key (T1098.001)",
+        "Read a fake-data bucket (T1530)",
+        "Trace every call the key and the backdoor made"
+      ],
       "telemetry": "CloudTrail, GuardDuty",
       "udm_fields": [
         "principal.user.userid",
@@ -159,6 +189,12 @@
         "Why hybrid cases need both log sets in one place"
       ],
       "red_objective": "Plant a lab AWS key in a file on the workstation, read it with a test script, then use it from Kali.",
+      "attack_steps": [
+        "Plant and read a lab AWS key in a workstation file (T1552.001)",
+        "Use the stolen key from Kali (T1078.004)",
+        "Link the endpoint read to the first cloud use",
+        "Build one timeline across endpoint and cloud"
+      ],
       "telemetry": "Sysmon, CloudTrail",
       "udm_fields": [
         "target.file.full_path",
@@ -184,6 +220,12 @@
         "Long-tail and rare-destination analysis"
       ],
       "red_objective": "Run a C2 implant with a long sleep for a week, sending a small fake file each day.",
+      "attack_steps": [
+        "Run a C2 implant with a multi-hour sleep (T1071.001)",
+        "Exfil a small file once a day for a week (T1048, T1029)",
+        "Keep each action tiny to beat short-window searches",
+        "Hunt the once-a-day destination across the week"
+      ],
       "telemetry": "Sysmon 3, firewall, VPC Flow Logs",
       "udm_fields": [
         "target.ip",
@@ -209,6 +251,12 @@
         "Allowlists versus behavioural baselines"
       ],
       "red_objective": "Chain earlier tests that use only built-in tools: certutil download, WMI and WinRM to the server.",
+      "attack_steps": [
+        "Download with certutil, a built-in binary (T1105, T1218)",
+        "Execute remotely over WMI (T1047)",
+        "Move to the server over WinRM (T1021.006)",
+        "Hunt a campaign with no hash or IP indicators"
+      ],
       "telemetry": "Sysmon, Windows Security, PowerShell 4104",
       "udm_fields": [
         "target.process.command_line",
@@ -234,6 +282,12 @@
         "Which accounts and secrets must be reset afterwards"
       ],
       "red_objective": "Chain earlier AD tests: spray, Kerberoast a test account, move to the server, then DCSync.",
+      "attack_steps": [
+        "Spray to get a first domain credential (T1110.003)",
+        "Kerberoast a service account (T1558.003)",
+        "Move to the server and reuse the credential (T1021.002)",
+        "DCSync the domain (T1003.006)"
+      ],
       "telemetry": "DC and member Security logs, Sysmon, firewall",
       "udm_fields": [
         "target.user.userid",
@@ -259,6 +313,12 @@
         "Odd ticket lifetimes, encryption types and account names"
       ],
       "red_objective": "Using the krbtgt hash from P10's lab DCSync, forge a golden ticket for a test account and use it once.",
+      "attack_steps": [
+        "Take the krbtgt hash from P10's lab DCSync",
+        "Forge a golden ticket for a test account (T1558.001)",
+        "Use the forged identity once",
+        "Reset krbtgt twice, then hunt the forgery"
+      ],
       "telemetry": "DC Security 4768, 4769, member 4624",
       "udm_fields": [
         "metadata.product_event_type",
@@ -284,6 +344,12 @@
         "Turning a threat report into hunts"
       ],
       "red_objective": "Run a subset of steps from MITRE CTID's public APT29 emulation plan in your lab.",
+      "attack_steps": [
+        "Read CTID's public APT29 emulation plan",
+        "Choose a subset of steps that fit your lab",
+        "Run the chosen steps in order",
+        "Map each found step to its technique and note the misses"
+      ],
       "telemetry": "All sources",
       "udm_fields": [],
       "udm_note": "Fields depend on the steps you run; use your coverage sheet",
@@ -305,6 +371,12 @@
         "Prioritising detections by threat relevance"
       ],
       "red_objective": "Run a subset of steps from MITRE CTID's public FIN6 emulation plan in your lab.",
+      "attack_steps": [
+        "Read CTID's public FIN6 emulation plan",
+        "Choose a subset of steps that fit your lab",
+        "Run the chosen steps in order",
+        "Compare FIN6 tradecraft with APT29's"
+      ],
       "telemetry": "All sources",
       "udm_fields": [],
       "udm_note": "Fields depend on the steps you run; use your coverage sheet",
@@ -346,6 +418,12 @@
         "Working entirely on your own"
       ],
       "red_objective": "Plan a campaign of at least eight techniques across all tiers, run it over several days, then wait a week before hunting.",
+      "attack_steps": [
+        "Design a campaign of eight or more techniques across all tiers",
+        "Prepare the accounts, keys, buckets and files it needs",
+        "Run it over several days at irregular times",
+        "Wait a week, then reconstruct and scope it cold"
+      ],
       "telemetry": "All sources",
       "udm_fields": [],
       "udm_note": "Any field from any tier",
@@ -367,6 +445,12 @@
         "Building a timeline from first access to exfiltration"
       ],
       "red_objective": "Run a scripted campaign across the lab, then hunt the whole chain from only a short intel brief.",
+      "attack_steps": [
+        "Run your scripted campaign across the lab",
+        "Let it move from the first host to others",
+        "Let data leave the environment",
+        "Hunt the whole chain from the intel brief only"
+      ],
       "telemetry": "Sysmon, Windows Security, firewall and proxy logs across hosts",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -393,6 +477,12 @@
         "Baselining so normal activity stops hiding the abnormal"
       ],
       "red_objective": "Generate a week of normal activity with one buried malicious step, then find the one thing that matters.",
+      "attack_steps": [
+        "Run a week of normal lab activity as cover",
+        "Bury one quiet long-interval beacon in it (T1071.001)",
+        "Leave it unmarked in your notes",
+        "Cut the noise down to the one host that matters"
+      ],
       "telemetry": "Sysmon and network connection logs across hosts",
       "udm_fields": [
         "metadata.event_type = \"NETWORK_CONNECTION\"",
@@ -420,6 +510,12 @@
         "Tuning beacon detection to survive jitter without flagging every poll"
       ],
       "red_objective": "Run a beacon with a fixed interval, detect it, then add jitter and longer sleeps and tune your detection.",
+      "attack_steps": [
+        "Run a fixed-interval beacon and detect it (T1071.001)",
+        "Add jitter and a longer sleep to evade the rule (T1573)",
+        "Think like the attacker defeating interval-based detection",
+        "Tune to catch regularity statistically without false alarms"
+      ],
       "telemetry": "Firewall and proxy connection logs",
       "udm_fields": [
         "metadata.event_type = \"NETWORK_CONNECTION\"",
@@ -446,6 +542,12 @@
         "Writing the intel report that buys responders time"
       ],
       "red_objective": "Reproduce the pre-encryption stages of a ransomware intrusion -- never real encryption -- then hunt them from the brief.",
+      "attack_steps": [
+        "Move laterally to two hosts with a public remote-admin tool (T1021.002)",
+        "Stage files and push the archive to an external listener (T1048)",
+        "Delete volume shadow copies, the recovery-sabotage precursor (T1490)",
+        "Stop before encryption; hunt the earliest catchable step"
+      ],
       "telemetry": "Sysmon, Windows Security and network logs across hosts",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -499,6 +601,12 @@
         "Writing a campaign-level intel report, not just a single-technique finding"
       ],
       "red_objective": "Emulate the technical residue of the Scattered Spider chain across your own lab (MFA reset, anomalous sign-in, RMM, staging) without social-engineering anyone, then hunt the whole campaign.",
+      "attack_steps": [
+        "Identity: reset a lab account's MFA and enrol a new factor (T1556.006)",
+        "Endpoint: install and run a legitimate RMM tool as the helped user",
+        "Cloud: create a key and assume a role, then stage data (T1078.004)",
+        "Stop before encryption; assemble one cross-domain timeline"
+      ],
       "telemetry": "Entra/Okta, Sysmon, CloudTrail",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -528,6 +636,12 @@
         "Why catching ransomware before encryption is the whole game"
       ],
       "red_objective": "Emulate the SafePay precursors in your own lab (exposed-VPN login, recon, benign shadow-copy query) WITHOUT any real encryption, then hunt the lifecycle up to the pre-encryption line.",
+      "attack_steps": [
+        "Access: an anomalous VPN login from a new location (T1133)",
+        "Recon: a burst of benign discovery on a lab host",
+        "Backup precursor: a read-only shadow-copy listing (T1490)",
+        "Stop at the pre-encryption line; hunt the lifecycle"
+      ],
       "telemetry": "VPN logs, Sysmon, backup/infrastructure logs",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -557,6 +671,12 @@
         "Adjusting detection and response when there is no encryption event to catch"
       ],
       "red_objective": "Emulate an encryptionless-extortion data pull in your own lab (bulk read then staged exfil of benign data), then hunt the theft as the main event.",
+      "attack_steps": [
+        "Authenticate to a lab data store from an unusual context",
+        "Bulk-read and stage benign data (T1567.002)",
+        "Note there is no encryption step; theft is the objective (T1657)",
+        "Hunt the exfiltration as the main event"
+      ],
       "telemetry": "Data-store access logs, CloudTrail/S3, egress netflow",
       "udm_fields": [
         "metadata.product_event_type",
@@ -586,6 +706,12 @@
         "Detecting on durable behaviours rather than one crew's specific tools"
       ],
       "red_objective": "Emulate the Qilin-style lifecycle precursors in your lab (access, recon, staging, benign shadow-copy listing) without encryption, then hunt behaviours that hold across affiliates.",
+      "attack_steps": [
+        "Access and move laterally to a second host",
+        "Stage benign data for double extortion (T1567.002)",
+        "Read-only shadow-copy listing, no deletion (T1490)",
+        "Hunt the durable behaviours that hold across affiliates (T1486)"
+      ],
       "telemetry": "Sysmon, identity logs, infrastructure logs",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -615,6 +741,12 @@
         "Why mass-exploitation campaigns compress the intrusion to access-and-grab"
       ],
       "red_objective": "No exploitation. Study the mass-exploitation pattern, generate benign edge/data telemetry, and hunt the exploit-to-exfil shape from the brief.",
+      "attack_steps": [
+        "Study the mass-exploitation pattern: one flaw, exploited widely (T1190)",
+        "Confirm the collector captures the appliance web and data logs",
+        "Run no exploit; hunt the exploit-to-exfil shape (T1567.002)",
+        "Contrast this fast mass-exploit with a slow hands-on intrusion"
+      ],
       "telemetry": "Edge-appliance logs, data-store logs, egress netflow",
       "udm_fields": [
         "metadata.event_type = \"NETWORK_HTTP\"",
@@ -644,6 +776,12 @@
         "Prioritising the earliest reliable signals when time is scarce"
       ],
       "red_objective": "Emulate the Akira-style precursors in your lab (VPN access, quick recon, benign shadow-copy listing) without encryption, then hunt a compressed timeline.",
+      "attack_steps": [
+        "Access: an anomalous VPN login (T1133)",
+        "Recon: a brief discovery burst right after",
+        "Precursor: a read-only shadow-copy listing shortly after (T1486)",
+        "Note the short dwell; hunt the compressed timeline"
+      ],
       "telemetry": "VPN logs, Sysmon, infrastructure logs",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -673,6 +811,12 @@
         "Treating third-party access as a first-class part of your attack surface"
       ],
       "red_objective": "Emulate trusted-third-party access in your lab (a 'vendor' account signing in via its sanctioned path and acting unusually), then hunt the trusted-relationship abuse.",
+      "attack_steps": [
+        "Designate a lab vendor account with legitimate access (T1199)",
+        "Sign in with it normally once to set its baseline",
+        "Then sign in from a new location and act outside its scope (T1078.004)",
+        "Hunt the trusted-relationship abuse"
+      ],
       "telemetry": "Identity logs, VPN/RMM logs, CloudTrail",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -702,6 +846,12 @@
         "Focusing on impact and lifecycle when attribution is unreliable"
       ],
       "red_objective": "Emulate the DragonForce-style lifecycle precursors in your lab (access, movement, staging, benign shadow-copy listing) without encryption, then hunt impact-focused behaviours.",
+      "attack_steps": [
+        "Run the access, movement and staging lifecycle again",
+        "Deliberately vary the tools from P21 and P24",
+        "Read-only shadow-copy listing; stop before encryption (T1486)",
+        "Hunt impact and lifecycle behaviours, not tools (T1657)"
+      ],
       "telemetry": "Sysmon, identity logs, infrastructure logs",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",

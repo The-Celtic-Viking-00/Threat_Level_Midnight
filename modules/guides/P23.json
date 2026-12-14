@@ -3,13 +3,12 @@
   "minutes": 100,
   "objective": "By the end you can hunt data-theft extortion that never uses encryption -- an approach many crews (such as the groups behind the Silent Ransom / data-leak model) now prefer, because stealing data and threatening to leak it is faster, quieter and needs no ransomware payload. There is no encryption event to catch; the THEFT is the whole attack. You will emulate a benign bulk pull in your lab and learn to treat large-scale data access and exfiltration as the primary harm, and to adjust response when the damage is disclosure, not denial.",
   "attack": {
-    "goal": "Emulate the benign data pull in your OWN lab; no real data, no third parties.",
+    "goal": "Modern extortion increasingly skips encryption entirely: the attacker steals the data and threatens to publish it, which needs no ransomware at all. That changes the hunt, because there are no encryption precursors to catch, only the theft itself, and it changes the response, because the harm is disclosure. You reproduce a bulk read and staged exfil of benign data. The goal is to treat data theft as the main event, not a prelude.",
     "steps": [
       "Note the account, store and time.",
-      "Authenticate to a lab data store with a valid account from an unusual context (as in A31).",
-      "Perform a bulk read/export of BENIGN test data, then stage it to a lab bucket (as in C22).",
-      "Note that there is NO encryption step -- the exfiltration is the objective.",
-      "Wait for ingestion and hunt the theft as the main event."
+      "Authenticate to a lab data store with a valid account from an unusual context. What the actor wants: the data, full stop, on credentials that pass every check.",
+      "Perform a bulk read or export of benign test data, then stage it to a lab external location (T1567.002, T1657). Note that there is no encryption step; the exfiltration is the objective.",
+      "Wait for ingestion and hunt the theft as the main event: which account accessed large volumes abnormally, where the data went and how much, and the fact that there are no encryption precursors, which is what makes this easy to miss if you only watch for ransomware."
     ],
     "tooling": "T1567.002, T1657"
   },

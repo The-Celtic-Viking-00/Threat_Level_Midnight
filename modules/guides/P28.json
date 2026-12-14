@@ -3,12 +3,12 @@
   "minutes": 95,
   "objective": "By the end you can hunt a DragonForce-branded ransomware intrusion while understanding why the brand itself is nearly useless as a guide to the tradecraft. DragonForce operated in 2026 as an affiliate and WHITE-LABEL operation -- it let affiliates (and even other ransomware brands) run under its infrastructure, so a 'DragonForce' attack could be carried out by many different operators with different tools. This module is the capstone of a theme running through the whole tier: when attribution and tooling are unreliable, you hunt IMPACT and LIFECYCLE, not identity.",
   "attack": {
-    "goal": "Emulate benign lifecycle precursors in your OWN lab; no encryption.",
+    "goal": "An intel module on DragonForce and the white-label ransomware model, where the same kit is rebranded and run by unrelated affiliates, so the brand name tells you almost nothing about who is attacking or how. The lesson lands hard: attribution is unreliable, so you must hunt lifecycle and impact behaviours, not tools or names. You deliberately vary your tooling from earlier runs to prove the point. The goal is detection that does not depend on knowing the actor.",
     "steps": [
       "Note accounts, hosts and time.",
-      "Run the now-familiar precursor lifecycle: an access anomaly, lateral movement to a second lab host, benign data staging, and a read-only shadow-copy listing.",
-      "Deliberately vary the TOOLS from how you ran P24/P21 to reinforce that the brand does not fix the tradecraft.",
-      "Stop before encryption. Hunt impact and lifecycle behaviours, not tool signatures."
+      "Run the now-familiar precursor lifecycle: an access anomaly, lateral movement, data staging, and a benign read-only shadow-copy listing (T1486, T1657). What stays constant: the shape of the intrusion, whatever the brand.",
+      "Deliberately vary the tools from how you ran P24 and P21, to reinforce that tooling and attribution are unreliable. Stop before encryption.",
+      "Hunt impact and lifecycle behaviours, not tools: why the DragonForce brand tells you little about who is behind it, what lifecycle behaviours to hunt when tooling changes, what impact-stage signals confirm a serious intrusion regardless, and how unreliable attribution should change what you prioritise."
     ],
     "tooling": "T1486, T1657"
   },

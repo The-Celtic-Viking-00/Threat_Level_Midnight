@@ -3,13 +3,12 @@
   "minutes": 110,
   "objective": "By the end of this module you can hunt a ransomware intrusion in the hours before the encryption, where it is still stoppable: you reproduce the pre-encryption chain -- lateral movement, exfiltration and shadow-copy deletion, with no real encryption anywhere -- find each step, and write the report that tells responders where to cut it off.",
   "attack": {
-    "goal": "Reproduce only the pre-encryption stages of a ransomware intrusion in the lab. Do not run any real encryption -- the goal is the telemetry of the lead-up, not impact.",
+    "goal": "A ransomware intrusion reproduced up to, and stopping firmly short of, encryption. The money stages for the defender are the ones before the files lock: fast lateral movement, data staged and pushed out for double extortion, and shadow copies deleted to sabotage recovery. You reproduce those precursors with benign data and never run real encryption. The goal is to catch ransomware in the window where it can still be stopped.",
     "steps": [
-      "Snapshot the lab hosts first.",
-      "Move laterally to two lab hosts with a public remote-admin tool, reusing a lab account (T1021.002).",
-      "Stage some files into an archive and push the archive to an external lab host to mimic exfiltration (T1048).",
-      "Run the recovery-sabotage precursor: delete volume shadow copies with vssadmin on a lab host (T1490). Do not encrypt anything.",
-      "Revert the snapshots, then wait a few minutes and hunt from the brief."
+      "Snapshot the lab hosts first so you can revert cleanly.",
+      "Move laterally to two lab hosts with a public remote-admin tool, reusing a credential (T1021.002), then stage some files into an archive and push it to an external lab listener (T1048). What the actor wants: speed across hosts and the data out before anyone reacts.",
+      "Run the recovery-sabotage precursor: delete volume shadow copies (T1490). This is the clearest pre-encryption alarm, because its only purpose is to stop you restoring.",
+      "Revert the snapshots, then wait a few minutes and hunt from the brief: how the actor moved laterally fast, what data was staged and pushed before any encryption, the shadow-copy deletion, and the earliest step you could have caught. Never run real encryption."
     ],
     "tooling": "T1021.002, T1048, T1490"
   },

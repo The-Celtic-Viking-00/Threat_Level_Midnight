@@ -3,13 +3,13 @@
   "minutes": 95,
   "objective": "By the end of this module you can find a campaign that uses only built-in Windows tools and leaves no hash or IP indicators, identify the sequence of tools that gave it away, name the steps your SIEM still misses, and write behaviour-based detections.",
   "attack": {
-    "goal": "Chain earlier tests that use only built-in tools: certutil download, WMI and WinRM to the server.",
+    "goal": "A campaign that brings no tools at all, the living-off-the-land operation that defeats indicator-based detection. certutil downloads, WMI and WinRM move laterally, and every binary is a trusted part of Windows, so there is no malicious hash or IP to block. You must detect the sequence, not the artifact. The goal is a campaign with no indicators. In the lab you chain built-in-tool tests and hunt the pattern.",
     "tooling": "T1218, T1047, T1021.006, T1105",
     "steps": [
-      "Run, in order: the E01 certutil download test on the workstation, the A15 WMI test against the server, then the A15 WinRM test running a harmless discovery command on the server.",
-      "Run each test's cleanup.",
-      "Do not record times.",
-      "Hunt on a later day with a fresh case log."
+      "Run, in order, the E01 certutil download test on the workstation, then WMI execution and WinRM movement to the server (T1218, T1047, T1021.006). What the attacker gains: a full intrusion using only signed, built-in binaries.",
+      "Run each test's cleanup. There is nothing to block afterwards, which is exactly the point.",
+      "Do not record the times. Your hunt must find the campaign with no hash or IP indicators to lean on.",
+      "Hunt on a later day with a fresh case log: which sequence of built-in tools gave it away, and which of these steps your SIEM still misses. Behaviour and order are the only signal here."
     ]
   },
   "sections": [

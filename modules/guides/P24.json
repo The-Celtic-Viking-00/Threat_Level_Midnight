@@ -3,13 +3,12 @@
   "minutes": 100,
   "objective": "By the end you can hunt a ransomware-as-a-service (RaaS) intrusion, modelled on Qilin -- a highly active 2026 operation (a Rust-based encryptor rented to AFFILIATES, with a surge of attacks on smaller businesses and double extortion). The RaaS model has a direct consequence for defenders: because different affiliates run the same ransomware with their OWN tools and tradecraft, you cannot rely on one fixed toolset. You must detect on the DURABLE behaviours every affiliate shares. You will emulate the lifecycle precursors benignly and learn affiliate-independent detection.",
   "attack": {
-    "goal": "Emulate benign lifecycle precursors in your OWN lab; no encryption.",
+    "goal": "An intel module on Qilin, a ransomware-as-a-service operation. Because many different affiliates rent the same kit, the tools and indicators change constantly, but the lifecycle behaviours, access, lateral movement, double-extortion staging, recovery sabotage, hold across all of them. That is why behaviour-based detection beats indicator chasing here. You reproduce the lifecycle precursors without encryption. The goal is to hunt what stays constant across affiliates.",
     "steps": [
       "Note accounts, hosts and time.",
-      "Access and move: a valid login then benign lateral movement to a second lab host (a remote admin tool or share access).",
-      "Stage: bulk-read and stage benign data (double-extortion theft, C22/A31).",
-      "Precursor: a benign read-only shadow-copy LISTING (no deletion, no encryption).",
-      "Hunt the durable behaviours across the lifecycle."
+      "Access and move: a valid login then benign lateral movement to a second host. Stage: bulk-read and stage benign data for the double-extortion theft, as in C22 or A31 (T1567.002). What every affiliate shares: steal before you lock.",
+      "Precursor: a benign read-only shadow-copy listing, no deletion and no encryption (T1490).",
+      "Hunt the durable behaviours across the lifecycle: the access and lateral movement that appear regardless of affiliate, the double-extortion staging, and which behaviours to detect on given that tooling is disposable. Understand why the RaaS model makes behaviour-based detection essential."
     ],
     "tooling": "T1486, T1490"
   },

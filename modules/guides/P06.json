@@ -3,13 +3,13 @@
   "minutes": 95,
   "objective": "By the end of this module you can follow an intrusion that never touches an endpoint, tracing every API call an original key and its backdoor made, listing the resources touched, finding where an alert could have stopped it, and measuring blast radius by permissions.",
   "attack": {
-    "goal": "Chain earlier cloud tests: lab key use from Kali, enumeration, a backdoor key, then reading a fake-data bucket.",
+    "goal": "A campaign that lives entirely in the cloud: a found key, enumeration, a backdoor key for persistence, and a read of a data bucket. There is no malware and no host to image, only API calls in CloudTrail, which is how a growing share of breaches now look. The goal is to read a cloud-only intrusion end to end. In the lab you chain the earlier cloud tests and trace every call.",
     "tooling": "T1078.004, T1580, T1098.001, T1530",
     "steps": [
-      "From Kali, use a lab key with enough rights to enumerate and create keys (C03).",
-      "Enumerate (C04), create a backdoor key on a lab admin user (C05), then read many objects from the fake-data bucket with the backdoor key (C07).",
-      "Delete the backdoor key and rotate the original key.",
-      "Hunt on a later day with a fresh case log."
+      "From Kali, use a lab key with enough rights to enumerate and create keys. What the attacker starts with: a single credential and no idea yet what it can reach.",
+      "Enumerate the account (C04), create a backdoor key on a lab admin user (C05), then read a fake-data bucket (C07). The arc is the same as on-prem, recon then persistence then data, but every step is an API call.",
+      "Delete the backdoor key and rotate the original key afterwards. Decision point for the attacker: the backdoor key is their insurance against the first key being found.",
+      "Hunt on a later day with a fresh case log: trace every API call the original key and its backdoor made, which resources were touched, and when GuardDuty or your SIEM could have stopped it."
     ]
   },
   "sections": [

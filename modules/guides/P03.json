@@ -3,13 +3,13 @@
   "minutes": 100,
   "objective": "By the end of this module you can rebuild the hours before a ransomware attack, from first recon to shadow copy deletion, identify where an alert would have stopped it, and predict which hosts were next.",
   "attack": {
-    "goal": "Chain earlier recon, LSASS and admin share tests, then run the Atomic test for T1490 on a snapshotted test server.",
+    "goal": "The run-up to ransomware, which almost never starts with encryption. First the attacker recons, steals a privileged credential, moves to a key server, and deletes the shadow copies so the victim cannot restore. Those precursors are your real chance to stop it, because by the time files encrypt it is too late. In the lab you chain recon, an LSASS dump and admin-share movement, then the shadow-copy deletion, on a snapshotted server.",
     "tooling": "T1087.002, T1003.001, T1021.002, T1490",
     "steps": [
-      "Take a snapshot of the test server.",
-      "Run, in order: the A04 recon tests on the workstation, the A09 LSASS test, the A13 admin share copy to the server, then the Atomic test for T1490 on the test server.",
-      "Restore the test server from the snapshot afterwards.",
-      "Hunt on a later day, starting a fresh case log."
+      "Take a snapshot of the test server so you can restore it.",
+      "Run, in order, the A04 recon tests on the workstation, the A09 LSASS dump, admin-share movement to the server, and the Atomic T1490 test that deletes shadow copies. What the attacker is doing: finding targets, taking an admin credential, reaching a server, and removing the victim's safety net.",
+      "Restore the test server from the snapshot afterwards. The pivotal insight: shadow-copy deletion (T1490) is the last warning before encryption and should be a top-priority alert on its own.",
+      "Hunt on a later day with a fresh case log. Build the timeline from first recon to shadow-copy deletion, decide at which stage you could have stopped it and with what alert, and work out which hosts would have been encrypted next."
     ]
   },
   "sections": [

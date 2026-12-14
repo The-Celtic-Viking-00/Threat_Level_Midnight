@@ -3,13 +3,12 @@
   "minutes": 95,
   "objective": "By the end you can hunt a fast ransomware intrusion modelled on Akira -- a crew known for VPN-based access (frequently where MFA was missing) and SHORT dwell time, moving from initial access to encryption quickly. Speed is their edge: a slow-burn detection strategy loses to an attacker who is done in hours. You will emulate the compressed precursor timeline benignly and learn to prioritise the earliest, most reliable signals, because against a fast crew, the only detections that matter are the ones that fire in time.",
   "attack": {
-    "goal": "Emulate a COMPRESSED benign timeline in your OWN lab; no encryption.",
+    "goal": "An intel module on Akira, known for a very short dwell time: VPN access to encryption in hours, not days. Speed is the whole challenge, because detections that fire too late are useless when the attacker is that fast. You reproduce a compressed timeline, stopping before encryption, to learn which early signals actually matter. The goal is to catch a fast intrusion in the little time it gives you.",
     "steps": [
       "Note accounts, hosts and time, and work quickly to mimic short dwell.",
-      "Access: an anomalous VPN login (C26).",
-      "Recon: a brief discovery burst immediately after.",
-      "Precursor: a benign read-only shadow-copy listing shortly after that (no deletion, no encryption).",
-      "Note how little time separates the stages. Then hunt the compressed timeline."
+      "Access: an anomalous VPN login, as in C26 (T1133). Recon: a brief discovery burst immediately after. What the actor does: compress the whole kill chain so defenders cannot react in time.",
+      "Precursor: a benign read-only shadow-copy listing shortly after that (T1486), with no deletion and no encryption. Note how little time separates the stages.",
+      "Hunt the compressed timeline: how fast it moved from VPN access to the recovery precursor, which signals fire early enough to matter, and what internal activity bridged access and pre-encryption. Short dwell changes which detections are worth investing in, favouring the earliest ones."
     ],
     "tooling": "T1133, T1486"
   },

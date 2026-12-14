@@ -3,13 +3,13 @@
   "minutes": 95,
   "objective": "By the end of this module you can explain golden and silver tickets, find service tickets used without a matching TGT, spot logons under a forged identity, recognise odd ticket properties, and explain why the krbtgt reset is done twice.",
   "attack": {
-    "goal": "Using the krbtgt hash from P10's lab DCSync, forge a golden ticket for a test account and use it once.",
+    "goal": "What total domain compromise really buys an attacker: forgery. With the krbtgt hash from a DCSync, they can forge a golden ticket, a Kerberos ticket for any user with any privileges, valid until krbtgt is reset twice. It is the deepest persistence in a Windows domain. The goal is to see why recovery means resetting krbtgt. In the lab you forge one ticket for a test account and hunt it.",
     "tooling": "T1558.001, T1558.002",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "Following the Atomic Red Team documentation for T1558.001, forge a golden ticket for a test account using the lab krbtgt hash from P10, and use it once to open a share.",
-      "Purge tickets with klist purge.",
-      "Reset krbtgt twice as described in the tip, then hunt with a fresh case log."
+      "Using the krbtgt hash from P10's lab DCSync, forge a golden ticket for a test account (T1558.001) and use it once. What the attacker gains: the ability to be anyone in the domain, bypassing every normal logon. What you look at: service tickets (4769) with no matching 4768 from that host, because a forged ticket skips the authentication that would produce the 4768.",
+      "Purge tickets with klist purge afterwards. The decision point is chilling for defenders: nothing short of resetting krbtgt twice invalidates these tickets.",
+      "Reset krbtgt twice as described in the tip, then hunt with a fresh case log: which logons used the forged identity, and what would make this impossible to repeat after recovery."
     ]
   },
   "sections": [

@@ -3,13 +3,13 @@
   "minutes": 90,
   "objective": "By the end of this module you can link an endpoint event to a cloud event: find the process that read a cloud credentials file on a workstation, find the first use of that key from a new IP, merge both into one timeline and recommend how to keep cloud keys off endpoints.",
   "attack": {
-    "goal": "Plant a lab AWS key in a file on the workstation, read it with a test script, then use it from Kali.",
+    "goal": "The pivot that connects the two worlds: an attacker on an endpoint finds a cloud key in a file and steps into the cloud with it. These crossings are where investigations stall, because the endpoint team and the cloud team each see only half. The goal is to follow the attacker across the boundary. In the lab you plant and read a key on the workstation, use it from Kali, and stitch the halves together.",
     "tooling": "T1552.001, T1078.004",
     "steps": [
-      "Place a lab AWS key in the credentials file of a test user on the workstation. Optionally add a 4663 audit rule on that file.",
-      "Run a test script on the workstation that reads the file and prints it.",
-      "From Kali, use the key once with a harmless call.",
-      "Rotate the key and remove the file. Hunt on a later day with a fresh case log."
+      "Place a lab AWS key in the credentials file of a test user on the workstation, standing in for a key a developer left on disk.",
+      "Run a test script on the workstation that reads the file and prints it (T1552.001). What the attacker wants: a cloud credential found on a host they already hold. What you look at: which process read the credentials file.",
+      "From Kali, use the key once with a harmless call (T1078.004). The crossing is here: the same secret is read on the endpoint and then used from a new IP in the cloud.",
+      "Rotate the key and remove the file, then hunt on a later day. The skill that makes you valuable: linking the endpoint read and the cloud use into one timeline, the handoff neither team sees alone."
     ]
   },
   "sections": [

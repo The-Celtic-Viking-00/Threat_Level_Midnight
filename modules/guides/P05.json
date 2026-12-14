@@ -3,13 +3,13 @@
   "minutes": 100,
   "objective": "By the end of this module you can follow a Linux server compromise from the web request that ran the first command, through the persistence added, to the other Linux hosts reached over SSH, and write an eradication plan for each.",
   "attack": {
-    "goal": "Chain earlier tests: test web shell, cron persistence, then SSH to another Linux box with a test key.",
+    "goal": "A Linux-centric campaign, the shape of many cloud and web breaches. The attacker exploits a web app and drops a web shell, uses it to set cron persistence, then pivots by SSH to a second Linux host. It ties together the web-shell, Linux-persistence and lateral-movement moves into one path across servers. In the lab you chain those earlier tests and trace the movement.",
     "tooling": "T1190, T1505.003, T1053.003, T1021.004",
     "steps": [
-      "Place the test web shell on the web server (C12) and request it to run a harmless command.",
-      "Through it, add a benign cron job (E16).",
-      "From the web server, SSH to the second Linux box with a test key you placed there.",
-      "Remove the web shell, cron job and key afterwards. Hunt on a later day with a fresh case log."
+      "Place the test web shell on the web server (C12) and request it to run a command. What the attacker gains: a foothold on the server through the web process.",
+      "Through the web shell, add a benign cron job (E16) for persistence. Decision point for the attacker: lock in the access before moving, so a reboot or a fix does not cost them the host.",
+      "From the web server, SSH to the second Linux box with a test key you placed (T1021.004). This is the pivot: one compromised server reaching the next on trusted internal access.",
+      "Remove the web shell, cron job and key afterwards, then hunt on a later day: which request led to the first shell command, what persistence was added, and which other Linux hosts the attacker reached."
     ]
   },
   "sections": [

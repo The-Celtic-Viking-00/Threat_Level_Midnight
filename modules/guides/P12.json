@@ -3,12 +3,12 @@
   "minutes": 120,
   "objective": "By the end of this module you can explain adversary emulation, run a subset of a published emulation plan, hunt the steps it produced, map each found step to ATT&CK, and turn misses into SIEM improvements.",
   "attack": {
-    "goal": "Run a subset of steps from MITRE CTID's public APT29 emulation plan in your lab.",
+    "goal": "Adversary emulation steps up from your own chains to a published plan that reproduces a real group's tradecraft. MITRE CTID's APT29 plan walks a nation-state intrusion step by step. Running a subset in your lab tests your detection against how a real actor actually operates, in order, not against isolated techniques. The goal is to measure yourself against APT29's playbook.",
     "steps": [
-      "Download the APT29 plan from CTID's public library and read its scenario overview.",
-      "Choose a subset of steps that fit your lab, and set up what they need, following the plan's own instructions.",
-      "Run the chosen steps in order. Write down only which steps you ran.",
-      "Clean up per the plan. Hunt on a later day with a fresh case log."
+      "Download the APT29 plan from CTID's public library and read its scenario, so you understand the actor's intent at each step, not just the commands.",
+      "Choose a subset of steps that fit your lab and set up what they need. Decision point, as the attacker: which stages of a nation-state operation your environment can realistically stand in for.",
+      "Run the chosen steps in order, writing down only which steps you ran, so your later hunt is a real test.",
+      "Clean up per the plan, then hunt on a later day: which emulated steps you found and which you missed, mapping each found step to its ATT&CK technique, and decide what to add to your SIEM to catch the misses."
     ]
   },
   "sections": [
