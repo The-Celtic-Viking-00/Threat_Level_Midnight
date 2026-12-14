@@ -3,12 +3,12 @@
   "minutes": 100,
   "objective": "By the end you can respond to an attacker in your cloud control plane -- the incident behind the C-tier cloud-abuse modules. A compromised cloud console or API credential is dangerous because the attacker can create their own persistence (keys, users, roles), tamper with logging, and reach data and infrastructure at scale. You will work a benign cloud-compromise scenario and learn to contain the identity, find and reverse their changes, rotate the right credentials in the right order, and use CloudTrail to both drive and verify the response.",
   "attack": {
-    "goal": "Set up a benign cloud-compromise scenario in your OWN lab account.",
+    "goal": "Responding in the cloud means working in the attacker's new home: an IAM and API world where containment is rotating keys and reversing changes, and CloudTrail is both your evidence and your proof of eviction. You reproduce a cloud-console compromise and run the cloud response. Knowing which changes the attacker made is what lets you undo them. The goal is to remove an attacker from a cloud account and prove it.",
     "steps": [
       "Note the principal and time.",
-      "Reproduce C23 benignly: with a lab principal, create an access key, a user and a role, and assume the role from an unusual IP.",
+      "Reproduce C23 benignly: with a lab principal, create an access key, a user and a role, assume the role, and tamper with logging (T1078.004, T1562.008). This is the adversary's footprint you must reverse.",
       "Treat it as a confirmed cloud-console compromise.",
-      "Run the cloud response, then verify with CloudTrail. Clean up lab objects after."
+      "Run the cloud response, then verify with CloudTrail and clean up the lab objects. The core moves: find and reverse the malicious changes, rotate the credentials and keys in the right order, and use CloudTrail both to respond and to confirm the attacker is truly out."
     ],
     "tooling": "T1078.004, T1562.008"
   },

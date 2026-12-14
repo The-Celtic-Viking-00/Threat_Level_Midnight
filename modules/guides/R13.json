@@ -3,12 +3,12 @@
   "minutes": 100,
   "objective": "By the end you can take a single alert and scope the whole incident around it -- the skill that decides whether your response actually works. Contain too narrowly (one account when the attacker holds three) and the intrusion survives your response; scope too widely (declare half the company compromised) and you drown. You will work a benign multi-stage incident in your lab and learn the disciplined pivots that reveal the full footprint: by account, by source, by host, and by time.",
   "attack": {
-    "goal": "Set up a benign multi-stage incident in your OWN lab.",
+    "goal": "Scoping is the make-or-break skill of response: from one alert, find every account, host and resource the attacker touched, because you cannot contain what you have not found. You reproduce a small multi-stage incident across two accounts and two hosts, then scope it from a single starting alert. Understanding how the attacker moved is exactly what lets you follow them. The goal is complete, accurate scope.",
     "steps": [
       "Note the time and the starting alert.",
-      "Create a small chain across two lab accounts and two hosts (for example: compromised account A signs in anomalously, runs a process on host 1, then account B is used on host 2), all benign.",
-      "Begin knowing ONLY the starting alert (account A's login).",
-      "Scope outward from there using the pivots below until you have the whole footprint."
+      "Create a small chain across two lab accounts and two hosts, including a web-app exploit entry point (T1078.004, T1190). This is the attacker's movement you will have to retrace.",
+      "Begin knowing only the starting alert, account A's login, as a real responder would.",
+      "Scope outward from there using the pivots below, by account, source IP, host and time, until you have the whole picture. Learn when scoping is complete enough to contain, and what goes wrong if you scope too narrowly, leaving the attacker a foothold, or too widely, burning time and trust."
     ],
     "tooling": "T1078.004, T1190"
   },

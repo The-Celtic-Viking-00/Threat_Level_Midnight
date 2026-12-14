@@ -3,12 +3,12 @@
   "minutes": 95,
   "objective": "By the end you can respond to an intrusion that entered through a trusted third party -- the vendor/MSP compromise from P27. This IR is distinctive because the root cause lives in someone else's environment: you only partly control the response, key facts are held by the vendor, and you must contain LEGITIMATE access without necessarily being able to end the business relationship. You will work a benign third-party-breach scenario and learn to contain trusted access, coordinate a response you do not fully own, and handle the standing access going forward.",
   "attack": {
-    "goal": "Work a benign third-party-breach scenario in your OWN lab.",
+    "goal": "A breach that enters through a trusted vendor is as much a coordination problem as a technical one: you must contain access you deliberately granted, while key facts sit with a third party you do not control. You work a benign vendor-breach scenario and plan the response. Understanding how legitimate access was abused is what lets you contain without breaking the business. The goal is to respond across an organisational boundary.",
     "steps": [
       "Note the vendor account, its access path and time.",
-      "Reproduce P27 benignly: a lab 'vendor' account used anomalously (new location, out-of-scope activity).",
+      "Reproduce P27 benignly: a lab vendor account used anomalously, from a new location and outside its scope (T1199, T1078.004). This is the adversary wearing a trusted partner's credentials.",
       "Treat it as a confirmed compromise that entered via the vendor's legitimate access.",
-      "Plan the response, including what you coordinate with the vendor, through the questions below."
+      "Plan the response, including what you coordinate with the vendor: how to contain access that comes through a legitimate door, how to respond when the vendor holds key facts, what to do about their standing access during the incident, and how an external party changes the response."
     ],
     "tooling": "T1199, T1078.004"
   },

@@ -3,12 +3,12 @@
   "minutes": 100,
   "objective": "By the end you understand the incident-response lifecycle -- the disciplined sequence that turns a scary alert into a controlled response -- and what to do in the critical first hour. This is the foundation of the whole IR tier and the career direction you are heading toward. You will take a benign detected incident in your lab and walk it from identification through the opening moves, learning the single most important beginner lesson: slow down and preserve before you act.",
   "attack": {
-    "goal": "Set up a benign incident in your OWN lab to respond to.",
+    "goal": "The Incident Response tier turns you from the hunter who finds the attacker into the responder who removes them, the direction your own career is heading. You respond better when you understand the adversary, so each module reproduces, benignly, the incident you then work. Here you set up a detected anomalous login and a suspicious process and run the first hour of the lifecycle. The attacker's moves are the scene; your job is what you do with it. The first hour is mostly about not destroying evidence.",
     "steps": [
-      "Note the time you 'detect' the incident -- IR runs on an accurate timeline.",
-      "Create the scenario from earlier modules: an anomalous login (A27) and a suspicious process on a lab host (E24), using benign markers.",
-      "Treat it as a fresh alert you have just received, with nothing else known yet.",
-      "Work it through the first-hour process below. Do not jump to cleaning up."
+      "Note the time you detect the incident; IR runs on an accurate timeline.",
+      "Create the scenario from earlier modules: an anomalous login (A27) and a suspicious process. Understand the adversary this stands for: someone who got a credential and is running their first code, which is why both signals appear together.",
+      "Treat it as a fresh alert you have just received, with nothing else known. The discipline is to resist jumping ahead.",
+      "Work it through the first-hour process below, and do not jump to cleaning up, because premature containment or clean-up destroys the evidence you will need to scope the rest. The lesson under the lesson: preparation, the runbook and access that must exist before an incident, is what makes the first hour calm."
     ],
     "tooling": "T1078.004, T1486"
   },

@@ -3,12 +3,12 @@
   "minutes": 100,
   "objective": "By the end you can respond to a compromised cloud identity -- the incident type behind most 2026 intrusions and squarely on your career path. You will take a benign identity-compromise scenario from the A-tier (reset MFA, stolen session, consent grant) and run containment, eradication and verification. The defining lesson ties together everything the identity modules taught: against token-, cookie- and grant-based access, a PASSWORD RESET IS NOT ENOUGH -- you must revoke the sessions, tokens and grants, and remove the persistence, or the attacker simply stays.",
   "attack": {
-    "goal": "Set up a benign identity-compromise scenario in your OWN lab tenant.",
+    "goal": "Identity compromise is the incident behind so many breaches now, and responding to it is different from a malware case: a password reset is not enough, because the attacker may hold a token, an app consent or a new MFA factor that survives it. You reproduce the identity takeover from the AD tier and run the full response. Understanding how they persist is what tells you what to revoke. The goal is to fully evict an attacker from an identity.",
     "steps": [
       "Note the account and time.",
-      "Reproduce the compromise benignly: an MFA reset and new-factor enrol (A26), a reused session (A28), and a consent grant to a test app (A29).",
+      "Reproduce the compromise benignly: an MFA reset and new-factor enrolment (T1556.006) and a stolen-session sign-in (T1539). This is the adversary you face, one who owns the login, not just the password.",
       "Treat it as a confirmed identity incident for the lab account.",
-      "Run the response below, then verify."
+      "Run the response below, then verify. The crux: because the attacker holds tokens and factors, you must revoke sessions and app grants and remove the rogue factor, then prove they no longer have access, not just reset a password and hope."
     ],
     "tooling": "T1556.006, T1539"
   },

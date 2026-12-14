@@ -3,12 +3,12 @@
   "minutes": 100,
   "objective": "By the end you can respond to data-theft extortion -- the encryptionless model from P23, where the attacker steals data and threatens to leak it. The response is fundamentally different from ransomware: the systems still work, backups do not help, and the whole game is understanding exactly WHAT LEFT, because that drives notification, legal duties and disclosure management. You will work a benign data-theft scenario and learn to scope the loss precisely and to reason about what can still be contained once data is gone.",
   "attack": {
-    "goal": "Set up a benign data-theft scenario in your OWN lab.",
+    "goal": "When the harm is theft rather than encryption, response changes shape: you cannot un-leak data, so the whole game is scoping precisely what was taken, which drives notification and legal duties. You reproduce a benign bulk-read and exfil and run a response focused on scope. Understanding that the exfil was the objective, not a prelude, reframes the whole case. The goal is accurate loss scoping.",
     "steps": [
       "Note the account, store and time.",
-      "Reproduce the P23 pattern benignly: a valid account reads bulk benign data from an unusual context and stages it to a lab bucket.",
+      "Reproduce the P23 pattern benignly: a valid account reads bulk benign data and stages it for exfil (T1567.002, T1657). The adversary here is a thief with valid credentials, so there are no encryption precursors to lean on.",
       "Treat it as a confirmed data-theft incident.",
-      "Run the response focused on scoping exactly what was accessed and exfiltrated."
+      "Run the response focused on scoping exactly what was accessed and left: which data, how much, and when. Learn why accurate scope is essential for notification and legal duties, and what can and cannot be contained once data has already left."
     ],
     "tooling": "T1567.002, T1657"
   },

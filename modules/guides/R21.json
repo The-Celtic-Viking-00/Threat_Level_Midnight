@@ -3,12 +3,12 @@
   "minutes": 100,
   "objective": "By the end you can respond to a compromised internet-facing appliance -- the NetScaler, Cisco and load-balancer incidents from C19, C20 and C25. Edge-device IR is distinctive because you cannot run an agent on the box, clean-up is often untrustworthy, and persistence can hide in firmware. You will work a benign edge-compromise scenario as a tabletop and learn why the honest answer is frequently rebuild or replace, how to reason about firmware persistence, and how to close the entry point so the freshly cleaned device is not immediately breached again.",
   "attack": {
-    "goal": "Work a benign edge-compromise scenario as a tabletop in your OWN lab.",
+    "goal": "Edge devices are hard to respond to for the same reason they are hard to defend: you often cannot run an agent on them, and an attacker may have reached firmware that survives a wipe. You work a benign edge-compromise scenario as a tabletop and plan the eviction. Understanding firmware persistence is what tells you when clean-up is not enough. The goal is to evict an attacker from an appliance and keep them out.",
     "steps": [
       "Note the appliance and time window.",
-      "Reproduce the telemetry pattern from C19/C20 benignly (suspicious requests and an unexpected outbound from the appliance), or reason from captured logs.",
+      "Reproduce the telemetry pattern from C19 or C20 benignly: suspicious requests and a firmware-persistence signal (T1190, T1601.001). This is the adversary who lives below the operating system.",
       "Treat it as a confirmed edge-device compromise.",
-      "Plan the eviction through the questions below."
+      "Plan the eviction through the questions below: how to contain an appliance you cannot put an agent on, why clean-up may be insufficient and a rebuild or replacement needed, how to address firmware-level persistence, and how to close the entry point so the device is not immediately re-compromised."
     ],
     "tooling": "T1190, T1601.001"
   },

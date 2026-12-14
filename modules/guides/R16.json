@@ -3,12 +3,12 @@
   "minutes": 105,
   "objective": "By the end you can run a ransomware incident response from detection through verified recovery. This builds directly on the ransomware campaign modules (P22, P24): you learned to DETECT the precursors; now you RESPOND. You will work a benign precursor scenario (never real encryption) and learn the runbook's hard-won order -- isolate fast, protect and assess backups before anything else, eradicate the attacker completely before recovering, and recover in a way that does not simply reinfect you. This is a non-operational module: no payment handling, no decryptor operation.",
   "attack": {
-    "goal": "Set up a benign ransomware-precursor scenario in your OWN lab; no encryption.",
+    "goal": "The ransomware runbook, worked at the stage where it still matters: the precursors, before any encryption. If you catch it here you can save the organisation, so the response is fast and specific, protect the backups above all. You reproduce the SafePay-style precursors benignly, never any encryption, and run the runbook to recovery planning. The goal is to respond in the window before the files lock.",
     "steps": [
       "Note the hosts and time.",
-      "Reproduce precursors from P22 benignly: an anomalous access, lateral movement to a second lab host, and a read-only shadow-copy listing (NOT deletion, NOT encryption).",
-      "Treat it as 'ransomware detected at the precursor stage' -- the best case, where you caught it in the window.",
-      "Run the response runbook through to recovery planning."
+      "Reproduce precursors from P22 benignly: an anomalous access, lateral movement to a second host, and a shadow-copy deletion signal (T1490), with no encryption. Understand the adversary: they are setting up to encrypt, and the shadow-copy deletion is them removing your recovery.",
+      "Treat it as ransomware detected at the precursor stage, the best possible moment to catch it.",
+      "Run the response runbook through to recovery planning. The critical early move is assessing and protecting backups, then eradicating the attacker before recovering so you do not restore into a compromised environment. Never run real encryption."
     ],
     "tooling": "T1486, T1490"
   },

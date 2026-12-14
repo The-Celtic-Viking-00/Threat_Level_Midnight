@@ -3,13 +3,12 @@
   "minutes": 95,
   "objective": "By the end you can capture evidence from a cloud environment properly -- the cloud-specific deepening of R14, and essential for the cloud incidents (C-tier, R19). Cloud evidence has its own sources (audit trails, snapshots, identity state), its own volatility (terminate an instance and its memory and disk are gone instantly), and its own power (CloudTrail is a near-complete record of API activity). You will practise capture in your own lab account and learn to reconstruct a cloud incident from what you gathered.",
   "attack": {
-    "goal": "Practise capture in your OWN lab account.",
+    "goal": "Cloud evidence is different from host evidence and easy to lose: trails roll off, instances are terminated, credentials rotate, so you must capture state before you remediate. You practise capturing CloudTrail, snapshots and identity state in your lab. Knowing what an attacker touches tells you what to preserve. The goal is a defensible cloud evidence set.",
     "steps": [
       "Note the account and time window.",
-      "Export a window of CloudTrail covering some benign lab activity you performed.",
-      "Take a snapshot of a lab EBS volume or instance.",
-      "Capture the state of a lab IAM user/role (its keys, policies, recent activity).",
-      "Use the captured evidence to reconstruct what happened, as practice."
+      "Export a window of CloudTrail covering benign lab activity, and include a data-access event worth preserving (T1078.004, T1530). This stands for the attacker activity you must freeze before it ages out.",
+      "Take a snapshot of a lab EBS volume or instance, and capture the state of a lab IAM user or role, its keys, policies and recent use, before any remediation changes them.",
+      "Use the captured evidence to reconstruct what happened, as practice. Learn which cloud evidence is volatile and easily lost, and why you snapshot before you remediate or terminate."
     ],
     "tooling": "T1078.004, T1530"
   },

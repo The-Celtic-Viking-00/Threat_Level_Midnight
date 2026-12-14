@@ -3,12 +3,12 @@
   "minutes": 90,
   "objective": "By the end you can run the phase most often skipped and most quietly valuable: the after-action review (lessons learned). Its job is to turn a painful incident into a stronger organisation -- better detections, better controls, better preparation -- rather than just closing the ticket and waiting to be hit the same way again. You will run a blameless review on a lab incident you worked earlier in this tier and produce a concrete improvement backlog, and learn the metrics that tell you whether your response is actually improving.",
   "attack": {
-    "goal": "Run an after-action review on a lab incident you already responded to.",
+    "goal": "The after-action review is where an incident becomes an improvement instead of a repeat. Blameless and honest, it turns the attacker's timeline into concrete detection and process fixes. You run one on a lab incident you worked earlier. Re-reading the adversary's moves against which of your detections fired is the heart of it. The goal is to come out of every incident stronger.",
     "steps": [
-      "Pick a lab incident you worked earlier in this tier (identity, ransomware, cloud, etc.).",
-      "Gather its timeline, the detections that did and did not fire, and your response record.",
-      "Run the blameless review below.",
-      "Produce an improvement backlog as the output."
+      "Pick a lab incident you worked earlier in this tier, identity or ransomware.",
+      "Gather its timeline, the detections that did and did not fire, and your notes. Lay the attacker's moves and dwell time against your coverage (T1078.004, T1486), so you can see exactly where they were invisible to you.",
+      "Run the blameless review below, which asks what happened, what worked, what did not, and why, without blame.",
+      "Produce an improvement backlog as the output: the concrete detection and process changes that follow, the metrics that tell you response is getting better, and the recognition that skipping lessons-learned dooms you to repeat the incident."
     ],
     "tooling": "T1078.004, T1486"
   },

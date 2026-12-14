@@ -3,12 +3,12 @@
   "minutes": 100,
   "objective": "By the end you can respond to a compromised CI/CD pipeline or signing key -- the incident behind module C24 and the 2026 HashiCorp CI key exposure. This is a different shape of IR because the blast radius extends OUTSIDE your organisation: anything signed with a leaked key, and everyone who trusts it, is affected. You will work a benign CI-compromise scenario and learn to contain, determine the full (including downstream) blast radius, restore trust through revocation and re-signing, and handle the hard reality that this incident can require notifying external parties.",
   "attack": {
-    "goal": "Set up a benign CI-compromise scenario in your OWN lab pipeline.",
+    "goal": "A CI/CD or signing-key compromise is one of the hardest incidents because the blast radius reaches downstream, to everyone who trusts what the pipeline builds or the key signs. You reproduce the benign scenario and run the response, including those downstream duties. Grasping what the attacker could sign is what sizes the problem. The goal is to contain a supply-chain compromise and restore trust.",
     "steps": [
       "Note the pipeline, key and time.",
-      "Reproduce C24 benignly: a test signing key and secret accessed/used from an unusual context in your lab pipeline.",
-      "Treat it as a confirmed CI/signing-key compromise.",
-      "Run the response, including the downstream considerations."
+      "Reproduce C24 benignly: a test signing key and secret accessed and used from an unusual context (T1552.004, T1195.002). Understand the adversary: with a signing key they can make malware your users trust.",
+      "Treat it as a confirmed CI or signing-key compromise.",
+      "Run the response, including the downstream considerations. The hard parts: determining the blast radius including downstream consumers, using revocation, rotation and re-signing to restore trust, and recognising that this incident can require notifying people outside your own organisation."
     ],
     "tooling": "T1195.002, T1552.004"
   },

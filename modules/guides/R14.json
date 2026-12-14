@@ -3,13 +3,12 @@
   "minutes": 95,
   "objective": "By the end you can collect and preserve incident evidence so it stays trustworthy and useful -- the phase that, done badly, quietly ruins investigations. You will learn the order of volatility (why memory before disk before archived logs), how to preserve evidence against tampering (including the attacker's own log-clearing), what collection means for cloud resources, and why chain of custody and a precise timeline matter even when the only audience is your own team. You practise on a benign lab host and cloud account.",
   "attack": {
-    "goal": "Practise collection on a benign lab host and cloud account.",
+    "goal": "Evidence is what lets you prove what happened and act on it, and it is fragile: an attacker who cleared logs or deleted files is counting on you losing the trail, and a clumsy responder can destroy it too. You practise collecting a benign host and cloud evidence set in the right order and preserving it. The goal is trustworthy evidence, collected most-volatile first.",
     "steps": [
       "Note the host, account and time.",
-      "On a lab host, practise capturing the volatile-first set: current processes and network connections, then relevant files/logs. Use read-only methods that do not alter the system.",
-      "In the lab cloud account, practise taking a snapshot of a volume/instance and exporting the relevant CloudTrail window.",
-      "Record each collection step with a timestamp and who did it -- your chain of custody.",
-      "Review the collected set against the questions below."
+      "On a lab host, practise capturing the volatile-first set: running processes, network connections and memory before disk. The attacker's counter-move is here too, a cleared log (T1070.001) and a deleted file (T1070.004) they hoped you would miss.",
+      "In the lab cloud account, practise taking a snapshot of a volume or instance, since cloud evidence is captured, not copied off a disk.",
+      "Record each collection step with a timestamp and who did it; your chain of custody and an accurate timeline are what make the evidence trustworthy later. Review the set against the questions below, including the order of volatility and why you collect the most volatile first."
     ],
     "tooling": "T1070.001, T1070.004"
   },

@@ -268,6 +268,11 @@
         "Setting up the preparation that makes response possible"
       ],
       "red_objective": "Set up a benign lab incident (a detected anomalous login plus suspicious process) and work it through the first hour of the lifecycle.",
+      "attack_steps": [
+        "Reproduce an anomalous login from a new context (A27, T1078.004)",
+        "Reproduce the suspicious process that follows it (T1486 precursor)",
+        "Present it to yourself as one fresh alert, nothing else known"
+      ],
       "telemetry": "Identity, endpoint and cloud logs; the detections from earlier tiers",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -297,6 +302,11 @@
         "Avoiding the two scoping failures: too narrow and too wide"
       ],
       "red_objective": "Set up a multi-stage benign incident and scope it fully from one starting alert.",
+      "attack_steps": [
+        "Reproduce a chain across two accounts and two hosts (T1078.004)",
+        "Include a web-app exploit as the entry point (T1190)",
+        "Reveal only the starting alert, to scope outward from"
+      ],
       "telemetry": "All earlier-tier log sources",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -326,6 +336,11 @@
         "Keeping a chain of custody and an incident timeline"
       ],
       "red_objective": "Practise evidence collection on a benign lab host and cloud account, in the right order and with preservation.",
+      "attack_steps": [
+        "Reproduce the volatile host artifacts a responder must capture",
+        "Include a trace of cleared logs (T1070.001)",
+        "Include a deleted-file artifact to preserve (T1070.004)"
+      ],
       "telemetry": "Host state, logs, cloud snapshots and audit trails",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -355,6 +370,11 @@
         "Verifying the attacker is actually out of the identity plane"
       ],
       "red_objective": "Set up a benign identity-compromise scenario (from the A-tier) and run the full response.",
+      "attack_steps": [
+        "Reproduce an MFA reset and new-factor enrolment (T1556.006)",
+        "Reproduce a stolen-session sign-in (T1539)",
+        "Confirm it as an identity compromise to respond to"
+      ],
       "telemetry": "Entra/Okta sign-in and audit logs",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -384,6 +404,11 @@
         "Running recovery safely without reinfecting"
       ],
       "red_objective": "Set up a benign ransomware-precursor scenario (no encryption) and run the response runbook up to recovery planning.",
+      "attack_steps": [
+        "Reproduce ransomware precursors benignly from P22 (no encryption)",
+        "Include lateral movement to a second host (T1486 precursor)",
+        "Include a shadow-copy deletion signal (T1490)"
+      ],
       "telemetry": "Endpoint, backup and infrastructure logs",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -442,6 +467,11 @@
         "Managing disclosure risk when backups cannot help"
       ],
       "red_objective": "Set up a benign data-theft scenario (from P23) and run the response focused on scoping the loss.",
+      "attack_steps": [
+        "Reproduce a valid-account bulk data read (T1567.002)",
+        "Stage the benign data for exfil (T1657)",
+        "Confirm it as a data-theft incident, no encryption"
+      ],
       "telemetry": "Data-store, cloud and egress logs",
       "udm_fields": [
         "metadata.product_event_type",
@@ -471,6 +501,11 @@
         "Using CloudTrail to reconstruct and verify the cloud response"
       ],
       "red_objective": "Set up a benign cloud-compromise scenario (from the C-tier) and run the cloud response.",
+      "attack_steps": [
+        "Reproduce a cloud-console compromise from C23 (T1078.004)",
+        "Include malicious IAM changes and a backdoor key",
+        "Include a logging-tamper action (T1562.008)"
+      ],
       "telemetry": "AWS CloudTrail and IAM (lab account)",
       "udm_fields": [
         "metadata.product_event_type",
@@ -500,6 +535,11 @@
         "Revoking, rotating and re-signing to restore trust"
       ],
       "red_objective": "Set up a benign CI-compromise scenario (from C24) and run the response, including downstream considerations.",
+      "attack_steps": [
+        "Reproduce a CI/CD signing-key and secret compromise (T1552.004)",
+        "Use the test key from an unusual context (T1195.002)",
+        "Confirm it as a supply-chain incident"
+      ],
       "telemetry": "CI/CD, secret-manager and cloud logs",
       "udm_fields": [
         "metadata.product_event_type",
@@ -529,6 +569,11 @@
         "Confirming firmware-level persistence is gone"
       ],
       "red_objective": "Work a benign edge-compromise scenario (from C19/C20) as a tabletop and plan the eviction.",
+      "attack_steps": [
+        "Reproduce the edge-appliance telemetry from C19 or C20 (T1190)",
+        "Include a firmware-persistence signal (T1601.001)",
+        "Confirm it as an edge-device compromise to evict"
+      ],
       "telemetry": "Appliance logs, perimeter telemetry, vendor guidance",
       "udm_fields": [
         "metadata.event_type = \"NETWORK_HTTP\"",
@@ -558,6 +603,11 @@
         "Blocking the reuse of a vulnerable driver across the estate"
       ],
       "red_objective": "Work a benign deep-endpoint-compromise scenario (from E26/E27) and plan eradication and rebuild.",
+      "attack_steps": [
+        "Reproduce the deep-endpoint telemetry from E26 or E27 (T1068)",
+        "Include a driver-load that blinds EDR (T1562.001)",
+        "Confirm it as a kernel-level compromise"
+      ],
       "telemetry": "Endpoint telemetry, driver-load logs, EDR health",
       "udm_fields": [
         "metadata.product_event_type",
@@ -587,6 +637,11 @@
         "Containing trusted access without the full picture from the vendor"
       ],
       "red_objective": "Work a benign third-party-breach scenario (from P27) and plan the response, including vendor coordination.",
+      "attack_steps": [
+        "Reproduce a vendor account used anomalously (T1199)",
+        "Include access and action outside its normal scope (T1078.004)",
+        "Confirm it as a third-party-origin compromise"
+      ],
       "telemetry": "Identity, remote-access and cloud logs; vendor communications",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -616,6 +671,11 @@
         "Reconstructing a cloud incident from its evidence"
       ],
       "red_objective": "Practise cloud-evidence capture in your own lab account: CloudTrail export, snapshots and identity-state capture.",
+      "attack_steps": [
+        "Reproduce benign cloud activity worth capturing as evidence (T1078.004)",
+        "Include a data-access event to preserve (T1530)",
+        "Freeze the cloud state before any remediation"
+      ],
       "telemetry": "AWS CloudTrail, EBS/instance snapshots, IAM state",
       "udm_fields": [
         "metadata.product_event_type",
@@ -674,6 +734,11 @@
         "Measuring response so it improves over time"
       ],
       "red_objective": "Run an after-action review on a lab incident you responded to earlier in this tier.",
+      "attack_steps": [
+        "Pick a lab incident you worked earlier (identity or ransomware)",
+        "Lay out its attacker timeline, moves and dwell (T1078.004, T1486)",
+        "Mark which attacker moves your detections did and did not catch"
+      ],
       "telemetry": "Incident timeline, detections, response record",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -703,6 +768,11 @@
         "Integrating every IR skill from this tier into one coordinated response"
       ],
       "red_objective": "Run a no-walkthrough tabletop: a multi-domain incident scenario with method and hints only; the full approach is in the answer key.",
+      "attack_steps": [
+        "Face the scenario: a help-desk MFA reset on a finance user (T1656)",
+        "Trace it across identity, endpoint and cloud to its impact (T1486, T1078.004)",
+        "Lead the full response from method and hints only"
+      ],
       "telemetry": "All log sources; the full IR tier",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",

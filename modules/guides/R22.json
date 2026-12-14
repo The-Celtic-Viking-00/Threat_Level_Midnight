@@ -3,12 +3,12 @@
   "minutes": 95,
   "objective": "By the end you can eradicate a deeply compromised endpoint -- one hit by a BYOVD EDR-killer or a crypter-loaded implant (E26, E27). The lesson parallels edge-device IR: when the compromise reached the KERNEL or DISABLED your security tooling, you can no longer trust that a clean-up found everything, so rebuilding from a known-good image is the safer default. You will work a benign deep-compromise scenario and learn when to rebuild, how to stop the vulnerable driver being reused across the estate, and how to restore the visibility you lost.",
   "attack": {
-    "goal": "Work a benign deep-endpoint-compromise scenario in your OWN lab.",
+    "goal": "When an endpoint is compromised at the kernel, through a vulnerable driver or an EDR-disabling implant, you can no longer trust what the machine tells you, which changes eradication entirely. You work a benign deep-compromise scenario and plan eradication and rebuild. Knowing the attacker reached below your sensor is what forces the harder, safer choice. The goal is to truly eradicate a deep endpoint compromise.",
     "steps": [
       "Note the host and time.",
-      "Reproduce the telemetry shape from E26/E27 benignly: a staged/executed benign loader and benign driver-load events (NOT a real vulnerable driver, NOT real EDR tampering).",
+      "Reproduce the telemetry shape from E26 or E27 benignly: a staged and executed loader and a driver-load that would blind EDR (T1068, T1562.001). Understand the adversary: they are operating where your tools cannot see.",
       "Treat it as a confirmed deep endpoint compromise where EDR may have been blinded.",
-      "Plan eradication and rebuild through the questions below."
+      "Plan eradication and rebuild through the questions below: why rebuilding from a known-good image is the safer default when the kernel is suspect, how to prevent the same vulnerable driver being reused, and how to restore the endpoint visibility you lost during the compromise."
     ],
     "tooling": "T1562.001, T1068"
   },
