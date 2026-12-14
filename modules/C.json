@@ -39,6 +39,12 @@
         "Sign-ins from new countries, IPs or user agents"
       ],
       "red_objective": "Sign in to the console as a lab IAM user without MFA from a new network, such as a phone hotspot.",
+      "attack_steps": [
+        "Sign in to the console as a lab user with no MFA (T1078.004)",
+        "Come from a new network such as a phone hotspot",
+        "Optionally fail a password first to show the attempt",
+        "Note the ConsoleLogin without MFA from a new IP"
+      ],
       "telemetry": "CloudTrail, GuardDuty",
       "udm_fields": [
         "metadata.product_event_type",
@@ -65,6 +71,12 @@
         "User agent strings that reveal tooling"
       ],
       "red_objective": "Use a low-privilege lab user's access key from Kali with the AWS CLI.",
+      "attack_steps": [
+        "Configure the AWS CLI with a low-privilege lab key (T1552.001)",
+        "Run read-only calls from Kali, such as sts get-caller-identity (T1078.004)",
+        "Note the calls arriving from a new IP and user agent",
+        "Rotate the key afterwards"
+      ],
       "telemetry": "CloudTrail, GuardDuty",
       "udm_fields": [
         "principal.user.userid",
@@ -90,6 +102,12 @@
         "Bursts of read calls across many services"
       ],
       "red_objective": "From Kali, list IAM users, S3 buckets and EC2 instances with the lab key.",
+      "attack_steps": [
+        "List IAM users, S3 buckets and EC2 with the lab key (T1087.004)",
+        "Probe many services to map the account (T1580, T1526)",
+        "Note the burst of calls and the AccessDenied errors",
+        "Rotate the key afterwards"
+      ],
       "telemetry": "CloudTrail",
       "udm_fields": [
         "metadata.product_event_type",
@@ -115,6 +133,12 @@
         "Who should create IAM identities, and how often"
       ],
       "red_objective": "With a lab admin key, create a test IAM user and a second access key on an existing lab user, then delete both.",
+      "attack_steps": [
+        "Create a test IAM user with the admin key (T1136.003)",
+        "Add a second access key to an existing user (T1098.001)",
+        "Use the new key once to prove it works",
+        "Delete the test user and the extra key"
+      ],
       "telemetry": "CloudTrail, GuardDuty",
       "udm_fields": [
         "metadata.product_event_type",
@@ -140,6 +164,12 @@
         "Escalation paths through iam:PassRole"
       ],
       "red_objective": "Attach an admin policy to a lab user with a lab admin key, then detach it.",
+      "attack_steps": [
+        "Attach AdministratorAccess to a lab user (T1098.003)",
+        "Use the user to make a call it could not before",
+        "Note which identities can attach policies at all",
+        "Detach the policy"
+      ],
       "telemetry": "CloudTrail",
       "udm_fields": [
         "metadata.product_event_type",
@@ -165,6 +195,12 @@
         "GetObject spikes from unusual identities"
       ],
       "red_objective": "Turn on S3 data events for a lab bucket of fake files, then read many objects from Kali with a lab key.",
+      "attack_steps": [
+        "Enable S3 data events on a lab bucket of fake files",
+        "Read many objects from Kali with a lab key (T1530)",
+        "Note the volume, source and any ACL change (T1537)",
+        "Delete the copies and rotate the key"
+      ],
       "telemetry": "CloudTrail data events, GuardDuty S3 protection",
       "udm_fields": [
         "metadata.product_event_type",
@@ -191,6 +227,12 @@
         "Alerting on the attempt, not just the result"
       ],
       "red_objective": "Stop logging on a test trail (not your main trail), then restart it.",
+      "attack_steps": [
+        "Stop logging on a test trail, not the main one (T1562.008)",
+        "Leave it off a few minutes, then restart it",
+        "Note who stopped it and how long it was off",
+        "Check which other trails or detectors were reachable"
+      ],
       "telemetry": "CloudTrail, GuardDuty",
       "udm_fields": [
         "metadata.product_event_type",
@@ -216,6 +258,12 @@
         "GuardDuty's instance credential exfiltration findings"
       ],
       "red_objective": "Read a lab instance's role credentials from its metadata service, then use them once from Kali.",
+      "attack_steps": [
+        "Read the instance role credentials from the metadata service (T1552.005)",
+        "Use them once from Kali, off the instance",
+        "Note which process queried metadata and where the creds were used",
+        "Let them expire; optionally restart the instance to rotate"
+      ],
       "telemetry": "CloudTrail, GuardDuty, Sysmon for Linux",
       "udm_fields": [
         "principal.user.userid",
@@ -267,6 +315,12 @@
         "Scanner fingerprints: user agents, request rates, error codes"
       ],
       "red_objective": "Scan the lab web app with Nikto, then send a few SQL injection test strings to a form.",
+      "attack_steps": [
+        "Scan the lab web app with Nikto (T1595.002)",
+        "Send SQL injection test strings to a form field (T1190)",
+        "Note which probes the WAF blocked and which got through",
+        "Review the scan speed and the source IP"
+      ],
       "telemetry": "WAF, web server logs",
       "udm_fields": [
         "network.http.method",
@@ -293,6 +347,12 @@
         "New script files in web folders"
       ],
       "red_objective": "Place a harmless test script in the lab web root that runs whoami, then request it.",
+      "attack_steps": [
+        "Place a harmless test script in the web root (T1505.003)",
+        "Request it so the web process runs a command",
+        "Note the new file and the web-process-spawns-shell link",
+        "Delete the script"
+      ],
       "telemetry": "Web server logs, Sysmon 1 and 11, WAF",
       "udm_fields": [
         "principal.process.file.full_path",
@@ -318,6 +378,12 @@
         "Blocked-connection bursts as a signal"
       ],
       "red_objective": "Run an nmap discovery and service scan from Kali against the lab subnet only.",
+      "attack_steps": [
+        "Run an nmap discovery and service scan of the lab subnet (T1046)",
+        "Note the ports touched per host and the scan shape (T1595.001)",
+        "Tell horizontal scanning from vertical",
+        "Record which ports were allowed through"
+      ],
       "telemetry": "Firewall, VPC Flow Logs, GuardDuty",
       "udm_fields": [
         "metadata.event_type = \"NETWORK_CONNECTION\"",
@@ -344,6 +410,12 @@
         "DNS tunnelling: long, random-looking subdomains and high query volume"
       ],
       "red_objective": "Run a Sliver implant on a lab host calling back to Kali over HTTPS, then over DNS.",
+      "attack_steps": [
+        "Run a Sliver implant calling back over HTTPS (T1071.001)",
+        "Switch to a DNS channel and let it run (T1071.004)",
+        "Note the regular beacon interval and jitter (T1573)",
+        "Stop and remove the implant"
+      ],
       "telemetry": "Sysmon 3 and 22, firewall, VPC Flow Logs",
       "udm_fields": [
         "target.ip",
@@ -369,6 +441,12 @@
         "Working without hints"
       ],
       "red_objective": "Chain four techniques from this tier against your lab account, then wait at least a day before hunting.",
+      "attack_steps": [
+        "Prepare the test identities, keys and fake-file bucket the chain needs",
+        "Run four tier techniques in an order you choose",
+        "Clean up keys and users and rotate the original key",
+        "Record nothing; hunt it cold at least a day later"
+      ],
       "telemetry": "CloudTrail, GuardDuty, WAF, firewall, VPC Flow Logs",
       "udm_fields": [],
       "udm_note": "Any field from this tier",
@@ -390,6 +468,12 @@
         "Spotting an attacker giving themselves a second way back in"
       ],
       "red_objective": "Use a set of lab IAM credentials to enumerate the account and add a new access key, then hunt it in CloudTrail.",
+      "attack_steps": [
+        "Enumerate the lab account with a set of IAM credentials (T1580)",
+        "Probe calls you lack permission for, forcing denials",
+        "Create a new access key to keep access (T1098.001)",
+        "Hunt it cold in CloudTrail, from the goal only"
+      ],
       "telemetry": "AWS CloudTrail management events, GuardDuty findings",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -417,6 +501,12 @@
         "Filtering routine provisioning and automation noise"
       ],
       "red_objective": "Add cloud persistence three ways -- a new access key, a new IAM user, and a changed role trust -- then hunt the shared outcome.",
+      "attack_steps": [
+        "Persist with a new access key (T1098.001)",
+        "Persist with a new IAM user (T1136.003)",
+        "Change a role trust policy to add a principal (T1098)",
+        "Sort routine provisioning from attacker persistence"
+      ],
       "telemetry": "AWS CloudTrail management events",
       "udm_fields": [
         "metadata.product_event_type",
@@ -444,6 +534,12 @@
         "Writing a short intel-driven hunt report"
       ],
       "red_objective": "Reproduce the cloud-side steps of an identity-driven intrusion in your lab, then hunt them from the intel brief.",
+      "attack_steps": [
+        "Sign in from a new network to stand in for takeover (T1078.004)",
+        "Register or change an MFA device for the identity (T1556.006)",
+        "Create a new access key for persistence (T1098.001)",
+        "Build the timeline you would hand an incident lead"
+      ],
       "telemetry": "AWS CloudTrail, GuardDuty, identity provider sign-in logs",
       "udm_fields": [
         "metadata.product_event_type",
@@ -471,6 +567,12 @@
         "Writing an intel hunt when you cannot and must not reproduce the exploit"
       ],
       "red_objective": "No exploitation. Study the CVE-2026-88771/88772 pattern, generate benign edge web/syslog telemetry in the lab, and hunt the web-shell and outbound-callback behaviour from the brief.",
+      "attack_steps": [
+        "Study the CVE-2026-88771/88772 NetScaler pattern (T1190)",
+        "Confirm the collector captures the appliance HTTP and syslog",
+        "Run no exploit; hunt from telemetry only",
+        "Detect the web shell and outbound callback shapes (T1505.003)"
+      ],
       "telemetry": "Appliance HTTP logs, syslog, perimeter netflow",
       "udm_fields": [
         "metadata.event_type = \"NETWORK_HTTP\"",
@@ -500,6 +602,12 @@
         "Recognising a campaign that chains many device CVEs"
       ],
       "red_objective": "No exploitation. Study the CVE-2026-20349 and UAT-8616 pattern, generate benign device syslog in the lab, and hunt reboot/config/admin anomalies from the brief.",
+      "attack_steps": [
+        "Study the CVE-2026-20349 and UAT-8616 Cisco edge pattern (T1190)",
+        "Confirm the device syslog and netflow are ingested",
+        "Run no exploit; hunt from telemetry only",
+        "Detect reboot, config and firmware-persistence anomalies (T1601.001)"
+      ],
       "telemetry": "Cisco ASA/FTD/SD-WAN syslog, netflow",
       "udm_fields": [
         "metadata.product_event_type",
@@ -529,6 +637,12 @@
         "Connecting an exploited app to the hands-on-keyboard activity that follows"
       ],
       "red_objective": "In your own lab web app, send benign SQLi test strings against a deliberately vulnerable test endpoint you control, then hunt the injection attempts and success indicators.",
+      "attack_steps": [
+        "Stand up a deliberately vulnerable lab test endpoint",
+        "Send benign SQL injection test strings to it (T1190)",
+        "Note errors, unusually large bodies or successes",
+        "Trace how a web exploit leads toward ransomware (T1505.003)"
+      ],
       "telemetry": "Web server access logs, WAF logs, app logs",
       "udm_fields": [
         "metadata.event_type = \"NETWORK_HTTP\"",
@@ -558,6 +672,12 @@
         "Writing an intel hunt for a cloud-exfiltration campaign"
       ],
       "red_objective": "In your own lab/account, use a fast transfer tool (such as s5cmd or the AWS CLI) to move benign test data to a lab bucket, then hunt the tool usage and the outbound write volume.",
+      "attack_steps": [
+        "Run a fast transfer tool like s5cmd on benign test data (T1537)",
+        "Move it to a lab bucket, modelling cross-account exfil (T1567.002)",
+        "Note the tool's command line and the write volume",
+        "Learn to catch exfil riding on legitimate encrypted transfer"
+      ],
       "telemetry": "AWS CloudTrail, S3 server access logs, endpoint process logs",
       "udm_fields": [
         "metadata.product_event_type",
@@ -587,6 +707,12 @@
         "Spotting privilege escalation and persistence in cloud identity"
       ],
       "red_objective": "In your own lab account, create an access key, an IAM user and a role, and assume the role, then hunt those IAM and STS events in CloudTrail.",
+      "attack_steps": [
+        "Create an access key, an IAM user and a role (T1098.001)",
+        "Assume the role from an unusual source IP (T1078.004)",
+        "Note the IAM and STS events it writes to CloudTrail",
+        "Delete the powerful objects you created"
+      ],
       "telemetry": "AWS CloudTrail (IAM and STS events)",
       "udm_fields": [
         "metadata.product_event_type",
@@ -616,6 +742,12 @@
         "Understanding the blast radius when a signing key leaks"
       ],
       "red_objective": "In your own lab CI pipeline, access a stored secret and use a test signing key from an unusual job/context, then hunt the secret-access and key-use events.",
+      "attack_steps": [
+        "Store a benign secret and a test signing key in the lab CI (T1552.004)",
+        "Access the secret and sign from a normal pipeline job",
+        "Access it again from an unusual context or runner (T1195.002)",
+        "Reason about the blast radius of an exposed signing key"
+      ],
       "telemetry": "CI/CD audit logs, secret-manager access logs, cloud logs",
       "udm_fields": [
         "metadata.product_event_type",
@@ -645,6 +777,12 @@
         "Reducing attack surface as the primary control for edge devices"
       ],
       "red_objective": "No exploitation. Identify whether lab management interfaces are reachable and generate benign management-plane telemetry, then hunt for exposure and access anomalies.",
+      "attack_steps": [
+        "Check whether lab management interfaces are reachable (T1133)",
+        "Generate benign management-plane telemetry such as an admin login",
+        "Run no exploit; hunt exposure and access anomalies (T1190)",
+        "Decide why reducing exposure is the strongest edge control"
+      ],
       "telemetry": "Device management logs, perimeter netflow and HTTP",
       "udm_fields": [
         "metadata.event_type = \"NETWORK_HTTP\"",
@@ -674,6 +812,12 @@
         "Writing an intel hunt grounded in a CISA ransomware advisory"
       ],
       "red_objective": "In your own lab, generate benign VPN auth telemetry (failures and a success from a new location), then hunt the brute-force and anomalous-access patterns from the SafePay brief.",
+      "attack_steps": [
+        "Generate a burst of failed VPN logins for a test account (T1110.001)",
+        "Then a successful login from a new location (T1133)",
+        "Note the failures, the success, source IPs and MFA state",
+        "Hunt the brute-force and anomalous-access pattern from the brief"
+      ],
       "telemetry": "VPN / SSL-VPN authentication logs, netflow",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -732,6 +876,12 @@
         "Protecting the audit trail so your other hunts remain trustworthy"
       ],
       "red_objective": "In your own lab account, perform benign sensitive actions (a console login, a root sign-in, a logging-config change you revert), then hunt them in CloudTrail.",
+      "attack_steps": [
+        "Sign in to the console as an IAM user, once without MFA (T1078.004)",
+        "Sign in once as root, for the exercise only",
+        "Make a reversible logging-config change, then revert (T1562.008)",
+        "Hunt the root use, the MFA-less login and the logging change"
+      ],
       "telemetry": "AWS CloudTrail",
       "udm_fields": [
         "metadata.product_event_type",

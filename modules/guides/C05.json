@@ -3,13 +3,13 @@
   "minutes": 80,
   "objective": "By the end of this module you can find new IAM users, access keys and console passwords in CloudTrail, name who created them and from where, spot users with two active keys, check whether new identities were used, and write a rule for identity creation outside your normal process.",
   "attack": {
-    "goal": "With a lab admin key, create a test IAM user and a second access key on an existing lab user, then delete both.",
+    "goal": "Stolen keys get rotated and sessions expire, so an attacker who wants to stay creates their own way back in. In AWS that means a new IAM user they control, or a second access key quietly added to an existing user so a later rotation of the first key does not lock them out. The goal of this move is durable cloud persistence. In the lab you create a test user and a second key and hunt both.",
     "tooling": "T1098.001, T1136.003",
     "steps": [
       "Write the current local and UTC time in your notes, and your IP.",
-      "With the lab admin key, create a test IAM user, and create a second access key on an existing lab user.",
-      "Use the new key once with a harmless call, such as aws sts get-caller-identity.",
-      "Delete the test user and the extra key. Wait about 10 minutes for CloudTrail delivery."
+      "With the lab admin key, create a test IAM user and create a second access key on an existing lab user. What the attacker wants: credentials that survive the clean-up of the ones they came in on. What you look at: which identities were created, by whom and from where.",
+      "Use the new key once with a harmless call to prove it works. Decision point for the attacker: a second key on a real, trusted user is stealthier than a brand-new user that might stand out in a review.",
+      "Delete the test user and the extra key, then wait about 10 minutes. The giveaway you will hunt is a user who suddenly has two active access keys. The pivot: with persistence set, they reach for more power, the privilege escalation in C06."
     ]
   },
   "sections": [

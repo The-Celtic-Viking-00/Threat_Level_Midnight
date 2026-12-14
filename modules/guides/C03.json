@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can find the API calls made with a specific access key, tell when a key is used from a new IP or tool, check GuardDuty for related findings, and write the response to a compromised key.",
   "attack": {
-    "goal": "Use a low-privilege lab user's access key from Kali with the AWS CLI.",
+    "goal": "Attackers prefer access keys to the console because a key works from a script, from anywhere, with no browser and no MFA prompt. Keys leak constantly, in code, in config files, in CI logs, so a stolen key is one of the most common ways into a cloud account. The goal of this move is quiet programmatic access. In the lab you use a low-privilege lab key from Kali and hunt the calls it makes.",
     "tooling": "T1078.004, T1552.001",
     "steps": [
       "Write the current local and UTC time in your notes, and the Kali box's public IP.",
-      "Configure the AWS CLI on Kali with the low-privilege lab user's key.",
-      "Run a few read-only calls, such as aws sts get-caller-identity and aws s3 ls.",
-      "Rotate the key afterwards (create a new one, delete the old one). Wait about 10 minutes for CloudTrail delivery."
+      "Configure the AWS CLI on Kali with the low-privilege lab user's key. What the attacker wants: to drive the account from their own machine as the key's owner.",
+      "Run a few read-only calls, such as aws sts get-caller-identity and aws s3 ls. The get-caller-identity call is telling: it is how an attacker with a found key first asks who am I and what am I. What you look at: whether this key has ever been used from this IP or user agent before.",
+      "Rotate the key afterwards and wait about 10 minutes. Decision point for the attacker: having confirmed the key works, they move to mapping what it can reach, which is the discovery in C04. Check whether GuardDuty raised a finding."
     ]
   },
   "sections": [

@@ -3,13 +3,12 @@
   "minutes": 95,
   "objective": "By the end you can hunt SQL injection against a web application -- a flaw that in 2026 repeatedly served as the FIRST step of ransomware intrusions (exposed analytics and business apps, including Metabase-style tools, exploited to get a foothold). Unlike the sealed appliances, here you CAN practise safely against your own deliberately vulnerable test endpoint. You learn to read injection patterns and success indicators in web logs, and to connect the web exploit to the hands-on-keyboard activity it leads to.",
   "attack": {
-    "goal": "Practise against your OWN lab app and a test endpoint you control.",
+    "goal": "A web-app SQL injection, taught as what it so often is in the real world: the first step of a ransomware intrusion. A working injection can read or write the database, drop a web shell, and hand the attacker the foothold they later encrypt from. You probe your own deliberately vulnerable test endpoint with benign strings and hunt the attempts and the successes. The goal is to catch the exploit before the ransomware.",
     "steps": [
       "Note the app, the test endpoint and the time.",
-      "Stand up a deliberately vulnerable test endpoint in your lab (or use an intentionally vulnerable training app). Only ever test apps you own.",
-      "Send benign SQL-injection test strings (classic ones like a single quote, OR 1=1, UNION SELECT markers) at a parameter, observing how attempts and any success look in the logs.",
-      "Note the responses: errors, unusually large bodies, or successes.",
-      "Wait for ingestion and hunt the injection and success signals."
+      "Stand up a deliberately vulnerable test endpoint in your lab, or use one you control, so there is something safe to probe.",
+      "Send benign SQL-injection test strings, the classic ones like a single quote or a tautology, to the endpoint (T1190). What the attacker wants: a parameter that mishandles input. What you look at: responses that are errors, unusually large bodies, or outright successes.",
+      "Wait for ingestion and hunt the injection and success signals, including one source IP probing many parameters or endpoints in a burst. The connection to make: this web exploit is how the ransomware actor got in, so catching it here is catching the whole chain early."
     ],
     "tooling": "T1190, T1505.003"
   },

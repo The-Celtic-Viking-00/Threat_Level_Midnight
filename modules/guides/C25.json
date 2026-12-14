@@ -3,12 +3,12 @@
   "minutes": 90,
   "objective": "By the end you can hunt exploitation and exposure of load balancers and application delivery controllers -- devices like F5 BIG-IP and Progress LoadMaster, repeatedly targeted in 2026 web-device exploitation waves. The recurring root cause is a management interface reachable from places it should not be. This module is defence-only (no exploitation) and leans into the most effective control for all edge gear: reducing the attack surface so the exploit never has a path.",
   "attack": {
-    "goal": "Defence-only. Check exposure and generate benign management telemetry; do NOT exploit.",
+    "goal": "An exposure module, detection-first. The single biggest risk for edge and management interfaces is simply being reachable from the internet, because an exposed management plane turns any new vulnerability into an immediate breach. You check what your lab exposes and generate benign management-plane telemetry to hunt, without exploiting anything. The goal is to find and reason about exposure before an attacker does.",
     "steps": [
-      "Note the devices and admin network.",
-      "In the lab, determine whether each device's management interface is reachable from untrusted networks (it should be restricted to a dedicated admin network only).",
-      "Generate benign management-plane telemetry: an admin login from the correct admin network, and some normal data-plane traffic for contrast.",
-      "Do NOT attempt exploitation. Hunt the exposure and access patterns."
+      "Note the devices and the admin network.",
+      "In the lab, determine whether each device's management interface is reachable from an untrusted network (T1133). What the attacker wants: a management plane they can touch from outside.",
+      "Generate benign management-plane telemetry, such as an admin login from the correct network, so there is activity to hunt. Do not attempt exploitation.",
+      "Hunt the exposure and access patterns: a management interface reachable from untrusted networks, logins or probing from outside, and scanning of the interface. Conclude why reducing exposure, not patching alone, is the most effective control for edge devices."
     ],
     "tooling": "T1190, T1133"
   },

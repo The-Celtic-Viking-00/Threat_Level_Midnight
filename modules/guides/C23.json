@@ -3,14 +3,12 @@
   "minutes": 100,
   "objective": "By the end you can hunt cloud credential and key abuse in AWS CloudTrail -- the way attackers who get into a cloud account (via stolen keys, a vendor's credentials, or an exploited edge device) entrench and escalate. They mint new access keys, create backdoor IAM users and roles, attach powerful policies, and assume roles from their own infrastructure. ATT&CK: Account Manipulation: Additional Cloud Credentials (T1098.001) and Valid Accounts: Cloud (T1078.004). You will perform each benign action in your own lab account and learn the CloudTrail signatures.",
   "attack": {
-    "goal": "Perform each action in your OWN lab account, then clean up.",
+    "goal": "A focused drill on the IAM and STS events that an attacker leaves when abusing credentials in AWS, read straight from CloudTrail. Creating keys, users and roles and assuming roles are the building blocks of cloud persistence and lateral movement across accounts. The goal here is to read those events fluently. In the lab you generate them with your own identity and hunt them.",
     "steps": [
       "Note the actor and time.",
-      "Create a new access key for a lab IAM user (CreateAccessKey).",
-      "Create a new IAM user and a new role, and attach a policy (CreateUser, CreateRole, AttachRolePolicy).",
-      "Assume the role (AssumeRole), ideally from a different source IP via a VPN.",
-      "Delete everything you created afterwards -- these are powerful objects; do not leave them.",
-      "Wait for CloudTrail ingestion and hunt the events."
+      "Create a new access key for a lab IAM user, then create a new IAM user and a new role and attach a policy. What the attacker wants: standing identities and keys that outlast their first foothold. What you look at: new access keys and the principals they belong to.",
+      "Assume the role (AssumeRole), ideally from a different source IP via a VPN, since cross-account or far-off role assumption is a classic lateral move (T1078.004). Delete everything you created afterwards, because these are powerful objects.",
+      "Wait for CloudTrail ingestion and hunt the events. The judgement you build: telling attacker persistence from the routine infrastructure automation that also creates keys and assumes roles all day."
     ],
     "tooling": "T1098.001, T1078.004"
   },

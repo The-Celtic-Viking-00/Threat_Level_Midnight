@@ -3,13 +3,12 @@
   "minutes": 110,
   "objective": "By the end you can hunt exploitation of an internet-facing NetScaler appliance -- modelled on CVE-2026-88771 and CVE-2026-88772, two zero-days Citrix and CISA flagged as actively exploited in September 2026 (CVSS 9.5, added to the CISA Known Exploited Vulnerabilities catalogue). You will NOT exploit anything: edge CVEs have no safe lab emulation and are off limits. Instead you learn the defender's real job here -- hunting post-exploitation behaviour (web shells, odd outbound callbacks) on a device you cannot put an agent on, using only its logs and the traffic around it.",
   "attack": {
-    "goal": "Defence-only. Learn the pattern and hunt benign edge telemetry; do NOT attempt the exploit.",
+    "goal": "An intel module on the NetScaler edge exploitation of CVE-2026-88771 and 88772, added to CISA's exploited list in 2026. Edge appliances are prized because you cannot run an endpoint agent on them, so the attacker exploits the box, drops a web shell and calls out, often before anyone notices. This module is detection-only: you study the pattern and hunt it from the telemetry the appliance itself emits, never running an exploit.",
     "steps": [
       "Note the appliance and time window.",
-      "Read the public write-ups of CVE-2026-88771/88772 to understand the pattern: unauthenticated exploitation of the web interface, followed by a web shell planted under a web-served path and outbound callbacks.",
-      "In the lab, make sure your collector is capturing the appliance's HTTP logs and syslog, and perimeter netflow. Generate benign web traffic to have normal data to contrast against.",
-      "Do NOT download or run any exploit. The skill is detection from telemetry.",
-      "Hunt the post-exploitation shapes from the questions below."
+      "Read the public write-ups of CVE-2026-88771 and 88772 to understand the pattern: how the flaw is reached, and what post-exploitation looks like. What the attacker wants: a foothold on a device the defender is half-blind to.",
+      "In the lab, make sure your collector is capturing the appliance's HTTP logs and syslog, because that telemetry is all you get on a box you cannot instrument. Do not download or run any exploit; the skill is detection from telemetry.",
+      "Hunt the post-exploitation shapes: requests to unusual paths (especially POSTs), the appliance making unexpected outbound connections after a request (the callback), and response codes and sizes that show a request succeeding where it should not. The lasting question is how you hunt an appliance you cannot put an agent on."
     ],
     "tooling": "T1190, T1505.003"
   },

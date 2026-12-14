@@ -3,13 +3,12 @@
   "minutes": 105,
   "objective": "By the end you can hunt exploitation of Cisco network-edge gear -- modelled on CVE-2026-20349 (an ASA/FTD zero-day exploited in the wild, CVSS 8.6) and the UAT-8616 campaign that chained multiple Cisco Catalyst SD-WAN vulnerabilities (including CVE-2026-20182) through 2026. As with NetScaler, there is no safe exploitation here; the module is defence-only. You learn to read what these devices DO tell you -- syslog, config changes, admin sessions, reboots -- and to understand firmware persistence, the reason edge compromises are so stubborn.",
   "attack": {
-    "goal": "Defence-only. Learn the pattern and hunt benign device telemetry; do NOT attempt exploitation.",
+    "goal": "An intel module on the Cisco edge exploitation of CVE-2026-20349 and the UAT-8616 SD-WAN campaign, where attackers reached firmware-level persistence. Firmware persistence is the worst kind: it survives reboots and reinstalls and hides below the operating system. As with the NetScaler module this is detection-only; you hunt the anomalies the device still reports from its own syslog and netflow.",
     "steps": [
       "Note the device and time window.",
-      "Read the public reporting on CVE-2026-20349 and the UAT-8616 SD-WAN campaign to understand the pattern: exploitation of the device, config or firmware changes, and persistence that can survive reboots.",
-      "In the lab, ensure your collector ingests the device syslog and netflow. Perform a benign admin login and a benign config change to see what normal looks like.",
-      "Do NOT attempt any exploit. Hunt from telemetry.",
-      "Work the questions below."
+      "Read the public reporting on CVE-2026-20349 and the UAT-8616 SD-WAN campaign to understand the pattern. What the attacker wants: persistence so deep that normal eviction fails.",
+      "In the lab, ensure your collector ingests the device syslog and netflow. Do not attempt any exploit; hunt from telemetry.",
+      "Work the anomalies: an unexpected reboot or reload (which can mark a crash or an implant), configuration changes or admin logins outside a change window, and syslog gaps that suggest logging was tampered with around the event. Understand why firmware-level persistence is so hard to detect and evict."
     ],
     "tooling": "T1190, T1601.001"
   },

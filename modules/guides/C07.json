@@ -3,13 +3,13 @@
   "minutes": 90,
   "objective": "By the end of this module you can tell S3 data events from management events, count object reads by identity and source, spot bucket policy or ACL changes that expose data, check GuardDuty S3 findings, and estimate what was taken.",
   "attack": {
-    "goal": "Turn on S3 data events for a lab bucket of fake files, then read many objects from Kali with a lab key.",
+    "goal": "The reason for everything before this: the data. Most cloud breaches end at object storage, where an attacker with a working credential reads or copies out buckets full of files. As with the on-prem data theft, the credential is valid, so the tell is the volume and the context, not a failed check. The goal of this move is exfiltration. In the lab you read many objects from a bucket of fake files and hunt the access.",
     "tooling": "T1530, T1537",
     "steps": [
-      "Create a lab bucket, upload 20 or more fake files and enable CloudTrail data events for read operations on it.",
+      "Create a lab bucket, upload 20 or more fake files, and enable CloudTrail data events for it, since object reads are not logged without them.",
       "Write the current local and UTC time in your notes, and the Kali IP.",
-      "From Kali, with a lab key that can read the bucket, download many of the objects (for example with aws s3 sync to a local folder).",
-      "Delete the downloaded copies, rotate the key and wait about 10 minutes for CloudTrail delivery."
+      "From Kali, with a lab key that can read the bucket, download many of the objects. What the attacker wants: the contents, in bulk. What you look at: how many objects were read, by whom and from where, and whether any bucket policy or ACL changed to open the data up (T1537).",
+      "Delete the downloaded copies, rotate the key and wait about 10 minutes. Decision point for the attacker: grab it all at once or pace it to stay under a detector. The pivot for a careful operator is to hide the evidence, the log tampering in C08. Check whether GuardDuty flagged the access pattern."
     ]
   },
   "sections": [

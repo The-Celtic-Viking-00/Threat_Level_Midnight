@@ -3,13 +3,13 @@
   "minutes": 90,
   "objective": "By the end of this module you can explain the instance metadata service, find a process on an instance querying it for role credentials, detect those credentials used from outside the instance, read the GuardDuty finding, and recommend enforcing IMDSv2.",
   "attack": {
-    "goal": "Read a lab instance's role credentials from its metadata service, then use them once from Kali.",
+    "goal": "A uniquely cloud pivot: stealing the credentials a server carries. Every EC2 instance with a role can fetch temporary credentials from its metadata service, and an attacker who reaches that service, often through a web-app flaw like SSRF, walks away with the instance's role, then uses it from their own machine. The goal of this move is to turn a compromised instance into account access. In the lab you read the role credentials and use them once off-box.",
     "tooling": "T1552.005",
     "steps": [
       "Write the current local and UTC time in your notes, and the Kali IP.",
-      "On the lab instance, read the role credentials from the metadata service, for example with curl to the security-credentials path.",
-      "Use them once from Kali with a harmless call such as aws sts get-caller-identity, setting the key, secret and session token as environment variables.",
-      "Stop using them; they expire on their own. Optionally restart the instance to rotate them. Wait about 10 minutes before hunting."
+      "On the lab instance, read the role credentials from the metadata service. What the attacker wants: the instance's identity, which often has more rights than the entry point did. What you look at: which process on the instance queried the metadata service, since a web process doing so is a red flag.",
+      "Use the credentials once from Kali with a harmless call such as aws sts get-caller-identity. The tell you will hunt is exactly this: instance role credentials used from an IP that is not the instance. Decision point for the attacker: these creds expire, so they move fast or set up persistence with them.",
+      "Stop using them; they expire on their own, and you can restart the instance to rotate. Note which GuardDuty finding fired and at what severity. The pivot loops back to C05 and C06: fresh credentials to persist and escalate with."
     ]
   },
   "sections": [

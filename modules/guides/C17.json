@@ -3,13 +3,12 @@
   "minutes": 95,
   "objective": "By the end of this module you can hunt cloud persistence by its outcome -- a new standing credential or identity -- rather than by a single API name, creating three kinds of persistence and then separating an attacker keeping access from the account's normal provisioning.",
   "attack": {
-    "goal": "Create cloud persistence three different ways against your lab account so you can compare them and hunt the shared outcome.",
+    "goal": "A variation drill on cloud persistence, the move most likely to be confused with normal work. An attacker can keep access three ways: a new access key, a new IAM user, or a changed role trust that lets a new principal assume a role. All three also happen during legitimate provisioning, so the skill is telling the attacker from the admin. In the lab you do all three and triage them.",
     "steps": [
       "Note the time and the identity you are using.",
-      "Create a new IAM access key for an identity you control (T1098.001).",
-      "Create a new IAM user (T1136.003).",
-      "Update a role's trust policy to allow an additional principal to assume it (T1098).",
-      "Undo each change afterwards, and wait several minutes for CloudTrail to deliver."
+      "Create a new IAM access key for an identity you control (T1098.001), create a new IAM user (T1136.003), and update a role's trust policy to allow an additional principal (T1098). What the attacker weighs: a trust-policy change is the subtlest, a new user the most visible.",
+      "Undo each change afterwards, and wait several minutes for CloudTrail. The real lesson is in the false positives: each of these appears in routine automation, so you learn the context that separates provisioning from an attacker digging in.",
+      "Across the three, decide which would be routine and which would be an attacker, because that judgement is what a cloud detection has to encode to be worth running."
     ],
     "tooling": "T1098.001, T1136.003, T1098"
   },

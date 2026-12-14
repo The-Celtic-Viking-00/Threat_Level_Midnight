@@ -3,13 +3,12 @@
   "minutes": 105,
   "objective": "By the end you can hunt cloud exfiltration carried out with LEGITIMATE transfer tools -- modelled on reporting that actors (tracked as Storm-2570 among others) used the fast open-source tool s5cmd to stage stolen data to attacker-controlled S3 buckets. The trick is that everything looks normal: a real tool, the real S3 API, TLS-encrypted traffic. You will reproduce the benign version in your own account and learn to hunt the two things the attacker cannot hide -- WHICH tool ran and WHERE the data went.",
   "attack": {
-    "goal": "Reproduce the benign transfer in your OWN lab account.",
+    "goal": "Exfiltration that hides in plain sight. Instead of a clumsy download, attackers use the same fast, legitimate transfer tools defenders use, such as s5cmd or the AWS CLI, to move data to a bucket they control, over encrypted connections that look normal. The tell is the tool, the destination and the volume, not the content. The goal of this move is bulk theft on trusted rails. In the lab you move benign test data and hunt the transfer.",
     "steps": [
       "Note the account, host and time.",
-      "In your lab, run a fast transfer tool (s5cmd, or the AWS CLI s3 cp/sync) to copy BENIGN test data from a lab source to a lab bucket you control.",
-      "Observe the endpoint process event (the tool and its command line), the CloudTrail PutObject/CopyObject events, and the volume.",
-      "Optionally copy to a second lab 'external' bucket to model a cross-account write.",
-      "Wait for ingestion and hunt the tool usage and destination."
+      "In your lab, run a fast transfer tool (s5cmd, or the AWS CLI s3 cp or sync) on benign test data. What the attacker wants: speed and cover, moving a lot of data with a tool nobody questions.",
+      "Observe the endpoint process event (the tool and its command line), the storage write events, and the destination, optionally copying to a second lab bucket to model a cross-account move (T1567.002). Decision point for the attacker: a destination outside the organisation is the exfil, and the one thing they cannot disguise is the volume.",
+      "Wait for ingestion and hunt the tool usage and the outbound write volume. The skill is detecting exfiltration that rides on legitimate, encrypted cloud transfer, where only context and volume give it away."
     ],
     "tooling": "T1567.002, T1537"
   },

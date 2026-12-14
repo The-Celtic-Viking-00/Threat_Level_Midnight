@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can find a policy attached to a user or role in CloudTrail, name who did it and what the user did while elevated, list which identities can change policies at all, and recommend least-privilege changes, including PassRole risks.",
   "attack": {
-    "goal": "Attach an admin policy to a lab user with a lab admin key, then detach it.",
+    "goal": "A low-privilege foothold is not enough; the attacker wants admin. In the cloud, privilege escalation is often a single API call: attach a more powerful policy to an identity you control. If the key you hold can modify IAM, it can grant itself anything. The goal of this move is to become admin. In the lab you attach an admin policy to a lab user and hunt the grant.",
     "tooling": "T1098.003",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "With the lab admin key, attach AdministratorAccess to the lab user.",
-      "With the lab user, make one harmless call that needs more rights than it had, such as aws iam list-users.",
-      "Detach the policy. Wait about 10 minutes for CloudTrail delivery."
+      "With the lab admin key, attach AdministratorAccess to the lab user. What the attacker wants: full control of the account in one call. What you look at: which policy was attached, to whom and by whom.",
+      "With the lab user, make one harmless call that needs more rights than it had before, to prove the elevation worked. Decision point for the attacker: the ability to change IAM is the crown jewel, so the accounts that can attach policies are the ones they hunt for.",
+      "Detach the policy and wait about 10 minutes. The defensive insight to carry: knowing which identities can attach policies at all is the control that bounds this move. The pivot from admin is the objective, the data theft in C07."
     ]
   },
   "sections": [

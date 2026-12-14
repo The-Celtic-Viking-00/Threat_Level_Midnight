@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can explain what a web shell is and how it is planted, find new script files in a web root, spot the web server process launching shells or commands, name the IP that used the web shell, and respond to a suspected web shell.",
   "attack": {
-    "goal": "Place a harmless test script in the lab web root that runs whoami, then request it.",
+    "goal": "When an attacker exploits a web app, a web shell is often what they leave behind: a small script in the web root that runs commands when requested, giving them a foothold on the server through the web server itself. The tell is a web process doing something web processes should never do, like spawning a shell. The goal of this move is a foothold on the server. In the lab you place a harmless test script and hunt it.",
     "tooling": "T1505.003",
     "steps": [
       "Write the current local and UTC time in your notes, and your client IP.",
-      "Place a harmless test script in the lab web root that runs whoami and prints the result.",
-      "Request it once or twice from your client.",
-      "Delete the script. Wait about 5 minutes for the events to reach your SIEM."
+      "Place a harmless test script in the lab web root that runs whoami and prints the result. What the attacker wants: a command channel that looks like normal web traffic. What you look at: a new file appearing in the web root, written by the web process.",
+      "Request it once or twice from your client so it executes. The strongest signal: the web server process launching a shell or a command interpreter, which is almost never legitimate.",
+      "Delete the script and wait about 5 minutes. Decision point for the attacker: from a web shell they pivot inward, scanning the internal network and setting up command and control, which C13 and C14 cover. Note which IP requested the new file."
     ]
   },
   "sections": [

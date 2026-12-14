@@ -3,13 +3,12 @@
   "minutes": 105,
   "objective": "By the end you can hunt compromise of CI/CD pipelines and their secrets -- modelled on the 2026 exposure of HashiCorp CI signing keys (the material behind Terraform/Vault releases). Pipelines are a prize because they hold the keys to everything they build and deploy, and a leaked SIGNING key lets an attacker sign malicious artefacts that downstream users trust. You will reproduce benign secret-access and key-use in your own lab pipeline and learn to hunt anomalous access and to reason about blast radius.",
   "attack": {
-    "goal": "Reproduce benign secret and key use in your OWN lab pipeline.",
+    "goal": "An intel module on CI/CD compromise, one of the highest-leverage targets there is: the pipeline holds secrets and signing keys, and a stolen signing key lets an attacker sign malware that your users trust, the supply-chain nightmare. You reproduce benign secret access and test-key use from an odd context and hunt it. The goal is to see secret and key abuse in the pipeline.",
     "steps": [
       "Note the pipeline, job and time.",
-      "Store a benign secret and a TEST signing key in your lab's secret manager.",
-      "From a normal pipeline job, access the secret and use the test key to sign a benign artefact -- establishing the baseline.",
-      "Then access the secret or use the key from an UNUSUAL context (a different job, a manual run, a different principal) to model the anomaly.",
-      "Wait for ingestion and hunt the access and key-use events."
+      "Store a benign secret and a test signing key in your lab's secret manager or CI, then from a normal pipeline job access the secret and use the key to sign something. This is the baseline of legitimate use.",
+      "Then access the secret or use the key from an unusual context, a different job, runner or token (T1552.004, T1195.002). What the attacker wants: the secret or a signature from outside the normal release path. What you look at: a secret read or a key use by a job or principal that should not.",
+      "Wait for ingestion and hunt the access and key-use events. Reason through the blast radius: if a signing key leaks, everything it ever signs is suspect, so you learn how to scope and contain that."
     ],
     "tooling": "T1552.004, T1195.002"
   },

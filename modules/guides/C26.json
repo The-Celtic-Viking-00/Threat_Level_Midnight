@@ -3,13 +3,12 @@
   "minutes": 100,
   "objective": "By the end you can hunt the ransomware initial-access route that CISA and the FBI called out in advisory AA26-293A for SafePay ransomware (600+ victims): exposed VPNs reached with weak, missing-MFA, or stolen credentials. SafePay's whole opening is unglamorous -- find an internet-facing VPN, get valid credentials onto it, walk in. You will generate benign VPN auth telemetry in your lab and learn to hunt brute force, credential stuffing and the anomalous successful login that marks the breach.",
   "attack": {
-    "goal": "Generate benign VPN auth telemetry in your OWN lab.",
+    "goal": "An intel module on the SafePay pattern flagged by CISA and the FBI in 2026, where the ransomware crew got in through exposed VPNs with weak or missing MFA, often by brute force. The VPN is the front door, and the telemetry is the auth log. You generate benign failure-and-success patterns and hunt them from the brief. The goal is to catch the intrusion at the VPN.",
     "steps": [
       "Note the VPN and time.",
-      "Against your lab VPN, generate a burst of FAILED logins for a test account (wrong passwords) to model brute force / credential stuffing.",
-      "Then a SUCCESSFUL login for a test account from a new location (a VPN exit in another country), ideally showing whether MFA was involved.",
-      "Observe the auth-log entries: failures, the success, source IPs, and the mechanism.",
-      "Wait for ingestion and hunt from the SafePay brief."
+      "Against your lab VPN, generate a burst of failed logins for a test account (T1110.001). What the attacker wants: a valid credential by guessing, which works when there is no MFA to stop them.",
+      "Then generate a successful login for a test account from a new location, a VPN exit, standing in for the attacker getting in (T1133). What you look at: the failures, then the success, with source IPs and whether MFA was used.",
+      "Wait for ingestion and hunt from the SafePay brief: bursts of failed logins, a success from a new country or ASN or without MFA, and what the account did once inside. Understand why SafePay specifically targets exposed VPNs and missing MFA."
     ],
     "tooling": "T1133, T1110.001"
   },

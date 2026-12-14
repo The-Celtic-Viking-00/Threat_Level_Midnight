@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can recognise SQL injection, path traversal and command injection probes in WAF and web server logs, read which WAF rule blocked each, find probes that got through, fingerprint a scanner, and recommend WAF and app fixes.",
   "attack": {
-    "goal": "Scan the lab web app with Nikto, then send a few SQL injection test strings to a form.",
+    "goal": "This begins the network and web face of the tier: how an attacker gets in from the outside in the first place. It starts with scanning the web app for weaknesses and trying the classics, like SQL injection, against its forms. The WAF sits in front to block the obvious probes, so the hunt is as much about what it caught as what slipped through. The goal of this move is to find an exploitable flaw. In the lab you scan and probe your own app.",
     "tooling": "T1190, T1595.002",
     "steps": [
       "Write the current local and UTC time in your notes, and the Kali IP.",
-      "From Kali, following the documentation for T1595.002, run a web vulnerability scan against your lab web app only.",
-      "Send a few SQL injection test strings to one form field on the app.",
-      "Wait about 10 minutes for WAF and web logs to reach your SIEM."
+      "From Kali, run a web vulnerability scan with Nikto (T1595.002). What the attacker wants: a list of weak spots. What you look at: many requests from one source in a short time, and how fast they come.",
+      "Send a few SQL injection test strings to one form field (T1190). Decision point for the attacker: a probe that returns a 200 or a 500 instead of a WAF block is a thread worth pulling, a possible way in.",
+      "Wait about 10 minutes for the WAF and web logs to reach your SIEM. Read which requests were blocked and by which rule, and which got through. The pivot: a working web flaw often leads to a planted web shell, which is C12."
     ]
   },
   "sections": [

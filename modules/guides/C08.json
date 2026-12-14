@@ -3,13 +3,13 @@
   "minutes": 80,
   "objective": "By the end of this module you can find a CloudTrail trail being stopped, deleted or changed, measure how long logging was off, check GuardDuty detector changes, and explain how to make cloud logging harder to disable.",
   "attack": {
-    "goal": "Stop logging on a test trail (not your main trail), then restart it.",
+    "goal": "The cloud equivalent of clearing the Windows event log: turn off CloudTrail so the account stops recording what the attacker does. Because CloudTrail is the source of almost every cloud detection, stopping it blinds the defender at the root. The goal of this move is defence evasion. In the lab you stop and restart logging on a test trail, never your main one, and hunt the gap.",
     "tooling": "T1562.008",
     "steps": [
-      "Create a test trail that logs to its own bucket. Do not touch your main trail.",
+      "Create a test trail that logs to its own bucket. Do not touch your main trail, so your real visibility is never lost.",
       "Write the current local and UTC time in your notes.",
-      "With the lab admin key, stop logging on the test trail, wait 5 minutes, then start it again.",
-      "Wait about 10 minutes for CloudTrail delivery from your main trail."
+      "With the lab admin key, stop logging on the test trail, wait 5 minutes, then start it again. What the attacker wants: a window with no record. What you look at: who stopped the trail and when, which your main trail still captures.",
+      "Wait about 10 minutes for delivery from your main trail. The lesson that mirrors the endpoint tier: the StopLogging call is itself a loud event, and absence of logs is a signal. Decide which other trails or detectors the attacker could have touched, because a thorough one disables them all."
     ]
   },
   "sections": [

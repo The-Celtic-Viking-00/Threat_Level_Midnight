@@ -3,13 +3,13 @@
   "minutes": 80,
   "objective": "By the end of this module you can find every console sign-in without MFA, spot sign-ins from IPs or user agents new for that user, check for failed attempts before a success, and recommend MFA and sign-in policies.",
   "attack": {
-    "goal": "Sign in to the console as a lab IAM user without MFA from a new network, such as a phone hotspot.",
+    "goal": "The cloud tier opens the way the cloud really works: movement here is not hopping from host to host but acting through identities and API calls inside an account. An attacker's first step is almost always a valid credential, and the console sign-in is where you see it used. A sign-in without MFA, from a network the user never uses, is the classic first footprint of account takeover. The goal of this move is to get in as a real user. In the lab you sign in without MFA from a new network and hunt it in CloudTrail.",
     "tooling": "T1078.004",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "Connect to a different network, such as a phone hotspot, and note its public IP.",
-      "Sign in to the console as the lab user without MFA. Optionally type a wrong password once first.",
-      "Switch back to your normal network. Wait about 10 minutes for CloudTrail delivery."
+      "Connect to a different network, such as a phone hotspot, and note its public IP. This stands in for the attacker signing in from their own infrastructure, somewhere the real user has never been.",
+      "Sign in to the console as the lab user without MFA, optionally failing a password first. What the attacker wants: a working console session. What you look at: a ConsoleLogin with MFA not used, from an IP never seen before for that user.",
+      "Switch back to your normal network and wait about 10 minutes for CloudTrail delivery, then hunt. The pivot: a console session is clumsy for an attacker, so their next move is usually to grab programmatic access keys, which is C03. Failed sign-ins before the success are a second tell worth finding."
     ]
   },
   "sections": [

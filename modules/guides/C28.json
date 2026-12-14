@@ -3,13 +3,12 @@
   "minutes": 90,
   "objective": "By the end you understand the foundation under every other cloud hunt in this tier: AWS CloudTrail, and the small set of detections every AWS environment must have. Attackers know CloudTrail is watching, so a priority move is to blind it -- stop or delete the trail. They also reach for the all-powerful root account and the console. You will perform benign versions of these sensitive actions in your own account and build the handful of high-value detections that protect the audit trail and catch the most dangerous identity actions.",
   "attack": {
-    "goal": "Perform benign sensitive actions in your OWN lab account, and revert.",
+    "goal": "The foundation under every cloud detection: CloudTrail itself. If an attacker can stop or alter logging, nothing else you built works, and root account use and MFA-less logins are the high-signal events every cloud defender watches. You perform benign versions of these sensitive actions and hunt them. The goal is to protect and read the audit trail.",
     "steps": [
       "Note the account and time.",
-      "Sign in to the console as an IAM user (ConsoleLogin), ideally once with and once without MFA to see the difference.",
-      "Sign in once as root (then stop using root -- it is for this exercise only).",
-      "Make a benign, reversible logging-config change (for example toggle a trail setting) and REVERT it, to generate a logging-change event safely.",
-      "Wait for ingestion and hunt each."
+      "Sign in to the console as an IAM user, ideally once without MFA (T1078.004). What the attacker exploits: a login that skips the second factor.",
+      "Sign in once as root (then stop; root is for this exercise only), and make a benign, reversible logging-config change such as toggling a trail setting (T1562.008). What you look at: any stop, delete or reconfigure of CloudTrail, and any root use, which should be almost never.",
+      "Wait for ingestion and hunt each: the logging change, the root sign-in, and console logins without MFA or from unusual locations. The principle to carry: protecting the audit trail is the prerequisite for every other cloud detection."
     ],
     "tooling": "T1562.008, T1078.004"
   },

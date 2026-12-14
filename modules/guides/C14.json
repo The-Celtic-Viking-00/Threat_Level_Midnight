@@ -3,13 +3,13 @@
   "minutes": 105,
   "objective": "By the end of this module you can spot beaconing by its regular intervals, measure average interval and jitter, use byte ratios to tell command and control from normal browsing, and recognise DNS tunnelling by long, random-looking subdomains and query volume.",
   "attack": {
-    "goal": "Run a Sliver implant on a lab host calling back to Kali over HTTPS, then over DNS.",
+    "goal": "Command and control is the attacker's remote line to their implant, and good C2 hides in normal traffic: callbacks over HTTPS that look like web browsing, or encoded in DNS queries that few defenders inspect. The tell is not the content, which is encrypted, but the rhythm and the oddity of the traffic. The goal of this move is a durable, hidden channel. In the lab you run a benign implant over both channels and hunt the beacon.",
     "tooling": "T1071.001, T1071.004, T1573",
     "steps": [
-      "Write the current local and UTC time in your notes, the Kali IP and the domain you use for DNS.",
-      "Following the framework's documentation, run an implant on a lab host that calls back to Kali over HTTPS. Let it beacon for at least 30 minutes.",
-      "Switch to, or start, a DNS channel and let it run for another 15 minutes.",
-      "Stop the implant and remove it from the host. Wait about 10 minutes before hunting."
+      "Write the current local and UTC time in your notes, the Kali IP and the domain you use.",
+      "Run an implant on a lab host that calls back to Kali over HTTPS. What the attacker wants: control traffic that blends into the web. What you look at: a process talking to one destination at a regular interval, the beacon.",
+      "Switch to or start a DNS channel and let it run for another 15 minutes. Decision point for the attacker: DNS is slower but often uninspected, so it is a fallback when web traffic is watched. The tell: unusually long or random subdomain queries to one domain.",
+      "Stop the implant and remove it from the host, then wait about 10 minutes. The hunting skill is beacon analysis: the average interval and the jitter around it separate a machine calling home from a person browsing."
     ]
   },
   "sections": [

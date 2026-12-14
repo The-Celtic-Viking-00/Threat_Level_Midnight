@@ -3,13 +3,13 @@
   "minutes": 120,
   "objective": "By the end of this module you have proved you can link cloud identity activity to network evidence without hints: find the first malicious API call, trace every identity and resource involved, decide what data left the account, and write an incident report.",
   "attack": {
-    "goal": "Chain four techniques from this tier against your lab account, then wait at least a day before hunting.",
+    "goal": "The cloud and network checkpoint, run like the others: you choose four techniques from this tier, chain them against your lab account in an order you pick, and hunt it cold a day later. The point is to think like an attacker moving through a cloud account and the network behind it, then like the responder who has only CloudTrail and logs to rebuild it. In the lab you build the chain and leave no notes of how.",
     "tooling": "T1078.004, T1580, T1098.001, T1530",
     "steps": [
-      "Prepare the test identities, keys and bucket of fake files the chain needs, with S3 data events on.",
-      "Run the four techniques in the order you chose, following each module's lab steps.",
-      "Clean up: delete created keys and users, rotate the original key, and keep the bucket for evidence.",
-      "Do not record times. Wait at least one day."
+      "Prepare the test identities, keys and the bucket of fake files the chain needs, so each technique has something to act on.",
+      "Run the four techniques in the order you chose, following each module's lab steps, so they read as one intrusion. A natural order is access, then discovery, then persistence or escalation, then data.",
+      "Clean up: delete the keys and users you created, rotate the original key, and keep the fake-file bucket for later. Do not record the times.",
+      "Wait at least one day, then hunt: find the first malicious API call or request, trace every identity and resource involved, and decide what data, if any, left the account. That last judgement, scoping the exfiltration, is the one an incident responder lives on."
     ]
   },
   "sections": [

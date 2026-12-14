@@ -3,13 +3,12 @@
   "minutes": 105,
   "objective": "By the end of this module you can run an intel-driven hunt: read a short threat brief about an identity-focused actor, reproduce the cloud-side techniques in your lab, find each one in CloudTrail and sign-in logs, and write it up as a structured intel-and-hunt report.",
   "attack": {
-    "goal": "Reproduce only the cloud-side, post-access steps of an identity-driven intrusion in your own lab -- not the social engineering -- then hunt them.",
+    "goal": "An intel module reproducing the cloud side of an identity-driven intrusion, the Scattered-Spider-style pattern where the whole attack runs through identity: sign in as the user, take over their MFA, and mint a lasting credential. You reproduce the benign equivalent and hunt it from a brief. The goal is to read an identity intrusion end to end. In the lab you stand in for each step with your own identity.",
     "steps": [
       "Note the time and the lab identity you use.",
-      "Sign in to the lab account from a different network or device to stand in for an access from a new location (T1078.004).",
-      "Register or change an MFA device for a lab identity you control, to mimic the actor tampering with authentication (T1556.006).",
-      "Create a new access key for persistence (T1098.001), then remove it.",
-      "Wait several minutes for CloudTrail and the sign-in logs to deliver, then hunt from the brief."
+      "Sign in to the lab account from a different network or device to stand in for the takeover (T1078.004). What you look at: a sign-in from a new location or device for that identity.",
+      "Register or change an MFA device for a lab identity you control (T1556.006), mimicking the attacker seizing the second factor, then create a new access key for persistence (T1098.001) and remove it after. Decision point: owning MFA and a key means the account stays theirs through a password reset.",
+      "Wait several minutes for CloudTrail and the sign-in logs, then hunt and, crucially, write the timeline you would hand an incident lead, because an intel module is as much about the report as the detection."
     ],
     "tooling": "T1078.004, T1556.006, T1098.001"
   },

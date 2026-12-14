@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can find a burst of cloud enumeration calls from one identity, count distinct API calls and AccessDenied failures in a window, name the services probed, and write an enumeration search with every part explained.",
   "attack": {
-    "goal": "From Kali, list IAM users, S3 buckets and EC2 instances with the lab key.",
+    "goal": "Just like the domain recon in the AD tier, an attacker with a fresh cloud credential needs to learn the account before they can use it: which users and roles exist, which buckets hold data, which instances run. The cloud makes this a flurry of list and describe API calls. The goal of this move is to map the account from the inside. In the lab you enumerate with the lab key and hunt the pattern.",
     "tooling": "T1580, T1526, T1087.004",
     "steps": [
       "Write the current local and UTC time in your notes, and the Kali IP.",
-      "From Kali, with the lab key, list IAM users, S3 buckets and EC2 instances (aws iam list-users, aws s3 ls, aws ec2 describe-instances). Some will fail if the key lacks rights; that is the point.",
-      "Rotate the key afterwards.",
-      "Wait about 10 minutes for CloudTrail delivery."
+      "From Kali, with the lab key, list IAM users, S3 buckets and EC2 instances. What the attacker wants: a map of identities, data and compute. What you look at: how many distinct API calls the key made in ten minutes, because a human rarely enumerates this fast.",
+      "Note the AccessDenied errors. Decision point for the attacker: each denial tells them the edge of this key's power, and a trail of denials is itself a strong signal of someone probing what they can do, which you will hunt.",
+      "Rotate the key afterwards and wait about 10 minutes. The pivot: once they know the account, they secure their hold on it, which is the IAM persistence in C05."
     ]
   },
   "sections": [
