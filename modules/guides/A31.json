@@ -3,13 +3,12 @@
   "minutes": 105,
   "objective": "By the end you can hunt bulk data theft carried out with VALID stolen credentials -- the pattern behind the large cloud-data-platform breaches of the last two years, where attackers logged into data warehouses with credentials that had no MFA and simply exported customer data. There is no exploit and no malware; the account is legitimate. So the signal is not 'who got in' but 'how much they took'. You will reproduce the volume-and-context anomaly in your own lab and write it up as an intel hunt.",
   "attack": {
-    "goal": "Reproduce the volume anomaly in your OWN lab data store.",
+    "goal": "The payday. Every earlier cloud move existed to reach data, and here the attacker uses a valid account to read or export far more than that account ever normally touches. The tell is not a failed login, because the credential is valid; it is the combination of an unusual context and an unusual volume. The goal of this move is exfiltration. In your OWN lab you reproduce the volume anomaly against a lab data store, then learn to baseline it.",
     "steps": [
       "Note the account and time.",
-      "Authenticate to a lab data store (a database, warehouse or object store) with a valid account, ideally from an unusual context (a VPN IP you have not used for it).",
-      "Run a large read or export -- select a big table, or download many objects -- standing in for a bulk data pull. Use lab/sample data only.",
-      "Observe the access-log entries and the volume (bytes / rows / object count).",
-      "Wait for ingestion and hunt the volume-and-context anomaly."
+      "Authenticate to a lab data store, a database, warehouse or object store, with a valid account, ideally from an unusual context such as a new IP or without the expected MFA. What the attacker wants: in quietly, on credentials that pass every access check.",
+      "Run a large read or export, select a big table or download many objects, standing in for a bulk data pull. Use lab data only. What they look at: how much comes back, because volume is the thing they cannot hide. Decision point: take it in one grab or drip it out slowly to stay under a threshold.",
+      "Observe the access-log volume in bytes, rows or object count, then wait for ingestion and hunt the volume-and-context anomaly. The key skill is a per-account data-volume baseline: normal for this account is the yardstick that makes the spike obvious."
     ],
     "tooling": "T1078.004, T1530"
   },

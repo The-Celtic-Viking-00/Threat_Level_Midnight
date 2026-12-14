@@ -3,13 +3,12 @@
   "minutes": 95,
   "objective": "By the end you can hunt pass-the-cookie: an attacker who has stolen a session token (from the infostealer in module E30, say) imports it and resumes the victim's already-authenticated session -- no password, no MFA prompt, because the session is already past both. ATT&CK calls the theft Steal Web Session Cookie (T1539) and the reuse Use Alternate Authentication Material: Web Session Cookie (T1550.004). You will see a session reused from a second context in your own tenant and learn to spot it in the sign-in logs.",
   "attack": {
-    "goal": "Observe session reuse safely in your OWN lab tenant.",
+    "goal": "The strongest MFA does nothing against an attacker who skips the login entirely. After you authenticate, the cloud hands your browser a session cookie that says you are already signed in. Steal that cookie and replay it elsewhere and you resume the session without a password and without MFA. This is the cloud cousin of pass-the-ticket. The attacker's goal is access with no fresh authentication. In your OWN lab tenant you move your own session between two browsers to see the pattern, then hunt it.",
     "steps": [
-      "Note the account and time.",
-      "Sign in to the lab tenant in one browser normally, completing MFA.",
-      "Export that browser session's state (cookies/storage) and load it into a SECOND browser profile, ideally reached from a different IP (a VPN). This stands in for a stolen token being replayed -- using only your own session.",
-      "Use the second browser to access the tenant without signing in again.",
-      "Wait for ingestion and hunt the pattern: access from a new context with no fresh interactive authentication."
+      "Note the account and time, then sign in to the lab tenant in one browser normally, completing MFA.",
+      "Export that browser session's state, its cookies and storage, and load it into a second browser profile, ideally reached from a different IP. What the attacker wants: a working session they did not have to authenticate for. What they look at: that the second browser is treated as already signed in.",
+      "Use the second browser to access the tenant without signing in again. Decision point: because no interactive login happens, there is no MFA prompt to stop them, which is exactly why cookie theft on the endpoint is so prized.",
+      "Wait for ingestion and hunt the pattern: access from a new IP, ASN or device mid-way through a session's life, with single-factor or no interactive auth where you would expect MFA. The pivot back to the endpoint matters: this session came from a cookie stolen by malware on the user's machine, tying the cloud alert to a host hunt."
     ],
     "tooling": "T1539, T1550.004"
   },

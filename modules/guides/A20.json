@@ -3,13 +3,13 @@
   "minutes": 120,
   "objective": "By the end of this module you have proved you can follow one attacker across hosts and identities without hints: find the first malicious event, trace every account and host touched, find where admin rights were gained, and write an incident report.",
   "attack": {
-    "goal": "Chain four techniques from this tier in an order you pick, then wait at least a day before hunting.",
+    "goal": "A checkpoint, and your first taste of thinking like the attacker rather than following one. You pick four techniques from this tier and run them as a single intrusion in an order you choose, then hunt it from scratch. The point is the ordering: real attackers do not fire techniques at random, they sequence them, recon before movement, credential theft before the thing it unlocks, each step earning the access the next one needs. In the lab you build that chain yourself, leave no notes of the times, and come back later to reconstruct it the way a hunter must.",
     "tooling": "T1110.003, T1558.003, T1550.002, T1021.002",
     "steps": [
       "Create the test accounts the chain needs, including a test service account with an SPN and a weak password.",
-      "Run the four techniques in the order you chose, following each module's lab steps.",
-      "Clean up: reset or disable the test accounts, remove the SPN and delete any copied file.",
-      "Do not record times. Wait at least one day."
+      "Choose your four techniques and the order. Think like the attacker: what do you know nothing about yet (recon first), what credential do you need before you can move, and what is the objective that ends the chain. A believable order might be recon, then a credential move, then lateral movement, then a domain-level pull.",
+      "Run the four techniques in the order you chose, following each module's lab steps, so the chain reads as one connected intrusion rather than four drills.",
+      "Clean up: reset or disable the test accounts, remove the SPN and delete any copied file. Do not record the times. Wait at least one day, then hunt it cold. Finding the first malicious event and tracing every account and host from it is the skill this whole tier was building toward."
     ]
   },
   "sections": [

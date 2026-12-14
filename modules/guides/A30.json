@@ -3,13 +3,12 @@
   "minutes": 100,
   "objective": "By the end you can hunt what an attacker does AFTER they get a privileged foothold in your identity platform: they quietly weaken the guardrails and promote themselves. They disable or poke holes in conditional-access policies (so MFA or device checks stop applying to them) and add an account to a privileged role like Global Administrator. ATT&CK: Domain or Tenant Policy Modification (T1484.002) and Account Manipulation: Additional Cloud Roles (T1098.003). These are rare, high-impact administrative changes -- which makes them superb detections. You will make both safely in your own tenant.",
   "attack": {
-    "goal": "Make the changes in your OWN lab tenant, then revert them.",
+    "goal": "With enough access the attacker turns to the tenant's own controls, the cloud equivalent of seizing Domain Admin and disabling the defences at once. They weaken a conditional-access policy so their sign-ins stop being challenged, and they add an account to a privileged role such as Global Administrator. The goal of this move is durable, unchallenged control of the tenant. In your OWN lab tenant you make and then revert the changes, and hunt them, because identity-policy changes are among the most valuable detections you can own.",
     "steps": [
       "Note the admin account and time.",
-      "Modify a conditional-access policy -- for example add an exclusion for a test account, or set a policy to report-only -- exactly the kind of weakening an attacker makes. Record the before state so you can revert.",
-      "Add a test account to a privileged role (a lab-only role; revert after).",
-      "Revert both changes once the audit events are generated.",
-      "Wait for ingestion and hunt the changes."
+      "Modify a conditional-access policy, for example add an exclusion for a test account or set a policy to report-only. What the attacker wants: to stop their own access being challenged for MFA or device compliance. What they look at: that the policy change takes effect and is attributed to an admin.",
+      "Add a test account to a privileged role, a lab-only role you revert after. Decision point: a standing admin role is persistence and power in one, letting them undo defenders' fixes and reach every resource.",
+      "Revert both changes once the audit events are generated, then wait for ingestion and hunt. The pivot: unchallenged admin is what makes the bulk data theft in A31 easy. Build the instinct that a conditional-access edit or a Global Admin addition outside a change window is a top-priority alert."
     ],
     "tooling": "T1484.002, T1098.003"
   },

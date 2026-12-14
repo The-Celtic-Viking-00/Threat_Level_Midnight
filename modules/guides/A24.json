@@ -3,12 +3,12 @@
   "minutes": 95,
   "objective": "By the end of this module you can engineer a DCSync detection that is both reliable and trustworthy: it catches a replication pull from a non-DC, it does not fire on the constant legitimate replication between domain controllers, and it excludes that noise by host identity in a way an attacker cannot simply rename around.",
   "attack": {
-    "goal": "Perform a DCSync against the lab DC so you have a true positive to build against, next to the real replication the DCs already do.",
+    "goal": "Detection engineering on the hardest case in the tier. DCSync is dangerous precisely because it looks like the legitimate replication domain controllers do all day, so a rule that fires on the attack will also fire on normal DC-to-DC traffic unless you draw the line carefully. You produce a real DCSync to build against, sitting next to the real replication already happening, and craft a rule that separates them. In the lab you snapshot, DCSync, and revert.",
     "steps": [
-      "Snapshot the domain controller first.",
-      "From Kali, run a public tool to perform a DCSync, pulling a user's secrets by replication (T1003.006).",
-      "Note the time and the source host and IP.",
-      "Revert the snapshot afterwards."
+      "Snapshot the domain controller first so you can revert cleanly.",
+      "From Kali, run a public tool to perform a DCSync, pulling a user's secrets by replication (T1003.006). This is your true positive, the event your rule must catch.",
+      "Note the time and the source host and IP. The signal that separates attack from normal is here: legitimate replication comes from a domain controller, so a replication request from a host or account that is not a DC is the thing to key on, not the replication itself.",
+      "Revert the snapshot afterwards. Then build and test the rule, and pressure-test it from the attacker's side: if you exclude too much to silence the normal DC traffic, you hand them a blind spot to replicate from, so exclude by DC identity, never by turning the rule off for a broad range."
     ],
     "tooling": "T1003.006"
   },

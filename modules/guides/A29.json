@@ -3,13 +3,12 @@
   "minutes": 100,
   "objective": "By the end you can hunt two password-less phishing techniques that are rife in 2026: device-code phishing (the attacker starts a device-code login and tricks the victim into completing it, handing the attacker a token) and illicit consent phishing (the victim is lured into granting a malicious OAuth app broad permissions to their mailbox, files or directory). Both steal ACCESS, not the password, so they survive a reset. ATT&CK: Steal Application Access Token (T1528) and Use Alternate Authentication Material: Application Access Token (T1550.001). You will reproduce both benignly in your own tenant.",
   "attack": {
-    "goal": "Reproduce both flows in your OWN lab tenant with a test app.",
+    "goal": "Two more ways an attacker gets a durable token instead of a fragile password. In a device-code flow they start a legitimate sign-in and get the user to finish it, capturing the resulting token. In consent phishing they get the user to approve an app that then holds delegated access to mail, files or directory data. Both yield an OAuth token that keeps working after a password reset, because a token is not a password. The attacker's goal is persistence through granted access. In your OWN lab tenant you reproduce both flows with a test app you own, phishing no one.",
     "steps": [
       "Note the account and time.",
-      "Device code: begin a device-code sign-in for a first-party client, then complete it on the same account -- observe how a device-code auth looks in the sign-in log.",
-      "Consent: register a benign test application in your tenant, request a couple of delegated scopes (for example read your own mail/files), and grant consent as the user.",
-      "Keep the app yours and the scopes minimal; you are reproducing the audit trail, not phishing anyone.",
-      "Wait for ingestion and hunt the device-code auth and the consent-grant events."
+      "Begin a device-code sign-in for a first-party client and complete it on the same account. What the attacker wants in the real version: to have a victim finish the attacker's half-started login, handing over a token. What you look at: the device-code authentication event and the context it came from.",
+      "Register a benign test application in your tenant and grant it a couple of delegated scopes, for example reading your own mail. Keep the app yours and the scopes minimal; you are reproducing the audit trail, not phishing anyone. Decision point: broad scopes to mail or directory data turn one consent into lasting reach.",
+      "Wait for ingestion and hunt the device-code auth and the consent-grant events. The pivot: with a token that survives resets, the attacker now reaches for more power, which is the conditional-access and role tampering in A30. Note what actually revokes a granted token, since a password reset does not."
     ],
     "tooling": "T1528, T1550.001"
   },

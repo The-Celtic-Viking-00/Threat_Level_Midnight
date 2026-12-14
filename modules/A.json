@@ -591,6 +591,12 @@
         "Working without hints"
       ],
       "red_objective": "Chain four techniques from this tier in an order you pick, then wait at least a day before hunting.",
+      "attack_steps": [
+        "Pick four techniques from this tier and an order that tells a story",
+        "Create the test accounts and SPNs the chain needs",
+        "Run the chain end to end as one intrusion",
+        "Clean up every test account, SPN and copied file"
+      ],
       "telemetry": "All AD and endpoint sources",
       "udm_fields": [],
       "udm_note": "Any field from this tier",
@@ -612,6 +618,12 @@
         "Telling one account's normal day from a takeover"
       ],
       "red_objective": "Request service tickets, move to a second host, then pull directory secrets -- all against the lab domain -- then hunt it cold.",
+      "attack_steps": [
+        "Harvest a crackable credential by requesting service tickets (T1558.003)",
+        "Move to a second host the account does not normally use (T1021.002)",
+        "Pull directory secrets by replication (T1003.006)",
+        "Hunt it cold, from the goal, without re-reading the tier"
+      ],
       "telemetry": "Security 4769, 4624, 4662 from the domain controller",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -638,6 +650,12 @@
         "Separating backup, monitoring and replication noise from theft"
       ],
       "red_objective": "Take credentials three ways -- from LSASS memory, from Kerberos tickets, and from directory replication -- then hunt all three.",
+      "attack_steps": [
+        "Dump credentials from LSASS memory with an Atomic test (T1003.001)",
+        "Kerberoast service accounts from Kali (T1558.003)",
+        "Pull a hash by DCSync replication (T1003.006)",
+        "Compare how the three accesses look and which are theft"
+      ],
       "telemetry": "Sysmon 10, Security 4769 and 4662",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_OPEN\"",
@@ -665,6 +683,12 @@
         "Tuning a detection to survive evasion without flooding you"
       ],
       "red_objective": "Kerberoast loudly, detect it, then roast quietly to beat your own rule and tune it.",
+      "attack_steps": [
+        "Round 1: Kerberoast every service account loudly, requesting RC4",
+        "Build and test a detection on the loud roast",
+        "Round 2: roast two accounts quietly, AES, minutes apart, to evade it",
+        "Tune the rule to catch the quiet roast without flooding"
+      ],
       "telemetry": "Security 4769 from the domain controller",
       "udm_fields": [
         "metadata.product_event_type",
@@ -691,6 +715,12 @@
         "Excluding by host identity, not by name, so it cannot be spoofed"
       ],
       "red_objective": "Perform a DCSync, then build and test a detection that fires on it but not on legitimate replication.",
+      "attack_steps": [
+        "Snapshot the DC, then DCSync a user's secrets from Kali (T1003.006)",
+        "Note the source host and IP of the replication pull",
+        "Build a rule that fires on it but not on real DC replication",
+        "Pressure-test the rule against bypass by over-exclusion"
+      ],
       "telemetry": "Security 4662 from the domain controller",
       "udm_fields": [
         "metadata.product_event_type",
@@ -717,6 +747,12 @@
         "Writing an intel-driven hunt report"
       ],
       "red_objective": "Reproduce an LOTL chain -- discovery, directory-database extraction and log clearing -- with built-in tools, then hunt it from the brief.",
+      "attack_steps": [
+        "Run a burst of built-in discovery commands as recon (T1059.001)",
+        "Copy NTDS with built-in tooling such as ntdsutil or a shadow copy (T1003.003)",
+        "Clear a Windows event log to cover tracks (T1070.001)",
+        "Reconstruct the timeline and see why living-off-the-land is hard to catch"
+      ],
       "telemetry": "Sysmon 1, Security 4688 and 1102",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -744,6 +780,12 @@
         "Pairing an identity administrative change with the login it enables"
       ],
       "red_objective": "In your own lab tenant, reset your account's MFA and enrol a new factor as an admin would, then sign in -- and hunt that reset-then-enrol-then-login chain from the audit log.",
+      "attack_steps": [
+        "Reset a lab user's MFA as a tenant admin would on a ticket",
+        "Enrol a new authentication factor you control for the account (T1098.005)",
+        "Sign in with the new factor, ideally from a new network (T1556.006)",
+        "Recognise this as account takeover with no password ever known"
+      ],
       "telemetry": "Entra ID / Okta sign-in and audit logs",
       "udm_fields": [
         "metadata.product_event_type",
@@ -773,6 +815,12 @@
         "Reading sign-in failure and success patterns together"
       ],
       "red_objective": "Create benign sign-in anomalies in your own lab tenant (sign in via a far-away VPN, from a fresh browser/device, and attempt a legacy protocol), then hunt each pattern.",
+      "attack_steps": [
+        "Sign in once normally to set the account's baseline",
+        "Sign in again from a distant VPN exit within minutes (impossible travel)",
+        "Sign in from a fresh device and try a legacy-auth endpoint (T1078.004)",
+        "Read the failures and successes together as the takeover story"
+      ],
       "telemetry": "Entra ID / Okta sign-in logs",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -802,6 +850,12 @@
         "Why token theft is the sequel to the infostealer module"
       ],
       "red_objective": "In your own lab tenant, observe a single sign-in session being used from a second context (a different browser/IP via exported session state), then hunt the reused-session pattern.",
+      "attack_steps": [
+        "Sign in once in one browser, completing MFA",
+        "Export that session's cookies into a second browser (T1539)",
+        "Reach the tenant from the second context with no fresh login (T1550.004)",
+        "Recognise this as a full MFA bypass with a stolen session"
+      ],
       "telemetry": "Entra ID / Okta sign-in logs",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -831,6 +885,12 @@
         "Why an OAuth token grant can outlast a password reset"
       ],
       "red_objective": "In your own lab tenant, complete a device-code sign-in and grant consent to a test app, then hunt the device-code auth and the consent-grant audit events.",
+      "attack_steps": [
+        "Complete a device-code sign-in for a first-party client (T1550.001)",
+        "Register a benign test app and grant it minimal delegated scopes (T1528)",
+        "Keep the app yours and the scopes small",
+        "Recognise the OAuth token as access that survives a password reset"
+      ],
       "telemetry": "Entra ID / Okta audit and sign-in logs",
       "udm_fields": [
         "metadata.product_event_type",
@@ -860,6 +920,12 @@
         "Treating identity-policy changes as high-value detections"
       ],
       "red_objective": "In your own lab tenant, modify a conditional-access policy and add an account to a privileged role, then hunt those administrative changes.",
+      "attack_steps": [
+        "Modify a conditional-access policy to exclude a test account (T1484.002)",
+        "Add a test account to a privileged role such as Global Admin (T1098.003)",
+        "Revert both changes once the audit events exist",
+        "Recognise identity-policy change as the attacker's quiet escalation"
+      ],
       "telemetry": "Entra ID / Okta audit logs",
       "udm_fields": [
         "metadata.product_event_type",
@@ -889,6 +955,12 @@
         "Writing an intel hunt for a credential-driven data-theft campaign"
       ],
       "red_objective": "In your own lab, authenticate to a data store with valid creds from an unusual context and perform a large read/export, then hunt the volume-and-context anomaly.",
+      "attack_steps": [
+        "Authenticate to a lab data store from an unusual context (T1078.004)",
+        "Run a large read or export far above the account's norm (T1530)",
+        "Note which datasets were touched and how much left",
+        "See the volume-and-context spike as the exfiltration signal"
+      ],
       "telemetry": "Cloud data-platform access logs, storage access logs, CloudTrail",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -918,6 +990,12 @@
         "Why this is the deepest identity persistence and hardest to evict"
       ],
       "red_objective": "In your own lab tenant, add a federated domain or a new application credential, then hunt the trust/credential-addition audit events.",
+      "attack_steps": [
+        "Add a new federated domain or an app credential as admin (T1606.002)",
+        "Observe the trust or credential-addition audit events (T1484.002)",
+        "Remove what you added: this is powerful configuration",
+        "Recognise forged-token trust as persistence that outlives resets"
+      ],
       "telemetry": "Entra ID / Okta audit logs",
       "udm_fields": [
         "metadata.product_event_type",

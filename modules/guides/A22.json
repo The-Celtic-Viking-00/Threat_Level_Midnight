@@ -3,13 +3,12 @@
   "minutes": 100,
   "objective": "By the end of this module you can hunt credential access by what is being touched -- memory, tickets, the directory -- rather than by one tool: you will dump LSASS, roast tickets and run a DCSync, find all three, and separate theft from the legitimate processes that touch the same things.",
   "attack": {
-    "goal": "Access credentials three different ways against the lab so you can compare how each looks and hunt the shared idea.",
+    "goal": "A variation drill built on one idea: the same objective, stolen credentials, reached three different ways. The attacker does not care how they get a credential, only that they get one, so they pick whichever route the environment allows: reading it from LSASS memory on a host they own, roasting a service account over Kerberos, or pulling it straight from the directory by replication. Seeing all three next to each other teaches you to hunt the shared idea, credential access, instead of memorising one tool. In the lab you run all three against your own hosts and compare them.",
     "steps": [
       "Note the time and the account you run tools as.",
-      "On a lab host, run the Atomic test for T1003.001 that reads LSASS memory.",
-      "From Kali, run a public tool to Kerberoast service accounts in the domain (T1558.003).",
-      "Run a public tool to perform a DCSync against the lab domain controller (T1003.006). Snapshot or revert the lab afterwards.",
-      "Wait a few minutes for the events to arrive."
+      "On a lab host, run the Atomic test for T1003.001 that reads LSASS memory. This is credential theft from a machine you already control, the loudest and most local of the three.",
+      "From Kali, Kerberoast service accounts in the domain (T1558.003), then run a DCSync against the lab DC (T1003.006). Snapshot or revert the lab afterwards. What the attacker weighs: LSASS needs local admin on a host, roasting needs only a domain user, and DCSync needs replication rights, so they choose by the access they already hold.",
+      "Wait a few minutes for the events to arrive, then hunt all three and sort them: which accesses are legitimate (backup, monitoring, real DC replication) and which are theft. The lesson that carries forward is that context, not the tool name, separates the attacker from the admin."
     ],
     "tooling": "T1003.001, T1558.003, T1003.006"
   },

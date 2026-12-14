@@ -3,13 +3,12 @@
   "minutes": 110,
   "objective": "By the end of this module you can hunt a living-off-the-land actor: one that uses only built-in Windows tools, so there is no malware to catch and intent has to be read from ordinary commands. You reproduce a discovery-to-NTDS-to-log-clearing chain, find each step, and write it up as an intel report.",
   "attack": {
-    "goal": "Reproduce a living-off-the-land chain with built-in tools only, then hunt it from the brief.",
+    "goal": "An intel-style module modelled on real living-off-the-land intrusions, where the attacker brings no tools at all and uses only what Windows already ships. The goal of the chain is to run reconnaissance, steal the directory database and clear the logs behind them, all with built-in binaries, because tools that are already trusted do not trip allowlists or raise new files to scan. You reproduce the chain with built-in tooling on your own hosts, then hunt it from a short brief rather than a walkthrough.",
     "steps": [
       "Note the time and account.",
-      "On a lab host, run a burst of built-in discovery commands (whoami, net group, nltest) as reconnaissance.",
-      "On the domain controller lab host, use built-in tooling (ntdsutil or a volume shadow copy) to make a copy of the NTDS directory database (T1003.003).",
-      "Clear a Windows event log with wevtutil or the equivalent to mimic defence evasion (T1070.001).",
-      "Revert the lab, then wait a few minutes and hunt from the brief."
+      "On a lab host, run a burst of built-in discovery commands such as whoami, net group and nltest. What the attacker wants: the same map as any recon, but drawn with commands no scanner flags. What you look at: a cluster of these from one parent process in a short window.",
+      "On the domain controller lab host, use built-in tooling (ntdsutil or a volume shadow copy) to copy the NTDS directory database. This is the whole domain's credentials, taken without a single outside tool. Decision point for the attacker: built-in paths are slower and clumsier, but they trade speed for staying invisible.",
+      "Clear a Windows event log with wevtutil or the equivalent to mimic defence evasion (T1070.001), then revert the lab. Wait a few minutes and hunt from the brief. The timeline you rebuild shows why living-off-the-land is so hard to catch: every single action, seen alone, looks like normal administration, and only the sequence gives it away."
     ],
     "tooling": "T1059.001, T1003.003, T1070.001"
   },

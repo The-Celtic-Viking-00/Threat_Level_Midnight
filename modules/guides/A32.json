@@ -3,13 +3,12 @@
   "minutes": 110,
   "objective": "By the end you can hunt the deepest form of identity persistence: an attacker who has reached tenant-admin rights adds a FEDERATION or TRUST, or new token-signing credentials, so they can MINT their own valid tokens for any user at will. This is the family that includes golden-SAML-style attacks. ATT&CK: Forge Web Credentials: SAML Tokens (T1606.002) and Trust Modification (T1484.002). It survives password and MFA resets because it does not use anyone's password -- it forges the trust itself. You will add a benign trust/credential in your own lab and learn to hunt it.",
   "attack": {
-    "goal": "Add and then remove a benign trust/credential in your OWN lab tenant.",
+    "goal": "The attacker's permanent back door, and the cloud answer to DCSync. By adding a federated domain or a token-signing credential, they can mint tokens for any user in the tenant, or keep access through a trust that no password reset, MFA reset or account deletion will close. This is the deepest persistence in the identity plane. The goal of this move is to outlast every clean-up. In your OWN lab tenant you add and then remove a benign trust or credential, and hunt the change, because these are rare and should always be explained.",
     "steps": [
       "Note the admin account and time.",
-      "As a tenant admin, add a new federated domain OR add a new credential (certificate/secret) to a test application / service principal -- the actions an attacker uses to establish token-forging ability. Record what you add.",
-      "Observe the audit events for the federation/trust or credential addition.",
-      "REMOVE what you added afterwards -- this is powerful configuration; do not leave it in place.",
-      "Wait for ingestion and hunt the change."
+      "As a tenant admin, add a new federated domain, or add a new credential such as a certificate or secret to a test application or service principal. What the attacker wants: the ability to forge or re-issue tokens on their own terms. What they look at: that the trust or credential is accepted by the tenant.",
+      "Observe the audit events for the federation or credential addition. Decision point: this is the move that makes eviction hard, so an attacker saves it for when they are confident they hold the tenant.",
+      "Remove what you added afterwards; this is powerful configuration, so do not leave it in place. Wait for ingestion and hunt. Why it matters: because a forged-token trust survives password resets, MFA resets and even account deletion, a new federated domain or a new token-signing credential that no project explains is a standing incident until proven otherwise."
     ],
     "tooling": "T1606.002, T1484.002"
   },

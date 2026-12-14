@@ -3,14 +3,12 @@
   "minutes": 95,
   "objective": "By the end you can hunt the sign-in anomalies that betray a stolen or misused cloud credential -- the bread-and-butter of identity threat hunting. Valid-account abuse (T1078.004) is how most cloud intrusions proceed after the initial theft, and the login logs are where it shows. You will create benign versions of each anomaly in your own tenant and learn to read impossible travel, new-device and new-location sign-ins, legacy-protocol logins and the shape of failures around a success.",
   "attack": {
-    "goal": "Make benign anomalies in your OWN lab tenant.",
+    "goal": "A takeover like A26 does not announce itself; it shows up as sign-ins that do not fit the person. This module is where you learn to read the tells an attacker leaves just by being somewhere the user is not: a login from across the world minutes after a local one, a brand-new device, or an old protocol that cannot enforce MFA. The attacker's intent is simply to use the credential; the anomalies are a side effect you hunt. In your OWN lab tenant you create each benign anomaly on purpose, then detect it.",
     "steps": [
-      "Note the account and time.",
-      "Sign in normally once to establish a baseline location.",
-      "Connect to a VPN exit in a distant country and sign in again within a few minutes -- this creates an impossible-travel pair and a new-ASN event.",
-      "Sign in from a fresh browser or a different device to create a new-device sign-in.",
-      "Optionally attempt a sign-in with a legacy protocol (such as basic auth to a legacy endpoint) to see how MFA-incapable logins look. Keep it to your own account.",
-      "Wait for ingestion and hunt each pattern."
+      "Note the account and time, and sign in normally once to establish a baseline location and device.",
+      "Connect to a VPN exit in a distant country and sign in again within a few minutes. What the attacker is unknowingly creating: an impossible-travel pattern, two sign-ins too far apart to travel between in the time elapsed. What you look at: the geo distance against the clock.",
+      "Sign in from a fresh browser or a different device to create a new-device sign-in, then optionally attempt a legacy protocol such as basic auth to a legacy endpoint. Decision point for the attacker: legacy endpoints are attractive precisely because they cannot prompt for MFA, so a stolen password alone still works there.",
+      "Wait for ingestion and hunt each pattern. The pivot in a real intrusion is that once the attacker is comfortably signed in, they look for a way to stop re-authenticating at all, which is the session and token theft you meet in A28 and A29. Read failures and successes together: many failures then one success tells a spray-or-stolen-credential story."
     ],
     "tooling": "T1078.004"
   },

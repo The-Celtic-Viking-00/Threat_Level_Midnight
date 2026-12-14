@@ -3,13 +3,12 @@
   "minutes": 100,
   "objective": "By the end you can hunt the identity attack that defines 2026: the attacker calls your help desk, impersonates an employee, and gets them to RESET the victim's multi-factor authentication and ENROL a new factor the attacker controls. Now the attacker owns the account outright, MFA included. Scattered Spider built a whole intrusion model on this. You will reproduce the audit trail safely in your own lab tenant and learn to spot the reset-then-enrol-then-sign-in chain.",
   "attack": {
-    "goal": "In your OWN lab tenant only, produce the benign equivalent audit trail.",
+    "goal": "This opens the cloud version of the kill chain you walked on-prem, in the identity plane instead of Active Directory. The attacker's first goal is the same, an account, but the cheapest way into a cloud tenant is often the help desk: call in as the user, claim a lost phone, and have support reset MFA and let a new factor enrol. The factor the attacker enrols is their own, so from then on they pass MFA as the user without ever knowing the password. In your OWN lab tenant only you produce the benign equivalent audit trail, then hunt the reset-then-enrol-then-sign-in chain. Do not social-engineer any real person; you are the admin and the user here.",
     "steps": [
       "Note the account, the admin doing it, and the time.",
-      "As a tenant admin, reset the MFA for a lab user (your own test account) -- the same action a help desk performs on a ticket.",
-      "Enrol a new authentication factor for that account (a new authenticator or phone), standing in for the attacker-controlled factor.",
-      "Sign in to the lab account using the new factor, ideally from a different network than usual (a VPN is fine) to also create a new-location sign-in.",
-      "Wait for the audit and sign-in logs to ingest, then hunt the chain."
+      "As a tenant admin, reset the MFA for a lab user, the same action a help desk performs on a ticket. What the attacker wants: to strip the user's existing second factor so a new one can take its place. What they look at: that the reset succeeds and is attributed to an admin or help-desk account, not the user.",
+      "Enrol a new authentication factor for that account, a new authenticator or phone, standing in for the attacker-controlled factor. Decision point: once their own factor is enrolled, the attacker owns the account's sign-in, and a later password reset by the real user will not lock them out.",
+      "Sign in to the lab account with the new factor, ideally from a different network than usual, which also seeds the impossible-travel signal you study next in A27. The pivot: a fully controlled cloud identity to move from. Wait for the audit and sign-in logs to ingest, then hunt. The giveaway is that the factor change was made by an admin, not the user, with a sign-in close behind it."
     ],
     "tooling": "T1556.006, T1098.005"
   },

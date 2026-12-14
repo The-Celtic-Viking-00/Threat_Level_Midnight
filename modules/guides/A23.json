@@ -3,12 +3,12 @@
   "minutes": 95,
   "objective": "By the end of this module you have run a full purple-team loop on Kerberoasting: a detection for the loud version, an evasion that slips past it, and a tuned rule that catches the quiet roast while staying quiet on normal ticket traffic -- plus an honest note of the gap that remains.",
   "attack": {
-    "goal": "Run Kerberoasting twice -- loud, then evasive -- so you can detect it, watch your rule miss the quiet version, and tune.",
+    "goal": "A purple-team round, and the clearest look yet at how an attacker thinks about you. You Kerberoast twice: once loudly, the way a smash-and-grab does it, and once quietly, the way an operator who knows they are watched does it. Between the two you build a detection, then watch your own quiet roast slip past it, then tune. Living on both sides of the rule is how you learn to write detections that survive a thinking adversary. In the lab you run both rounds against your own domain.",
     "steps": [
-      "Round 1: from Kali, roast every service account in the domain at once, requesting RC4 tickets -- the loud way.",
-      "Build and test your detection, then come back.",
-      "Round 2: roast only two service accounts, minutes apart, requesting AES where possible -- the quiet way -- to evade your own rule.",
-      "Revert any changes and keep your notes of both rounds."
+      "Round 1, the loud way: from Kali, roast every service account in the domain at once, requesting RC4 tickets. This is what an attacker does when they do not expect to be caught, and it is easy to detect: one account asking for many service tickets in seconds.",
+      "Build and test your detection on that loud roast, then come back. You now have a rule you trust against the obvious case.",
+      "Round 2, the evasive way: roast only two service accounts, minutes apart, requesting AES where possible. Think like the attacker beating your rule: few tickets stay under a count threshold, time gaps break a burst window, and AES avoids the RC4 flag many rules key on. Watch your Round 1 rule miss it.",
+      "Tune the rule to catch the quiet roast without alerting on every normal ticket request, and keep your notes of both rounds. The takeaway is permanent: a detection is only as good as the evasion you tested it against."
     ],
     "tooling": "T1558.003"
   },
