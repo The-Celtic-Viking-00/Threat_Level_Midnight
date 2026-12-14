@@ -33,7 +33,7 @@
       "name": "APT campaigns",
       "summary": "Multi-stage scenarios hunted end to end",
       "points_per_task": 60,
-      "planned": 20
+      "planned": 28
     },
     {
       "id": "R",

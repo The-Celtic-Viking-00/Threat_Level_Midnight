@@ -1,0 +1,106 @@
+{
+  "module": "P25",
+  "minutes": 100,
+  "objective": "By the end you can hunt a Clop-style mass-exploitation campaign -- the model where a crew finds one vulnerability in a widely deployed managed-file-transfer or edge appliance and exploits it across HUNDREDS of victims in a short burst, then steals the data those appliances hold and extorts. Unlike a slow hands-on intrusion, this is access-and-grab at scale. There is no safe exploitation here (defence-only); you learn to hunt the compressed exploit-to-exfil pattern on an exposed data-handling appliance.",
+  "attack": {
+    "goal": "Defence-only. Learn the pattern and hunt benign edge/data telemetry; do NOT exploit.",
+    "steps": [
+      "Note the appliance and time window.",
+      "Study the mass-exploitation pattern: one appliance flaw, exploited widely, used to read and exfiltrate the data the appliance stores or brokers.",
+      "In the lab, ensure your collector captures the appliance's web logs and the egress around it; generate benign traffic for contrast.",
+      "Do NOT attempt exploitation. Hunt the exploit-to-exfil shape."
+    ],
+    "tooling": "T1190, T1567.002"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Clop became infamous for a specific model: rather than breaking into one organisation at a time, find a zero-day in a product MANY organisations expose -- especially managed-file-transfer appliances, which by design hold piles of sensitive data -- and exploit it en masse in a short campaign, stealing data from everyone at once. ATT&CK: Exploit Public-Facing Application (T1190) and Exfiltration to Cloud Storage / web services (T1567.002). The 2026 edge-exploitation waves kept this model very much alive.",
+        "The defining feature is TEMPO and SHAPE. There is little or no slow lateral movement; the appliance itself holds the prize, so the campaign compresses to exploit, then immediately read and exfiltrate. For the defender that means the exploit and the data egress happen close together on the SAME appliance, which is a distinctive and catchable pattern."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on public reporting of Clop-style mass exploitation; scenario and data fictional): exploit an exposed file-transfer/edge appliance, use the foothold to read the data the appliance holds, exfiltrate it directly, and extort with a leak threat -- repeated across many victims in a burst.",
+        "Stages to hunt: exploitation-shaped requests (as in C19/C25); immediate bulk data access on the appliance; direct exfiltration (C22)."
+      ],
+      "steps": [
+        "Hunt for the exploit and the egress close together on the same appliance -- the compressed access-and-grab signature."
+      ]
+    },
+    {
+      "heading": "Hunt: the exploitation requests",
+      "queries": [
+        {
+          "label": "Suspicious requests to the data appliance",
+          "query": "metadata.event_type = \"NETWORK_HTTP\" AND network.http.method = /(POST|PUT)/ AND network.http.response_code = /2[0-9][0-9]/ AND target.url = /(upload|transfer|api|\\.jsp|\\.aspx|download)/ nocase",
+          "explain": [
+            {
+              "part": "network.http.method = /(POST|PUT)/ AND response_code = /2xx/",
+              "meaning": "Writes/uploads that succeed -- how an attacker plants a foothold or drives the appliance. The appliance-hunt logic from C19 applies."
+            },
+            {
+              "part": "target.url = /(upload|transfer|api|.jsp|.aspx|download)/",
+              "meaning": "File-transfer and API paths on the appliance's surface. A request outside its normal path set that succeeds is the exploitation lead."
+            }
+          ]
+        }
+      ],
+      "tip": "Baseline the appliance's legitimate request patterns tightly. Managed-file-transfer products have predictable traffic; the exploit requests look different and, in a mass campaign, often arrive from the same sources across many of your appliances at once."
+    },
+    {
+      "heading": "Hunt: the immediate bulk exfil",
+      "paragraphs": [
+        "The signature move: right after the exploitation, large amounts of data leave the appliance. Because the appliance itself holds the data, there is no lateral movement in between -- the egress follows the exploit almost immediately, which is exactly what makes this pattern catchable."
+      ],
+      "queries": [
+        {
+          "label": "Large egress from the appliance after the exploit",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND principal.ip = /APPLIANCE_IP/ AND network.direction = \"OUTBOUND\"",
+          "explain": [
+            {
+              "part": "principal.ip = /APPLIANCE_IP/ AND direction OUTBOUND",
+              "meaning": "The appliance sending data out (as in C19). Carry network.sent_bytes and target.ip: a large outbound transfer shortly after a suspicious request is the exploit-to-exfil pair."
+            }
+          ]
+        }
+      ],
+      "tip": "Correlate the HTTP exploitation time with the egress time on the same appliance. A suspicious successful POST at 14:03 and a large outbound transfer at 14:05 from the same device is the compressed campaign in two events."
+    },
+    {
+      "heading": "Tempo: mass exploitation vs hands-on",
+      "paragraphs": [
+        "The contrast worth understanding: a hands-on intrusion (Scattered Spider, SafePay) unfolds over hours or days with distinct stages you can catch anywhere along the chain. A mass-exploitation campaign is a sprint -- exploit and exfil in minutes, on the appliance itself, with no lateral window to catch. That changes the defensive priority: for this threat, PREVENTION (urgently patching and reducing exposure of internet-facing data-handling appliances) matters even more than detection, because the detection window is so short. When a widely deployed file-transfer or edge product has an actively exploited flaw, treat patching it as an emergency -- Clop-style crews move faster than normal patch cycles."
+      ]
+    },
+    {
+      "heading": "Writing the campaign report",
+      "steps": [
+        "The exploitation: the suspicious successful requests against the appliance, with sources and times.",
+        "The exfiltration: the large outbound transfers from the appliance, with volumes, destinations and the tight timing to the exploit.",
+        "The tempo contrast: why this is access-and-grab, not a hands-on chain, and what that means for response speed.",
+        "Controls: emergency patching and exposure reduction for internet-facing data appliances, egress limits, and alerting on appliance-sourced outbound."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The exploitation answer",
+      "answer": "Successful POST/PUT requests (2xx) to file-transfer/API paths on the exposed appliance that fall outside its normal request baseline -- and in a mass campaign, often from the same sources hitting many appliances at once (the C19/C25 appliance-hunt logic)."
+    },
+    {
+      "question": "The exfil answer",
+      "answer": "Large outbound transfers (NETWORK_CONNECTION OUTBOUND from the appliance IP, high network.sent_bytes) occurring immediately after the exploitation request on the SAME appliance -- the compressed exploit-to-exfil pair, since the appliance holds the data and no lateral movement is needed."
+    },
+    {
+      "question": "The tempo answer",
+      "answer": "Hands-on intrusions unfold over hours/days with many stages catchable along the chain; mass exploitation is a minutes-long sprint on the appliance itself with no lateral window. The exploit and egress happen close together on one device rather than spread across a kill chain."
+    },
+    {
+      "question": "The patching answer",
+      "answer": "Because the detection window is so short (exploit-to-exfil in minutes) and the appliance holds the data directly, prevention outweighs detection: urgently patching and reducing exposure of internet-facing data-handling appliances is the decisive control, and an actively exploited flaw in a widely deployed product must be treated as an emergency because Clop-style crews move faster than normal patch cycles."
+    }
+  ]
+}

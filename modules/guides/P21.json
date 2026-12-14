@@ -1,0 +1,130 @@
+{
+  "module": "P21",
+  "minutes": 110,
+  "objective": "By the end you can hunt a full Scattered Spider-style intrusion from end to end -- the identity-first playbook that has driven many of 2026's biggest breaches. It starts at the help desk (not an exploit), resets MFA, signs in, pivots through the identity provider into the cloud, uses legitimate RMM for hands-on access, steals data, and ends in ransomware (often DragonForce). This is a CAPSTONE-style hunt: it chains the per-technique modules you already have into one campaign, and teaches you to build a single timeline from identity, endpoint and cloud logs together.",
+  "attack": {
+    "goal": "Emulate only the technical residue across your OWN lab; never social-engineer a real person.",
+    "steps": [
+      "Note the accounts, hosts and time.",
+      "Identity: reset a lab account's MFA and enrol a new factor (as in A26), then sign in from a new location (A27).",
+      "Endpoint: on a lab host, install and run a legitimate RMM tool as the 'helped' user would (E28/E31).",
+      "Cloud: with the lab account, create a key and assume a role (C23), then stage benign data to a lab bucket (C22).",
+      "Do NOT practise ransomware encryption; stop at the pre-encryption staging. Then hunt the whole chain."
+    ],
+    "tooling": "T1656, T1556.006, T1078.004"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Scattered Spider is the archetype of the identity-first intrusion: a native-English-speaking, social-engineering-led crew that gets in by TALKING to your help desk, not by exploiting software. Their chain is remarkably consistent -- impersonate an employee, get MFA reset, sign in, move laterally through Okta/Entra and into cloud consoles, use legitimate remote tools for hands-on control, steal data, and deploy ransomware such as DragonForce. ATT&CK threads through Impersonation (T1656), Modify Authentication Process: MFA (T1556.006) and Valid Accounts: Cloud (T1078.004), among many.",
+        "No single one of your per-technique hunts catches 'Scattered Spider'; each catches one stage. The campaign-level skill is JOINING them -- recognising that an MFA reset, a new-location sign-in, an RMM install and a cloud key creation, scattered across three different log sources, are one story when you line them up by account and time. That assembly is what this module trains."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on public reporting of Scattered Spider; the scenario and data are fictional): help-desk impersonation to reset MFA, anomalous sign-in, identity-provider and cloud pivot, legitimate RMM for persistence, data theft, and ransomware deployment.",
+        "Stages to hunt, each with the module that details it: help-desk MFA reset (A26); anomalous sign-in / token theft (A27/A28); cloud credential abuse (C23); RMM hands-on (E28/E31); data staging/exfil (C22); ransomware precursors (P22/P24 patterns)."
+      ],
+      "steps": [
+        "Build a single timeline keyed on the compromised account and the affected hosts. Each stage below contributes rows to that one timeline."
+      ]
+    },
+    {
+      "heading": "Hunt: the identity entry point",
+      "queries": [
+        {
+          "label": "MFA reset then new-location sign-in",
+          "query": "metadata.product_event_type = /(reset.*factor|StrongAuthenticationMethod|security info)/ nocase OR (metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"ALLOW\")",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /(reset factor|StrongAuthenticationMethod|security info)/",
+              "meaning": "The help-desk MFA reset (from A26) -- the campaign's starting gun."
+            },
+            {
+              "part": "OR (USER_LOGIN AND ALLOW)",
+              "meaning": "Joined with the successful sign-in that follows. Order by the compromised account and time; the reset-then-login from a new IP is stage one of the timeline."
+            }
+          ]
+        }
+      ],
+      "tip": "Always find the FIRST stage first. The earliest identity anomaly for the account anchors the whole campaign timeline and tells you how far back to hunt."
+    },
+    {
+      "heading": "Hunt: endpoint and cloud pivot",
+      "queries": [
+        {
+          "label": "RMM on the endpoint and cloud key creation",
+          "query": "(metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\(anydesk|quickassist|screenconnect)\\.exe$/ nocase) OR metadata.product_event_type = /(CreateAccessKey|AssumeRole)/",
+          "explain": [
+            {
+              "part": "PROCESS_LAUNCH ... (anydesk|quickassist|screenconnect)",
+              "meaning": "The hands-on remote-access stage (E28/E31) on a lab host tied to the compromised user."
+            },
+            {
+              "part": "OR product_event_type = /(CreateAccessKey|AssumeRole)/",
+              "meaning": "The cloud pivot (C23). Same account, shortly after -- the campaign crossing from identity into endpoint and cloud. Add each hit to the timeline."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: the objective",
+      "paragraphs": [
+        "Scattered Spider campaigns end in data theft, ransomware, or both. Pull the staging/exfil stage (the s5cmd/S3 or bulk-read hunt, C22/A31) and the ransomware precursors (shadow-copy deletion and backup tampering, detailed in P22). Whichever is present tells you the objective and the urgency: data theft means notification and scoping; ransomware precursors mean you may be minutes from encryption and must act now."
+      ],
+      "queries": [
+        {
+          "label": "Exfil staging or ransomware precursors",
+          "query": "metadata.product_event_type = /(PutObject|CopyObject)/ OR (metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(vssadmin.*delete|wbadmin.*delete|bcdedit)/ nocase)",
+          "explain": [
+            {
+              "part": "product_event_type = /(PutObject|CopyObject)/",
+              "meaning": "Data staging to storage (C22) -- the theft objective."
+            },
+            {
+              "part": "OR PROCESS_LAUNCH ... (vssadmin delete|wbadmin delete|bcdedit)",
+              "meaning": "Shadow-copy and backup deletion -- the classic ransomware precursor (see P22). Its presence means encryption may be imminent; this is a stop-now signal."
+            }
+          ]
+        }
+      ],
+      "tip": "The objective stage decides your response tempo. Exfil-only = investigate and notify. Backup/shadow deletion = incident-response emergency; escalate immediately."
+    },
+    {
+      "heading": "Assembling the campaign timeline",
+      "paragraphs": [
+        "The deliverable skill: one timeline, three sources. Take every hit from the stages above and merge them into a single time-ordered list, each row tagged with its source (identity / endpoint / cloud), the account or host, and the ATT&CK technique. Read top to bottom and the campaign tells itself: help-desk reset at 09:02, sign-in from a new ASN at 09:05, RMM installed at 09:20, cloud key created at 09:40, data staged at 10:10. That merged narrative -- not any single alert -- is what lets you brief leadership and drive the response."
+      ]
+    },
+    {
+      "heading": "Writing the campaign report",
+      "steps": [
+        "Executive summary: one paragraph -- who (the actor pattern), how they got in, what they did, current status.",
+        "Timeline: the merged identity/endpoint/cloud sequence with times and ATT&CK IDs.",
+        "Detections that fired or should have: map each stage to its per-technique module.",
+        "Assessment and recommendations: confidence, the objective reached, and the controls (help-desk proofing, MFA hardening, RMM allow-listing, cloud baselines) that break the chain earliest."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The entry-point answer",
+      "answer": "The earliest identity anomaly for the account -- a help-desk MFA reset / new-factor enrolment (A26) immediately followed by a successful sign-in from a new location (A27). Finding the first stage anchors the whole campaign timeline and sets how far back to hunt."
+    },
+    {
+      "question": "The pivot answer",
+      "answer": "The same compromised account appearing next on the endpoint (an RMM install/launch, E28/E31) and in the cloud (CreateAccessKey/AssumeRole, C23), close in time -- the campaign crossing from identity into endpoint and cloud, each hit added to the timeline."
+    },
+    {
+      "question": "The objective answer",
+      "answer": "Either data staging/exfil (PutObject/CopyObject or bulk reads, C22/A31) for theft, or ransomware precursors (vssadmin/wbadmin/bcdedit backup and shadow deletion, P22) meaning encryption may be imminent -- or both. The objective sets the response tempo: notify vs stop-now emergency."
+    },
+    {
+      "question": "The timeline answer",
+      "answer": "Merge every stage's hits into one time-ordered list tagged by source (identity/endpoint/cloud), account/host and ATT&CK ID. The merged narrative across three log sources -- not any single alert -- reconstructs the campaign and is what drives the briefing and response."
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "module": "P22",
+  "minutes": 110,
+  "objective": "By the end you can hunt a VPN-access ransomware intrusion end to end, modelled on SafePay (CISA/FBI advisory AA26-293A, 600+ victims). It is the unglamorous but dominant pattern: in through an exposed VPN without MFA, internal reconnaissance, credential theft, DELETION OF BACKUPS AND SHADOW COPIES, then encryption. You will emulate only the PRE-encryption precursors in your lab -- never real encryption -- because those precursors are exactly where a defender still has time to stop the attack, and learning to catch them is the entire point.",
+  "attack": {
+    "goal": "Emulate ONLY the pre-encryption precursors in your OWN lab; never run real encryption.",
+    "steps": [
+      "Note the accounts, hosts and time.",
+      "Access: an anomalous VPN login from a new location (as in C26).",
+      "Recon: run a burst of benign discovery commands on a lab host (as in the LOTL hunt).",
+      "Backup precursor: run a benign, read-only shadow-copy LISTING (vssadmin list shadows) to generate the telemetry shape -- do NOT delete anything, and do NOT encrypt anything.",
+      "Stop firmly at the pre-encryption line. Then hunt the lifecycle."
+    ],
+    "tooling": "T1133, T1490"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "SafePay is representative of how most ransomware actually unfolds: not a dramatic exploit, but a valid login through an exposed VPN, followed by a methodical march to encryption. CISA/FBI advisory AA26-293A documented the pattern across 600+ victims -- exposed VPNs, weak or stolen credentials, missing MFA, and a focus on destroying the victim's ability to recover. ATT&CK: External Remote Services (T1133), Inhibit System Recovery (T1490), and Data Encrypted for Impact (T1486) as the final act.",
+        "Here is the defender's key insight: there is a WINDOW between initial access and encryption -- often hours or days of recon, credential theft and preparation. Encryption itself is fast and final, so you cannot defend at that moment. You defend in the window, and the loudest, most reliable alarm in that window is the attack on your backups: deleting volume shadow copies and tampering with backup systems. Those precursors are where ransomware is actually caught in time."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on CISA/FBI AA26-293A for SafePay; scenario and data fictional): exposed-VPN access without MFA, internal discovery, credential harvesting, deletion of shadow copies and sabotage of backups to prevent recovery, then ransomware deployment.",
+        "Stages to hunt: VPN access anomaly (C26); discovery (LOTL, A-tier); credential theft (E30/identity); recovery inhibition -- shadow/backup deletion (this module); encryption (do not emulate)."
+      ],
+      "steps": [
+        "Build the timeline from access to the pre-encryption line, and mark the precursor that would make you declare an incident."
+      ]
+    },
+    {
+      "heading": "Hunt: the access and recon stages",
+      "queries": [
+        {
+          "label": "Anomalous VPN login then discovery",
+          "query": "(metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"ALLOW\") OR (metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(whoami|net\\s+group|nltest|net\\s+view|quser)/ nocase)",
+          "explain": [
+            {
+              "part": "USER_LOGIN AND ALLOW",
+              "meaning": "The successful VPN login (correlate with the failure burst and new location from C26) -- stage one."
+            },
+            {
+              "part": "OR PROCESS_LAUNCH ... (whoami|net group|nltest|net view|quser)",
+              "meaning": "The discovery burst that follows once inside (the LOTL pattern). Same account/host, shortly after the login."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: the recovery-inhibition precursor",
+      "paragraphs": [
+        "This is the heart of the module. Before encrypting, ransomware crews delete the victim's recovery options so they cannot simply restore. The hunt for this is high-signal and gives you your best chance to intervene."
+      ],
+      "queries": [
+        {
+          "label": "Shadow-copy deletion and backup tampering",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(vssadmin.*delete.*shadows|wbadmin.*delete|bcdedit.*recoveryenabled.*no|Delete-?VolumeShadow|wmic.*shadowcopy.*delete)/ nocase",
+          "explain": [
+            {
+              "part": "vssadmin ... delete ... shadows",
+              "meaning": "Deleting volume shadow copies -- the single most classic ransomware precursor. Almost nothing legitimate does this; it is a near-pure signal."
+            },
+            {
+              "part": "wbadmin delete / bcdedit recoveryenabled no / wmic shadowcopy delete",
+              "meaning": "Other ways to destroy backups and disable Windows recovery. Any of these is a stop-now alarm."
+            }
+          ]
+        }
+      ],
+      "tip": "Alert on vssadmin delete shadows with the highest priority you have. When this fires, treat it as encryption-is-imminent and move to containment -- isolate the host, disable the account -- without waiting for more confirmation."
+    },
+    {
+      "heading": "Hunt: backup-system reconnaissance",
+      "paragraphs": [
+        "Before deleting backups, crews often first find them: connections to backup servers, access to backup consoles, queries for backup software. SafePay's advisory specifically called out backup targeting. Catching the RECON of backups is even earlier than catching their deletion -- an earlier point in the window."
+      ],
+      "steps": [
+        "Identify your backup servers and consoles.",
+        "Hunt for the compromised account or host touching them -- connections, logins, admin-tool use against backup infrastructure.",
+        "Access to backup systems by an account that has no business there is an early, high-value precursor."
+      ]
+    },
+    {
+      "heading": "The window is the whole game",
+      "paragraphs": [
+        "Internalise the tempo. Initial access, recon and credential theft can span hours or days -- that is your window. Encryption is minutes and irreversible -- that is not a defendable moment. So every detection in this module exists to catch the attack IN the window, and the backup attack (recon then deletion) is both the most reliable precursor and the last clear warning before encryption. A SOC that treats shadow-copy deletion and backup access as drop-everything alerts turns most ransomware hits into contained incidents instead of encryption events."
+      ]
+    },
+    {
+      "heading": "Writing the campaign report",
+      "steps": [
+        "Timeline: VPN access, recon, credential activity, backup recon/deletion -- with times and ATT&CK IDs, stopping at the pre-encryption line.",
+        "The declare-an-incident point: name the precursor (shadow-copy deletion or backup access) at which you would escalate to full IR.",
+        "Detections: map each stage to its module; flag the backup precursor as the priority alert.",
+        "Controls the advisory calls for: MFA on remote access, protected/immutable backups, credential hygiene, and the backup-attack alerting above."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The access answer",
+      "answer": "An anomalous successful VPN login (USER_LOGIN ALLOW from a new location, often after a failure burst and without MFA, per C26) -- the exposed-VPN entry that starts a SafePay-style intrusion."
+    },
+    {
+      "question": "The recon-and-cred answer",
+      "answer": "A discovery-command burst (whoami/net group/nltest/net view) from the VPN'd account/host, plus credential theft (E30/identity-tier) -- the methodical internal preparation that fills the window between access and encryption."
+    },
+    {
+      "question": "The precursor answer",
+      "answer": "Recovery inhibition: vssadmin delete shadows, wbadmin delete, bcdedit recoveryenabled no, wmic shadowcopy delete (and prior backup-system recon). Shadow-copy deletion is a near-pure ransomware signal and the highest-priority stop-now alarm; backup recon is an even earlier warning."
+    },
+    {
+      "question": "The window answer",
+      "answer": "Access-to-encryption spans hours or days (the defendable window); encryption is minutes and irreversible (not defendable). Detections must catch the attack in the window, and the backup attack is both the most reliable precursor and the last clear warning -- so shadow deletion and backup access are drop-everything alerts that turn ransomware hits into contained incidents."
+    }
+  ]
+}

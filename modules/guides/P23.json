@@ -1,0 +1,118 @@
+{
+  "module": "P23",
+  "minutes": 100,
+  "objective": "By the end you can hunt data-theft extortion that never uses encryption -- an approach many crews (such as the groups behind the Silent Ransom / data-leak model) now prefer, because stealing data and threatening to leak it is faster, quieter and needs no ransomware payload. There is no encryption event to catch; the THEFT is the whole attack. You will emulate a benign bulk pull in your lab and learn to treat large-scale data access and exfiltration as the primary harm, and to adjust response when the damage is disclosure, not denial.",
+  "attack": {
+    "goal": "Emulate the benign data pull in your OWN lab; no real data, no third parties.",
+    "steps": [
+      "Note the account, store and time.",
+      "Authenticate to a lab data store with a valid account from an unusual context (as in A31).",
+      "Perform a bulk read/export of BENIGN test data, then stage it to a lab bucket (as in C22).",
+      "Note that there is NO encryption step -- the exfiltration is the objective.",
+      "Wait for ingestion and hunt the theft as the main event."
+    ],
+    "tooling": "T1567.002, T1657"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Ransomware's business model is shifting. Encrypting a victim is noisy, needs a working payload, and can be defeated by good backups. So a growing number of crews skip it: they steal sensitive data and extort the victim with the threat of LEAKING it. The harm is disclosure, not downtime. ATT&CK: Exfiltration to Cloud Storage (T1567.002) and Financial Theft / extortion (T1657).",
+        "This reframes detection. In a classic ransomware hunt, the backup attack and encryption are loud late-stage signals. In encryptionless extortion, those signals never come -- the attack is 'complete' once the data is out, and it may look like nothing more than an account reading a lot of data. So the data-access and exfiltration hunts (A31, C22) stop being one stage of a bigger chain and become the MAIN event you must catch."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on public reporting of data-theft extortion groups; scenario and data fictional): access (often via valid credentials or an exposed service), enumeration of sensitive data stores, bulk exfiltration to attacker storage, then an extortion demand backed by proof-of-theft and a leak-site threat. No encryption.",
+        "Stages to hunt: access anomaly (identity / VPN tiers); sensitive-data enumeration and bulk read (A31); exfiltration (C22); and the ABSENCE of encryption precursors as a defining feature."
+      ],
+      "steps": [
+        "Hunt the access, the bulk read and the exfil as the complete attack; confirm there are no encryption precursors, which changes the response."
+      ]
+    },
+    {
+      "heading": "Hunt: the bulk access",
+      "queries": [
+        {
+          "label": "Large data reads by a valid account",
+          "query": "metadata.product_event_type = /(export|bulk|select|download|getobject|scan)/ nocase AND principal.user.userid = /SUSPECT_USER/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /(export|bulk|select|download|getobject|scan)/",
+              "meaning": "Read/export operations across data stores (warehouse query/export, S3 GetObject, database scan). As in A31, when the account is valid, VOLUME is the signal."
+            },
+            {
+              "part": "principal.user.userid / target.resource.name / network.sent_bytes",
+              "meaning": "Who, which datasets, and how much. A spike far above baseline across sensitive stores is the theft."
+            }
+          ]
+        }
+      ],
+      "tip": "Because there is no later encryption to confirm the attack, the volume spike here may be your ONLY alarm. That raises the stakes on per-account data-volume baselining -- it is the backbone of encryptionless-extortion detection."
+    },
+    {
+      "heading": "Hunt: the exfiltration",
+      "queries": [
+        {
+          "label": "Staging to external storage",
+          "query": "metadata.product_event_type = /(PutObject|CopyObject|UploadPart)/ AND NOT target.resource.name = /ORG_BUCKETS/",
+          "explain": [
+            {
+              "part": "product_event_type = /(PutObject|CopyObject|UploadPart)/",
+              "meaning": "The outbound writes (C22). CopyObject again lets data move server-side to the attacker's bucket."
+            },
+            {
+              "part": "NOT target.resource.name = /ORG_BUCKETS/",
+              "meaning": "NOT your organisation's buckets -- the off-list destination that marks exfiltration. Pair with the egress volume."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Confirming the absence of encryption",
+      "paragraphs": [
+        "A distinctive analytical step: actively confirm that the encryption precursors are NOT present. Run the P22 precursor hunt (shadow-copy deletion, backup tampering, mass file modification) and show it is empty. Their absence, combined with a large data pull and exfiltration, is what tells you this is encryptionless extortion rather than the staging phase of a ransomware attack. That distinction changes everything about the response."
+      ],
+      "steps": [
+        "Run the ransomware-precursor hunt (vssadmin delete, mass FILE_MODIFICATION).",
+        "Confirm it returns nothing for the affected hosts/accounts.",
+        "Absence of precursors + large exfil = encryptionless extortion; the data is gone and the harm is disclosure."
+      ]
+    },
+    {
+      "heading": "Response when the harm is disclosure",
+      "paragraphs": [
+        "The response pivot: with ransomware, recovery (restore from backup) is a central goal. With encryptionless extortion, there is nothing to restore -- the systems still work; the data is simply out. So response centres on SCOPING exactly what was taken (which feeds breach notification, legal and regulatory obligations), containing the access path, and managing the disclosure risk. Backups do not help you here, which is precisely why crews like this model. Your defensive investment shifts toward preventing and detecting the data theft itself."
+      ]
+    },
+    {
+      "heading": "Writing the campaign report",
+      "steps": [
+        "Timeline: access, bulk read, exfil -- with accounts, datasets, volumes, destinations and times.",
+        "The defining feature: no encryption precursors present (show the empty precursor hunt).",
+        "Scope of loss: which data left and how much -- the basis for notification and legal response.",
+        "Lesson and controls: data-theft detection is now as important as ransomware detection; invest in data-volume baselines, egress controls and sensitive-store access alerting."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The access answer",
+      "answer": "A valid account (principal.user.userid) reading large volumes of sensitive data from an unusual context (new principal.ip, often no MFA) -- and because no later encryption will confirm the attack, this volume spike may be the only alarm, so per-account volume baselining is the backbone of detection."
+    },
+    {
+      "question": "The exfil answer",
+      "answer": "Writes to non-organisation storage (PutObject/CopyObject/UploadPart to a bucket not on your allow-list) with high network.sent_bytes -- the data leaving, which is the whole objective of encryptionless extortion."
+    },
+    {
+      "question": "The no-encryption answer",
+      "answer": "Running the ransomware-precursor hunt (vssadmin delete shadows, backup tampering, mass FILE_MODIFICATION) and confirming it is EMPTY for the affected hosts/accounts. Absence of precursors plus a large exfil distinguishes encryptionless extortion from the staging phase of ransomware."
+    },
+    {
+      "question": "The response answer",
+      "answer": "With encryption there is downtime to recover via backups; with encryptionless extortion the systems still work and the data is simply out, so response centres on scoping exactly what was taken (for breach notification and legal duties), containing the access path and managing disclosure risk -- backups do not help, which is why crews choose this model."
+    }
+  ]
+}

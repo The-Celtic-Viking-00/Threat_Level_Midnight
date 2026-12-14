@@ -1,0 +1,107 @@
+{
+  "module": "P26",
+  "minutes": 95,
+  "objective": "By the end you can hunt a fast ransomware intrusion modelled on Akira -- a crew known for VPN-based access (frequently where MFA was missing) and SHORT dwell time, moving from initial access to encryption quickly. Speed is their edge: a slow-burn detection strategy loses to an attacker who is done in hours. You will emulate the compressed precursor timeline benignly and learn to prioritise the earliest, most reliable signals, because against a fast crew, the only detections that matter are the ones that fire in time.",
+  "attack": {
+    "goal": "Emulate a COMPRESSED benign timeline in your OWN lab; no encryption.",
+    "steps": [
+      "Note accounts, hosts and time, and work quickly to mimic short dwell.",
+      "Access: an anomalous VPN login (C26).",
+      "Recon: a brief discovery burst immediately after.",
+      "Precursor: a benign read-only shadow-copy listing shortly after that (no deletion, no encryption).",
+      "Note how little time separates the stages. Then hunt the compressed timeline."
+    ],
+    "tooling": "T1133, T1486"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Akira exemplifies the fast end of the ransomware spectrum: get in through an exposed VPN (often one without MFA), orient quickly, and push to encryption with a short dwell time -- sometimes hours rather than the days a hands-on crew might take. ATT&CK: External Remote Services (T1133) for access and Data Encrypted for Impact (T1486) for the finale. The pattern is not novel; the TEMPO is the threat.",
+        "Short dwell reshapes your detection priorities. If the whole intrusion fits in an afternoon, a detection that would have surfaced in tomorrow's review is useless. You must invest in the signals that are both EARLY and RELIABLE enough to trigger a same-hour response: the anomalous VPN login and, above all, the recovery-inhibition precursor. The lesson is not new techniques but ruthless prioritisation under time pressure."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on public reporting of Akira; scenario and data fictional): exposed-VPN access (often no MFA), rapid discovery, quick recovery inhibition, and encryption, compressed into a short window.",
+        "Stages to hunt, with their timing: VPN access anomaly (C26, minute 0); discovery (minutes later); recovery inhibition (P22, soon after); encryption (do not emulate). The stages are familiar; the gaps between them are small."
+      ],
+      "steps": [
+        "Hunt the same precursors as SafePay but assume you have far less time -- identify which signal you would act on INSTANTLY."
+      ]
+    },
+    {
+      "heading": "Hunt: the compressed access-to-recon",
+      "queries": [
+        {
+          "label": "VPN login then immediate recon",
+          "query": "(metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"ALLOW\") OR (metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(whoami|net\\s+group|nltest|net\\s+view|net\\s+use)/ nocase)",
+          "explain": [
+            {
+              "part": "USER_LOGIN AND ALLOW",
+              "meaning": "The VPN access (C26)."
+            },
+            {
+              "part": "OR PROCESS_LAUNCH ... (whoami|net group|nltest|net view|net use)",
+              "meaning": "Discovery immediately after. Against a fast crew, a new-location VPN login followed within minutes by a discovery burst is itself an early high-priority signal -- do not wait for later stages."
+            }
+          ]
+        }
+      ],
+      "tip": "With short dwell, correlation that would normally be a 'review tomorrow' finding becomes a same-hour alert. Tighten the time window on your join and raise the priority."
+    },
+    {
+      "heading": "Hunt: the earliest reliable stop signal",
+      "paragraphs": [
+        "When time is scarce, you need the one signal you can act on with confidence the instant it fires. For ransomware that is recovery inhibition -- shadow-copy deletion and backup tampering -- because it is near-unambiguous and it is the last reliable stage before encryption. Against Akira, this is less a hunt than a tripwire: when it fires, you contain immediately."
+      ],
+      "queries": [
+        {
+          "label": "Recovery inhibition as a tripwire",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(vssadmin.*delete.*shadows|wbadmin.*delete|wmic.*shadowcopy.*delete|bcdedit.*recoveryenabled)/ nocase",
+          "explain": [
+            {
+              "part": "vssadmin/wbadmin/wmic shadowcopy/bcdedit",
+              "meaning": "The recovery-inhibition behaviours (P22/P24). For a fast crew, treat a hit here as an automatic, immediate containment trigger -- isolate the host and disable the account without waiting for analyst review."
+            }
+          ]
+        }
+      ],
+      "tip": "Consider automating the response to this specific signal (auto-isolate the host) where your tooling allows. Against a crew measured in hours, human review time may be more than you have."
+    },
+    {
+      "heading": "Prioritising under time pressure",
+      "paragraphs": [
+        "The strategic takeaway: you cannot catch a fast crew with a leisurely detection pipeline. Rank your detections by how early AND how reliably they fire, and make sure the top ones -- anomalous remote-access login, recovery inhibition -- drive an immediate, possibly automated, response. Accept that some later-stage detections will not help against the fastest crews, and compensate with prevention (MFA on all remote access removes the most common Akira entry point entirely). Speed is met with earliness and automation, not with more thorough-but-slower analysis."
+      ]
+    },
+    {
+      "heading": "Writing the campaign report",
+      "steps": [
+        "The compressed timeline: access, recon, recovery inhibition -- with the small gaps between them shown explicitly.",
+        "The earliest reliable intervention point you identified, and why.",
+        "What response you would automate given the tempo.",
+        "Controls: MFA on remote access (removes the entry point), recovery-inhibition tripwire with immediate/automated containment, protected backups."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The tempo answer",
+      "answer": "Very short gaps between stages -- an anomalous VPN login, a discovery burst minutes later, and recovery-inhibition precursors soon after, the whole intrusion compressed into hours. The techniques are familiar; the small gaps between stages are the threat."
+    },
+    {
+      "question": "The early-signal answer",
+      "answer": "The signals that fire early and reliably: the anomalous new-location VPN login (C26) and, above all, recovery inhibition (vssadmin/wbadmin/wmic shadowcopy/bcdedit). Against short dwell, only detections that trigger a same-hour response are useful."
+    },
+    {
+      "question": "The bridge answer",
+      "answer": "A rapid discovery burst (whoami/net group/nltest/net view/net use) immediately after the VPN login bridges access and the pre-encryption stage -- and with a fast crew this correlation is itself a same-hour high-priority alert, not a next-day review item."
+    },
+    {
+      "question": "The prioritisation answer",
+      "answer": "Short dwell means ranking detections by how early AND reliably they fire and driving the top ones (anomalous remote login, recovery inhibition) to immediate, possibly automated, containment; accept that slow later-stage detections will not help and compensate with prevention (MFA on remote access removes the common entry point). Speed is met with earliness and automation, not slower-but-thorough analysis."
+    }
+  ]
+}

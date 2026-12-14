@@ -1,0 +1,109 @@
+{
+  "module": "P28",
+  "minutes": 95,
+  "objective": "By the end you can hunt a DragonForce-branded ransomware intrusion while understanding why the brand itself is nearly useless as a guide to the tradecraft. DragonForce operated in 2026 as an affiliate and WHITE-LABEL operation -- it let affiliates (and even other ransomware brands) run under its infrastructure, so a 'DragonForce' attack could be carried out by many different operators with different tools. This module is the capstone of a theme running through the whole tier: when attribution and tooling are unreliable, you hunt IMPACT and LIFECYCLE, not identity.",
+  "attack": {
+    "goal": "Emulate benign lifecycle precursors in your OWN lab; no encryption.",
+    "steps": [
+      "Note accounts, hosts and time.",
+      "Run the now-familiar precursor lifecycle: an access anomaly, lateral movement to a second lab host, benign data staging, and a read-only shadow-copy listing.",
+      "Deliberately vary the TOOLS from how you ran P24/P21 to reinforce that the brand does not fix the tradecraft.",
+      "Stop before encryption. Hunt impact and lifecycle behaviours, not tool signatures."
+    ],
+    "tooling": "T1486, T1657"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "DragonForce is a useful final case because it pushes the ransomware-as-a-service idea to its limit: a white-label model where the brand licenses its infrastructure and name to many affiliates and even rival operations. The practical result is that 'DragonForce' on a ransom note tells you almost nothing about WHO is in your network or HOW they got there -- the same brand covers wildly different operators and toolsets. ATT&CK: Data Encrypted for Impact (T1486) and Financial Theft / extortion (T1657).",
+        "This is the culmination of a theme you have seen across the tier: with crypters (E26), RaaS (P24) and now white-label brands, indicators and attribution fragment while the LIFECYCLE and IMPACT stay constant. So the mature response is to stop asking 'who is this?' first and ask 'where are they in the lifecycle and what impact is imminent?' -- because that is both answerable from your telemetry and actionable."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on public reporting of DragonForce's affiliate/white-label model; scenario and data fictional): a variable operator, using variable tooling under the DragonForce brand, runs the standard intrusion lifecycle to data theft and encryption.",
+        "What to hunt: the lifecycle behaviours (access, lateral movement, staging, recovery inhibition) and the impact-stage signals -- NOT brand-specific indicators, which are unreliable here."
+      ],
+      "steps": [
+        "Hunt lifecycle and impact; record attribution as a low-confidence note, not a driver of the response."
+      ]
+    },
+    {
+      "heading": "Hunt: lifecycle behaviours, tool-agnostic",
+      "queries": [
+        {
+          "label": "Movement and credential behaviours across tools",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(psexec|wmic.*process.*call|invoke-command|rundll32.*comsvcs|lsass|reg\\s+save.*sam)/ nocase",
+          "explain": [
+            {
+              "part": "(psexec|wmic process call|invoke-command)",
+              "meaning": "Lateral-movement behaviours independent of the specific tool (as in P24)."
+            },
+            {
+              "part": "(rundll32 comsvcs|lsass|reg save sam)",
+              "meaning": "Credential-access behaviours -- dumping LSASS or saving the SAM hive. The tool varies by operator; the behaviour of harvesting credentials recurs in every brand's lifecycle."
+            }
+          ]
+        }
+      ],
+      "tip": "Anchor your detections to ATT&CK TECHNIQUES, not tool names. A technique-based detection library catches DragonForce, Qilin, and whatever brand launches next month, because they all traverse the same techniques."
+    },
+    {
+      "heading": "Hunt: the impact stage",
+      "paragraphs": [
+        "The signals that confirm a serious intrusion regardless of brand are the impact-stage behaviours: large-scale data staging (double extortion) and recovery inhibition (the pre-encryption precursor). These are brand-independent by nature -- every extortion operation must steal or destroy to create leverage -- so they are the most reliable confirmation you have."
+      ],
+      "queries": [
+        {
+          "label": "Staging and recovery inhibition",
+          "query": "(metadata.product_event_type = /(PutObject|CopyObject|export)/ OR network.sent_bytes = /[0-9]{9,}/) OR (metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(vssadmin.*delete.*shadows|wbadmin.*delete|wmic.*shadowcopy.*delete)/ nocase)",
+          "explain": [
+            {
+              "part": "staging: PutObject/CopyObject/export or large sent_bytes",
+              "meaning": "The double-extortion theft stage."
+            },
+            {
+              "part": "OR recovery inhibition: vssadmin/wbadmin/wmic shadowcopy delete",
+              "meaning": "The pre-encryption precursor. Either is a high-confidence 'serious intrusion in progress' signal, whatever the brand."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "When attribution is unreliable",
+      "paragraphs": [
+        "The capstone lesson for the whole campaign tier: attribution is interesting but often slow, uncertain, and -- with white-label and RaaS models -- frequently wrong or meaningless for response. Do not let 'which group is this?' gate your action. Prioritise what you can both KNOW and ACT on: the lifecycle stage (how far along are they?) and the impending impact (data theft, recovery inhibition, encryption). Drive containment off those. Record attribution as a low-confidence intelligence note for later analysis and threat-intel sharing, not as a prerequisite for defending. The attacker benefits when you spend the defendable window debating their name; deny them that by acting on behaviour and impact."
+      ]
+    },
+    {
+      "heading": "Writing the campaign report",
+      "steps": [
+        "Lifecycle position: where in the intrusion the evidence places the attacker.",
+        "Impact signals: the staging and recovery-inhibition behaviours found, as the high-confidence confirmation.",
+        "Attribution: a clearly labelled low-confidence note (brand observed, tradecraft seen) -- explicitly not the basis for the response.",
+        "Controls and lesson: technique-based detection, impact-stage alerting, and the principle of acting on lifecycle and impact rather than attribution."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The brand answer",
+      "answer": "DragonForce operated a white-label/affiliate model, licensing its name and infrastructure to many different operators (and even rival brands), so the brand on a ransom note covers wildly different operators and toolsets -- it tells you almost nothing about who is actually in the network or how they got in."
+    },
+    {
+      "question": "The lifecycle answer",
+      "answer": "Tool-agnostic lifecycle behaviours anchored to ATT&CK techniques: lateral movement (PsExec/WMIC/Invoke-Command), credential access (LSASS dumping, SAM save), data staging, and recovery inhibition. A technique-based detection library catches DragonForce, Qilin and the next brand because all traverse the same techniques."
+    },
+    {
+      "question": "The impact answer",
+      "answer": "Brand-independent impact-stage signals: large-scale data staging (double extortion) and recovery inhibition (vssadmin/wbadmin/wmic shadowcopy deletion). Every extortion operation must steal or destroy to create leverage, so these are the most reliable high-confidence confirmation of a serious intrusion regardless of brand."
+    },
+    {
+      "question": "The attribution answer",
+      "answer": "Attribution is slow, uncertain and -- with white-label/RaaS models -- often meaningless for response, so it must not gate action. Prioritise what you can know and act on (lifecycle stage and impending impact) and drive containment off those; record attribution as a low-confidence note. The attacker benefits when you spend the defendable window debating their name."
+    }
+  ]
+}

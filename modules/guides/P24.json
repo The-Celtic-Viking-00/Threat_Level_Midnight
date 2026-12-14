@@ -1,0 +1,129 @@
+{
+  "module": "P24",
+  "minutes": 100,
+  "objective": "By the end you can hunt a ransomware-as-a-service (RaaS) intrusion, modelled on Qilin -- a highly active 2026 operation (a Rust-based encryptor rented to AFFILIATES, with a surge of attacks on smaller businesses and double extortion). The RaaS model has a direct consequence for defenders: because different affiliates run the same ransomware with their OWN tools and tradecraft, you cannot rely on one fixed toolset. You must detect on the DURABLE behaviours every affiliate shares. You will emulate the lifecycle precursors benignly and learn affiliate-independent detection.",
+  "attack": {
+    "goal": "Emulate benign lifecycle precursors in your OWN lab; no encryption.",
+    "steps": [
+      "Note accounts, hosts and time.",
+      "Access and move: a valid login then benign lateral movement to a second lab host (a remote admin tool or share access).",
+      "Stage: bulk-read and stage benign data (double-extortion theft, C22/A31).",
+      "Precursor: a benign read-only shadow-copy LISTING (no deletion, no encryption).",
+      "Hunt the durable behaviours across the lifecycle."
+    ],
+    "tooling": "T1486, T1490"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Ransomware-as-a-service means the ransomware is a PRODUCT. A core group builds and maintains the encryptor and the leak site; AFFILIATES rent it, break into victims using whatever methods they prefer, and share the proceeds. Qilin was one of 2026's most active RaaS operations -- a Rust encryptor, double extortion (steal then encrypt), and a notable surge against smaller businesses. ATT&CK: Data Encrypted for Impact (T1486) and Inhibit System Recovery (T1490).",
+        "The defensive consequence is important: because the intrusion is run by whichever affiliate, the specific tools and indicators change from victim to victim -- one affiliate uses one loader, another uses different RMM, a third buys access from a broker. Chasing a single affiliate's IOCs is a losing game. What stays constant is the LIFECYCLE: get access, move laterally, steal data, inhibit recovery, encrypt. Detect on those durable behaviours and you catch the operation no matter which affiliate is driving."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on public reporting of Qilin RaaS; scenario and data fictional): affiliate obtains access (phishing, bought credentials, or an exploited service), moves laterally, steals data for double extortion, inhibits recovery, and runs the rented encryptor.",
+        "Durable stages to hunt (affiliate-independent): access anomaly; lateral movement; double-extortion data staging (C22/A31); recovery inhibition (P22); encryption (do not emulate)."
+      ],
+      "steps": [
+        "Hunt each durable stage by its BEHAVIOUR, not by any specific tool, so the detection survives a change of affiliate."
+      ]
+    },
+    {
+      "heading": "Hunt: lateral movement behaviours",
+      "queries": [
+        {
+          "label": "Remote execution and admin movement",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(psexec|wmic.*process.*call.*create|invoke-command|\\bwinrm\\b|sc\\s+\\\\\\\\|schtasks.*/s\\s)/ nocase",
+          "explain": [
+            {
+              "part": "target.process.command_line = /(psexec|wmic process call create|invoke-command|winrm|sc \\\\\\\\|schtasks /s)/",
+              "meaning": "Behaviours affiliates use to run code on other hosts: PsExec, WMIC process-call-create, PowerShell Invoke-Command/WinRM, remote service creation (sc against a UNC path), remote scheduled tasks. The TOOL varies by affiliate; the BEHAVIOUR -- remote execution across hosts -- is durable."
+            },
+            {
+              "part": "principal.hostname",
+              "meaning": "Source host. Movement from the first-compromised host outward is the lateral stage of the lifecycle."
+            }
+          ]
+        }
+      ],
+      "tip": "Detecting on behaviour categories (remote execution, credential access, recovery inhibition) rather than named tools is what makes a detection affiliate-proof -- and future-proof against the next RaaS brand."
+    },
+    {
+      "heading": "Hunt: double-extortion staging",
+      "paragraphs": [
+        "Qilin and most modern RaaS steal before they encrypt, so the leak threat has teeth even if backups save the files. The data-staging and exfil behaviours (A31 bulk read, C22 exfil) appear in the lifecycle before encryption -- hunt them as both an objective in themselves and an early warning that encryption may follow."
+      ],
+      "queries": [
+        {
+          "label": "Bulk staging before encryption",
+          "query": "metadata.product_event_type = /(PutObject|CopyObject|export|bulk)/ OR network.sent_bytes = /[0-9]{9,}/",
+          "explain": [
+            {
+              "part": "product_event_type = /(PutObject|CopyObject|export|bulk)/",
+              "meaning": "The exfil/staging behaviour, tool-independent."
+            },
+            {
+              "part": "OR network.sent_bytes = /[0-9]{9,}/",
+              "meaning": "A crude volume filter: a sent-bytes value with nine or more digits is on the order of hundreds of megabytes or more in one event -- a large transfer worth examining. Refine with real aggregation where you can."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: recovery inhibition",
+      "paragraphs": [
+        "The same high-value precursor as SafePay (P22): shadow-copy deletion and backup tampering precede encryption regardless of affiliate, because the rented encryptor and the leak model both work better when the victim cannot restore. Re-use that hunt here; it is the loudest affiliate-independent alarm."
+      ],
+      "queries": [
+        {
+          "label": "Backup and shadow deletion (affiliate-independent)",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(vssadmin.*delete.*shadows|wbadmin.*delete|wmic.*shadowcopy.*delete|bcdedit.*recoveryenabled)/ nocase",
+          "explain": [
+            {
+              "part": "vssadmin/wbadmin/wmic shadowcopy/bcdedit",
+              "meaning": "Recovery inhibition behaviours. No matter which affiliate or which encryptor brand, this stage recurs -- making it one of the most reliable ransomware detections in existence."
+            }
+          ]
+        }
+      ],
+      "tip": "If you build only one ransomware detection across all RaaS brands, make it this one. Recovery inhibition is near-universal and near-unambiguous."
+    },
+    {
+      "heading": "Why RaaS demands behaviour-based detection",
+      "paragraphs": [
+        "The strategic lesson, which generalises beyond Qilin: when the same capability is sold to many operators, indicators fragment but behaviours converge. Signature and IOC detection degrades fast because every affiliate looks different and indicators rotate. Behaviour detection -- on remote execution, credential access, data staging and recovery inhibition -- holds because the LIFECYCLE is dictated by the objective (encrypt-and-extort), not by the operator. This is the same lesson as the crypter module (E26) at campaign scale: hunt what the attack must DO, not what it happens to BE this week."
+      ]
+    },
+    {
+      "heading": "Writing the campaign report",
+      "steps": [
+        "Timeline of durable stages: access, lateral movement, staging, recovery inhibition -- with ATT&CK IDs, stopping before encryption.",
+        "The affiliate-independent detections you relied on, and why they survive a change of operator.",
+        "Scope: what data was staged (double-extortion exposure) and which hosts reached the precursor stage.",
+        "Controls: behaviour-based detection, protected/immutable backups, lateral-movement restriction, and the recovery-inhibition alarm as top priority."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The durable-access answer",
+      "answer": "Affiliate-independent behaviours: an access anomaly then lateral movement by remote-execution behaviours (PsExec, WMIC process-call-create, Invoke-Command/WinRM, remote service/task creation). The specific tool varies by affiliate; the behaviour category -- remote execution across hosts -- is constant."
+    },
+    {
+      "question": "The double-extortion answer",
+      "answer": "Bulk data staging/exfil (A31/C22 behaviours, large network.sent_bytes, PutObject/CopyObject) BEFORE encryption -- Qilin and most RaaS steal first so the leak threat has teeth, making staging both an objective and an early warning of coming encryption."
+    },
+    {
+      "question": "The detect-on answer",
+      "answer": "Behaviour categories, not named tools: remote execution, credential access, data staging and especially recovery inhibition (vssadmin/wbadmin/wmic shadowcopy/bcdedit). These survive a change of affiliate and of encryptor brand; recovery inhibition is the single most reliable, near-universal ransomware detection."
+    },
+    {
+      "question": "The RaaS-lesson answer",
+      "answer": "When one capability is sold to many operators, indicators fragment but behaviours converge on the encrypt-and-extort lifecycle. Signature/IOC detection degrades as affiliates differ and indicators rotate; behaviour detection holds because the lifecycle is dictated by the objective, not the operator -- hunt what the attack must do, not what it happens to be this week."
+    }
+  ]
+}

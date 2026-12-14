@@ -487,6 +487,238 @@
         "What recommendations follow from the gaps the campaign exposed?"
       ],
       "write_up": "Deliver the full campaign report: executive summary, timeline, ATT&CK mapping, evidence with confidence, and prioritised recommendations."
+    },
+    {
+      "id": "P21",
+      "title": "Intel: Scattered Spider, help desk to ransomware",
+      "attack": "T1656, T1556.006, T1078.004",
+      "host": "Identity, endpoint and cloud logs across the lab",
+      "learn": [
+        "How an identity-first crew chains social engineering into full compromise",
+        "Running a multi-stage hunt that spans identity, endpoint and cloud",
+        "Writing a campaign-level intel report, not just a single-technique finding"
+      ],
+      "red_objective": "Emulate the technical residue of the Scattered Spider chain across your own lab (MFA reset, anomalous sign-in, RMM, staging) without social-engineering anyone, then hunt the whole campaign.",
+      "telemetry": "Entra/Okta, Sysmon, CloudTrail",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "principal.ip",
+        "target.process.file.full_path",
+        "target.resource.name",
+        "security_result.action"
+      ],
+      "hunt": [
+        "Where did the intrusion begin -- what identity event marks the help-desk compromise?",
+        "How did the attacker move from identity into the endpoint and the cloud?",
+        "What was the objective stage -- data theft, ransomware, or both?",
+        "How do you assemble one campaign timeline from evidence in three different log sources?"
+      ],
+      "write_up": "Produce a campaign-level intel report for the Scattered Spider chain, mapping each stage to ATT&CK and to the per-technique modules that detect it."
+    },
+    {
+      "id": "P22",
+      "title": "Intel: SafePay ransomware, VPN to encryption",
+      "attack": "T1133, T1490, T1486",
+      "host": "VPN, endpoint and backup/infra logs across the lab",
+      "learn": [
+        "The full lifecycle of a VPN-access ransomware intrusion",
+        "Hunting the pre-encryption precursors that give you time to act",
+        "Why catching ransomware before encryption is the whole game"
+      ],
+      "red_objective": "Emulate the SafePay precursors in your own lab (exposed-VPN login, recon, benign shadow-copy query) WITHOUT any real encryption, then hunt the lifecycle up to the pre-encryption line.",
+      "telemetry": "VPN logs, Sysmon, backup/infrastructure logs",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "principal.ip",
+        "principal.user.userid",
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "security_result.action",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "What VPN-access anomaly began the intrusion?",
+        "What internal reconnaissance and credential activity followed?",
+        "What are the pre-encryption precursors -- shadow-copy deletion, backup tampering, mass staging -- and did they appear?",
+        "Why is the window between access and encryption the most important one to defend?"
+      ],
+      "write_up": "Produce a campaign report for a SafePay-style intrusion focused on the pre-encryption precursors and the point at which you would declare an incident."
+    },
+    {
+      "id": "P23",
+      "title": "Intel: data-theft extortion without encryption",
+      "attack": "T1567.002, T1657",
+      "host": "Data-store, cloud and egress logs across the lab",
+      "learn": [
+        "Why many crews now steal and extort without ever deploying ransomware",
+        "Hunting large-scale data access and exfiltration as the primary harm",
+        "Adjusting detection and response when there is no encryption event to catch"
+      ],
+      "red_objective": "Emulate an encryptionless-extortion data pull in your own lab (bulk read then staged exfil of benign data), then hunt the theft as the main event.",
+      "telemetry": "Data-store access logs, CloudTrail/S3, egress netflow",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "principal.user.userid",
+        "principal.ip",
+        "target.resource.name",
+        "network.sent_bytes",
+        "metadata.event_type = \"USER_LOGIN\"",
+        "security_result.action"
+      ],
+      "hunt": [
+        "Which account accessed large volumes of sensitive data, and from where?",
+        "Where did the data go, and how much left?",
+        "Are there NO encryption precursors -- making the exfiltration itself the whole attack?",
+        "How does response differ when the harm is disclosure rather than denial?"
+      ],
+      "write_up": "Produce a campaign report for an encryptionless-extortion incident and explain why data-theft detection is now as important as ransomware detection."
+    },
+    {
+      "id": "P24",
+      "title": "Intel: Qilin ransomware-as-a-service lifecycle",
+      "attack": "T1486, T1490",
+      "host": "Endpoint, identity and infra logs across the lab",
+      "learn": [
+        "How a ransomware-as-a-service affiliate model shapes the intrusion you see",
+        "Hunting a double-extortion lifecycle where tradecraft varies by affiliate",
+        "Detecting on durable behaviours rather than one crew's specific tools"
+      ],
+      "red_objective": "Emulate the Qilin-style lifecycle precursors in your lab (access, recon, staging, benign shadow-copy listing) without encryption, then hunt behaviours that hold across affiliates.",
+      "telemetry": "Sysmon, identity logs, infrastructure logs",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "principal.process.file.full_path",
+        "metadata.product_event_type",
+        "principal.hostname",
+        "principal.user.userid",
+        "network.sent_bytes"
+      ],
+      "hunt": [
+        "What access and lateral-movement behaviours appear regardless of which affiliate ran the attack?",
+        "What double-extortion staging precedes the encryption step?",
+        "Which durable behaviours would you detect on, given that tools vary by affiliate?",
+        "Why does the RaaS model make behaviour-based detection essential?"
+      ],
+      "write_up": "Produce a campaign report for a Qilin-style RaaS intrusion focused on affiliate-independent behaviours."
+    },
+    {
+      "id": "P25",
+      "title": "Intel: Clop-style mass-exploitation data theft",
+      "attack": "T1190, T1567.002",
+      "host": "Edge-appliance, data and egress logs across the lab",
+      "learn": [
+        "How a crew mass-exploits one managed-file-transfer or edge flaw across many victims",
+        "Hunting the exploit-to-exfil pattern on an exposed data-handling appliance",
+        "Why mass-exploitation campaigns compress the intrusion to access-and-grab"
+      ],
+      "red_objective": "No exploitation. Study the mass-exploitation pattern, generate benign edge/data telemetry, and hunt the exploit-to-exfil shape from the brief.",
+      "telemetry": "Edge-appliance logs, data-store logs, egress netflow",
+      "udm_fields": [
+        "metadata.event_type = \"NETWORK_HTTP\"",
+        "target.url",
+        "network.http.method",
+        "network.http.response_code",
+        "principal.ip",
+        "network.sent_bytes",
+        "metadata.product_event_type"
+      ],
+      "hunt": [
+        "Were there exploitation-shaped requests against an exposed file-transfer or data appliance?",
+        "Did a successful exploit lead quickly to bulk data access and exfiltration?",
+        "How is this campaign shape different from a slow, hands-on ransomware intrusion?",
+        "Why does patching exposed data-handling appliances urgently matter for this threat?"
+      ],
+      "write_up": "Produce a campaign report for a Clop-style mass-exploitation data-theft event and contrast its tempo with hands-on intrusions."
+    },
+    {
+      "id": "P26",
+      "title": "Intel: Akira, fast VPN-to-encryption ransomware",
+      "attack": "T1133, T1486",
+      "host": "VPN, endpoint and infra logs across the lab",
+      "learn": [
+        "How a fast-moving ransomware crew compresses dwell time",
+        "Hunting a short-dwell intrusion where speed is the adversary's edge",
+        "Prioritising the earliest reliable signals when time is scarce"
+      ],
+      "red_objective": "Emulate the Akira-style precursors in your lab (VPN access, quick recon, benign shadow-copy listing) without encryption, then hunt a compressed timeline.",
+      "telemetry": "VPN logs, Sysmon, infrastructure logs",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "principal.ip",
+        "principal.user.userid",
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "security_result.action",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "How quickly did the intrusion move from VPN access to recovery-inhibition precursors?",
+        "Which signals fire early enough to matter when dwell time is hours, not days?",
+        "What internal activity bridged access and the pre-encryption stage?",
+        "How does short dwell change which detections you invest in?"
+      ],
+      "write_up": "Produce a campaign report for an Akira-style fast intrusion and identify the earliest reliable intervention point."
+    },
+    {
+      "id": "P27",
+      "title": "Intel: compromise through a trusted third party",
+      "attack": "T1199, T1078.004",
+      "host": "Identity, remote-access and cloud logs across the lab",
+      "learn": [
+        "How attackers reach you by compromising a vendor, MSP or supplier first",
+        "Hunting trusted-relationship access that enters through a legitimate door",
+        "Treating third-party access as a first-class part of your attack surface"
+      ],
+      "red_objective": "Emulate trusted-third-party access in your lab (a 'vendor' account signing in via its sanctioned path and acting unusually), then hunt the trusted-relationship abuse.",
+      "telemetry": "Identity logs, VPN/RMM logs, CloudTrail",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "principal.user.userid",
+        "principal.ip",
+        "metadata.product_event_type",
+        "target.resource.name",
+        "security_result.action",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Which third-party or vendor accounts have access, and how do they normally use it?",
+        "Did a vendor account sign in from a new location or act outside its normal scope?",
+        "How did access that entered through a legitimate vendor door spread inward?",
+        "Why is third-party access one of the hardest parts of the attack surface to see?"
+      ],
+      "write_up": "Produce a campaign report for a third-party-compromise intrusion and recommend how to monitor trusted access."
+    },
+    {
+      "id": "P28",
+      "title": "Intel: DragonForce affiliate and white-label model",
+      "attack": "T1486, T1657",
+      "host": "Endpoint, identity and infra logs across the lab",
+      "learn": [
+        "How a white-label ransomware brand blurs attribution and tooling",
+        "Hunting the intrusion when the 'brand' tells you little about the tradecraft",
+        "Focusing on impact and lifecycle when attribution is unreliable"
+      ],
+      "red_objective": "Emulate the DragonForce-style lifecycle precursors in your lab (access, movement, staging, benign shadow-copy listing) without encryption, then hunt impact-focused behaviours.",
+      "telemetry": "Sysmon, identity logs, infrastructure logs",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "principal.process.file.full_path",
+        "metadata.product_event_type",
+        "principal.hostname",
+        "network.sent_bytes",
+        "principal.user.userid"
+      ],
+      "hunt": [
+        "Why does the DragonForce brand tell you little about who is actually attacking you?",
+        "What lifecycle behaviours should you hunt when tooling and attribution vary?",
+        "What impact-stage signals confirm a serious intrusion regardless of brand?",
+        "How should unreliable attribution change what you prioritise?"
+      ],
+      "write_up": "Produce a campaign report for a DragonForce-branded intrusion that prioritises impact and lifecycle over attribution."
     }
   ]
 }
