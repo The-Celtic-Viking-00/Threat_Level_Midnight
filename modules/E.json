@@ -579,6 +579,261 @@
         "Does it fire on an admin's legitimate certutil use, and how do you narrow it without missing the attack?"
       ],
       "write_up": "Write the final detection as a saved UDM search with a one-line description, the evasions it survives, and its known false positives."
+    },
+    {
+      "id": "E24",
+      "title": "ClickFix: the fake-CAPTCHA Run-dialog paste",
+      "attack": "T1204.002, T1059.001, T1218.005",
+      "host": "Windows workstation (lab), Sysmon + Windows Security",
+      "learn": [
+        "How ClickFix tricks a user into running the attacker's command themselves",
+        "Reading the RunMRU registry trail that records what was typed into the Run box",
+        "Spotting a scripting engine spawned by the desktop shell"
+      ],
+      "red_objective": "Emulate ClickFix: paste a benign marker command into the Run dialog on a lab host, then hunt the shell-spawns-PowerShell chain and the RunMRU artifact.",
+      "telemetry": "Sysmon 1 (process), Sysmon 13 (registry), Windows Security 4688",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "target.process.file.full_path",
+        "principal.process.file.full_path",
+        "target.registry.registry_key",
+        "target.registry.registry_value_data",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Did a scripting engine (PowerShell, mshta, cmd) launch with the desktop shell explorer.exe as its parent?",
+        "What did the RunMRU registry key record as the last thing typed into the Run box?",
+        "Does the command line show the ClickFix hallmarks -- a remote fetch, encoded text, or a hidden window?",
+        "What is the host, user and time, and how would you confirm the user was socially engineered?"
+      ],
+      "write_up": "Document the ClickFix chain: the lure, the user-run command, the RunMRU evidence, and one detection you would deploy."
+    },
+    {
+      "id": "E25",
+      "title": "mshta and the HTA second stage",
+      "attack": "T1218.005, T1059.001",
+      "host": "Windows workstation (lab), Sysmon",
+      "learn": [
+        "What mshta.exe is and why attackers use a trusted Windows binary to run code",
+        "Telling a legitimate local HTA from a remote-fetch or inline-script abuse",
+        "Following mshta to the process and network activity it spawns"
+      ],
+      "red_objective": "Run a benign local HTA with mshta on a lab host (published LOLBin test), then hunt mshta launched with a URL or inline script and whatever it spawns.",
+      "telemetry": "Sysmon 1 (process), Sysmon 3 (network), Windows Security 4688",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "target.process.file.full_path",
+        "principal.process.file.full_path",
+        "target.process.parent_process.file.full_path",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Where did mshta.exe run from, and was it given a URL or an inline script instead of a local file?",
+        "What process launched mshta, and what did mshta launch in turn?",
+        "Did the host make an outbound connection around the same time that could be the HTA download?",
+        "How would you separate rare-but-legitimate HTA use from abuse on this host?"
+      ],
+      "write_up": "Explain why mshta is a favoured living-off-the-land binary, show the abuse evidence you found, and give a tuned detection."
+    },
+    {
+      "id": "E26",
+      "title": "Intel: a crypter-as-a-service loader chain",
+      "attack": "T1027, T1055.012, T1105",
+      "host": "Windows workstation (lab), Sysmon",
+      "learn": [
+        "How a crypter-as-a-service hides commodity malware before it runs",
+        "Reading a loader chain from delivery to beaconing in telemetry",
+        "Writing an intel-driven hunt from a published threat report"
+      ],
+      "red_objective": "Model the Cruciferra delivery pattern with a benign stand-in (a harmless loader-style script that stages a marker and beacons to a lab host), then hunt the chain from the brief.",
+      "telemetry": "Sysmon 1 (process), Sysmon 3 (network), Sysmon 11 (file)",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "target.process.file.full_path",
+        "target.file.full_path",
+        "network.dns.questions.name",
+        "principal.process.file.full_path",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "What process wrote a new executable or script into a user-writable staging folder?",
+        "Did a freshly written file then launch, and from where?",
+        "Did the new process beacon out -- repeated connections or odd DNS lookups on a steady interval?",
+        "How do you turn the published report's indicators into a repeatable hunt rather than a one-time IOC sweep?"
+      ],
+      "write_up": "Produce an intel-driven hunt report for the loader chain, mapping staging, execution and beaconing to ATT&CK, and note why a crypter defeats signature-only detection."
+    },
+    {
+      "id": "E27",
+      "title": "BYOVD: the vulnerable driver that kills EDR",
+      "attack": "T1562.001, T1068",
+      "host": "Windows hosts (lab), Sysmon driver-load telemetry",
+      "learn": [
+        "What bring-your-own-vulnerable-driver is and why it blinds endpoint defences",
+        "Hunting kernel driver-load events for unexpected or known-bad drivers",
+        "Correlating a driver load with security tools going silent"
+      ],
+      "red_objective": "No exploitation. Generate benign driver-load telemetry on a lab host and learn to hunt driver loads, so you can spot a BYOVD attempt from telemetry and known-bad hashes.",
+      "telemetry": "Sysmon 6 (driver load), service and system logs",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "target.file.full_path",
+        "target.file.sha256",
+        "principal.hostname",
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line"
+      ],
+      "hunt": [
+        "What kernel drivers (.sys files) loaded on the host, and which are not part of your known-good baseline?",
+        "Did any loaded driver's hash match a published known-vulnerable-driver list?",
+        "Was a driver loaded shortly before your endpoint security product stopped reporting?",
+        "How would you build and maintain a known-good driver baseline for the lab?"
+      ],
+      "write_up": "Explain the BYOVD technique at a high level, show the driver-load hunt and any gap where telemetry went silent, and recommend a blocklist control."
+    },
+    {
+      "id": "E28",
+      "title": "RMM tools turned into attacker remote access",
+      "attack": "T1219, T1105",
+      "host": "Windows workstation (lab), Sysmon",
+      "learn": [
+        "Why attackers prefer legitimate remote-management tools over custom malware",
+        "Hunting unexpected RMM installs and launches on endpoints",
+        "Separating sanctioned remote support from attacker misuse"
+      ],
+      "red_objective": "Install and run a legitimate RMM agent (for example AnyDesk) on a lab host as an attacker would for hands-on access, then hunt the install, launch and connection.",
+      "telemetry": "Sysmon 1 (process), Sysmon 3 (network), Sysmon 11 (file)",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.file.full_path",
+        "target.process.command_line",
+        "network.dns.questions.name",
+        "target.domain.name",
+        "principal.hostname",
+        "principal.user.userid"
+      ],
+      "hunt": [
+        "Did a remote-management tool (AnyDesk, QuickAssist, N-central, TeamViewer, ScreenConnect) launch on a host that your organisation does not use it on?",
+        "Was the tool freshly installed just before it first ran?",
+        "What external service did it connect to, and does that match sanctioned support?",
+        "How do you tell approved remote support from attacker misuse of the same tool?"
+      ],
+      "write_up": "Document the RMM-abuse pattern, show your evidence, and propose an allow-list approach that permits sanctioned tools only."
+    },
+    {
+      "id": "E29",
+      "title": "Signed-binary sideloading and LOLBin cover",
+      "attack": "T1574.002, T1218.011",
+      "host": "Windows workstation (lab), Sysmon",
+      "learn": [
+        "How DLL search-order side-loading runs attacker code under a trusted signed program",
+        "Hunting trusted binaries running from the wrong folder or loading odd DLLs",
+        "Why execution path and parentage matter more than the signature"
+      ],
+      "red_objective": "Reproduce a benign DLL side-load with a published LOLBAS technique on a lab host, then hunt the signed binary running from an unusual path and its proxied execution.",
+      "telemetry": "Sysmon 1 (process), Sysmon 7 (image/DLL load)",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.file.full_path",
+        "target.process.command_line",
+        "principal.process.file.full_path",
+        "target.file.full_path",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Did a trusted signed binary run from a user-writable or otherwise unusual folder instead of its normal system location?",
+        "Did a system binary like rundll32 or regsvr32 proxy-execute something from an odd path?",
+        "What parent launched the trusted binary, and does that make sense?",
+        "Why is a valid signature not enough to clear this activity?"
+      ],
+      "write_up": "Explain side-loading and LOLBin proxy execution, show your path-and-parent evidence, and give a detection that does not rely on signature alone."
+    },
+    {
+      "id": "E30",
+      "title": "Infostealer behaviour: browser secrets and tokens",
+      "attack": "T1555.003, T1539, T1552.001",
+      "host": "Windows workstation (lab), Sysmon",
+      "learn": [
+        "What modern infostealers take -- saved passwords, cookies and session tokens",
+        "Hunting processes that read browser credential and cookie stores",
+        "Why a stolen session cookie can beat multi-factor authentication"
+      ],
+      "red_objective": "Emulate infostealer file access with a benign script that reads (not exfiltrates) the browser credential and cookie store paths on a lab host, then hunt that access.",
+      "telemetry": "Sysmon 1 (process), Sysmon 11 (file), Sysmon 10 (process access)",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_OPEN\"",
+        "target.file.full_path",
+        "principal.process.file.full_path",
+        "principal.process.command_line",
+        "metadata.event_type = \"FILE_READ\"",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "What non-browser process opened or read the browser credential or cookie database files?",
+        "Did anything access the login-data or cookies store in a user profile from a script or temp-folder binary?",
+        "Were credentials harvested in a quick burst across several browsers or profiles?",
+        "Why does cookie theft matter even when the account has MFA?"
+      ],
+      "write_up": "Describe what infostealers harvest and how, show the credential-store access you found, and explain the MFA-bypass risk of stolen session cookies."
+    },
+    {
+      "id": "E31",
+      "title": "Vishing artifacts: QuickAssist and Teams on the endpoint",
+      "attack": "T1656, T1219, T1566.004",
+      "host": "Windows workstation (lab), Sysmon",
+      "learn": [
+        "How help-desk-impersonation vishing lands as activity on the endpoint",
+        "Hunting QuickAssist sessions and external-tenant Teams contact paired with remote-tool launches",
+        "Connecting a human-layer attack to the technical traces it leaves"
+      ],
+      "red_objective": "Emulate the endpoint side of a vishing lure: start a QuickAssist session and launch an RMM tool on a lab host as a 'helped' user would, then hunt the paired artifacts.",
+      "telemetry": "Sysmon 1 (process), Sysmon 3 (network)",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.file.full_path",
+        "principal.process.file.full_path",
+        "network.dns.questions.name",
+        "principal.hostname",
+        "principal.user.userid"
+      ],
+      "hunt": [
+        "Did Windows QuickAssist run, and what did the session lead to -- a download, a script, an RMM install?",
+        "Was there Teams traffic or process activity around the time, consistent with an outside 'IT' contact?",
+        "What chain of actions followed the remote-help session on the endpoint?",
+        "Why is correlating weak human-layer signals with endpoint traces the key skill here?"
+      ],
+      "write_up": "Reconstruct the endpoint timeline of a help-desk-impersonation lure and recommend both a technical and a process control."
+    },
+    {
+      "id": "E32",
+      "title": "Intel: a ClickFix campaign that installs an AI agent",
+      "attack": "T1204.002, T1059.001, T1539",
+      "host": "Windows workstation (lab), Sysmon",
+      "learn": [
+        "How attackers repurpose a legitimate AI coding agent as their on-device tool",
+        "Hunting the install-and-auto-approve pattern of an abused agent",
+        "Writing an intel hunt from a vendor advisory under two weeks old"
+      ],
+      "red_objective": "Model the pattern from Microsoft's December 2026 report with a benign stand-in (install a legitimate developer CLI via a Run-box paste, then have it run a marker task), and hunt the chain.",
+      "telemetry": "Sysmon 1 (process), Sysmon 3 (network), Sysmon 11 (file)",
+      "udm_fields": [
+        "metadata.event_type = \"PROCESS_LAUNCH\"",
+        "target.process.command_line",
+        "target.process.file.full_path",
+        "principal.process.file.full_path",
+        "network.dns.questions.name",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Did a ClickFix-style paste install a developer or AI-agent tool rather than classic malware?",
+        "Was the agent then run in a non-interactive or auto-approve mode to act on its own?",
+        "Did the agent touch browser secrets or make unusual outbound connections?",
+        "How do you detect a legitimate tool being used for an illegitimate purpose?"
+      ],
+      "write_up": "Produce an intel hunt report for the AI-agent-abuse pattern and explain why 'legitimate tool, illegitimate use' is the hard detection problem of 2026."
     }
   ]
 }

@@ -1,0 +1,104 @@
+{
+  "module": "E27",
+  "minutes": 100,
+  "objective": "By the end you can hunt bring-your-own-vulnerable-driver (BYOVD), the technique behind modern EDR-killers. The attacker brings a legitimately SIGNED but vulnerable kernel driver, loads it, and abuses its flaw to run code in the kernel -- where it can terminate or blind security software. The Cruciferra crypter (July 2026) used a driver reported to kill scores of security processes. There is no safe way to exploit a driver in a lab, so this module is pure defence: you learn to hunt driver-load telemetry and known-bad hashes, and to notice when your defences go quiet.",
+  "attack": {
+    "goal": "Defence-only. Generate benign driver telemetry and learn the hunt; do NOT load any real vulnerable driver.",
+    "steps": [
+      "Note the host and time.",
+      "On a lab host, confirm your sensor records kernel driver loads (Sysmon event 6). A normal reboot or installing a legitimate tool will produce benign driver-load events to practise against.",
+      "Obtain a published known-vulnerable-driver hash list (for example the community LOLDrivers project or your vendor's blocklist) to compare against -- as a reference list only.",
+      "Do NOT download or load an actual vulnerable driver. The whole skill here is detection from telemetry.",
+      "Hunt the driver-load events from the questions below."
+    ],
+    "tooling": "T1562.001"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Endpoint security runs partly in the Windows kernel, so to defeat it an attacker often needs to be in the kernel too. Rather than find a fresh kernel exploit, they bring a driver that is already signed by a legitimate vendor but contains a known vulnerability. Windows trusts the signature and loads it; the attacker then abuses the flaw to execute kernel code and terminate or disable the security product. This is bring-your-own-vulnerable-driver, mapped to Impair Defenses (T1562.001) and often Exploitation for Privilege Escalation (T1068).",
+        "You cannot safely detonate this in a home lab, and you should not try. The defender's win condition does not require it: you detect BYOVD by watching what drivers load, comparing them against a known-good baseline and published known-bad lists, and by treating any sudden silence from your security tools as an alarm, not a lull."
+      ]
+    },
+    {
+      "heading": "A note on telemetry",
+      "paragraphs": [
+        "Kernel driver loads surface as Sysmon event 6. Depending on your parser, these may arrive carrying the driver's file path and hash. Because UDM does not have a dedicated driver-load event_type, we pivot on metadata.product_event_type (the product's own event label, here the Sysmon event id) together with the .sys file path and its SHA-256. This is a good example of using product_event_type when the core event enums do not have an exact match."
+      ]
+    },
+    {
+      "heading": "Hunt: drivers that loaded",
+      "queries": [
+        {
+          "label": "Kernel driver-load events",
+          "query": "metadata.product_event_type = /(^|\\D)6($|\\D)/ AND target.file.full_path = /\\.sys$/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /(^|\\D)6($|\\D)/",
+              "meaning": "Selects the Sysmon driver-load event id. The regex guards the digit 6 with a non-digit (or start/end) on each side so it does not also match 16 or 60. Confirm your parser's exact label and adjust -- product_event_type values differ by source."
+            },
+            {
+              "part": "target.file.full_path = /\\.sys$/",
+              "meaning": "The loaded image is a kernel driver: a file whose name ends in .sys. The backslash escapes the dot so it means a literal dot, and the dollar anchors it to the end."
+            },
+            {
+              "part": "target.file.sha256",
+              "meaning": "Pull the hash into results -- it is what you compare against both your known-good baseline and published known-vulnerable lists."
+            }
+          ]
+        }
+      ],
+      "tip": "Build the baseline first: on a clean, fully patched lab host, record every driver that loads across a reboot and some normal use. That becomes your allow-list; anything new gets attention."
+    },
+    {
+      "heading": "Hunt: match against a known-bad list",
+      "paragraphs": [
+        "Published projects track drivers that are signed but vulnerable and have been abused. If you load that list into your SIEM as a reference set, you can flag any driver-load whose hash appears on it. In a home lab you may simply keep a short list and compare by eye; the principle is the same."
+      ],
+      "steps": [
+        "Maintain a small reference list of known-vulnerable-driver SHA-256 hashes.",
+        "For each driver-load result, compare target.file.sha256 against that list.",
+        "A match is a high-severity finding: a known-abusable driver just loaded on your host."
+      ]
+    },
+    {
+      "heading": "Hunt: defences going silent",
+      "paragraphs": [
+        "BYOVD's purpose is to make security tools stop. So a second, powerful detection is the absence of events: your endpoint product was reporting heartbeats or detections, and then it went quiet. A driver load immediately before that silence is a prime suspect."
+      ],
+      "steps": [
+        "Know your security product's normal heartbeat in the SIEM (it should report something regularly).",
+        "Watch for a gap -- a host that stops sending security-tool events while it is still otherwise online (still logging process and network events).",
+        "Pivot to the minutes before the gap and look for a driver load or a service/driver install. That ordering -- driver loads, then defences go silent -- is the BYOVD story."
+      ],
+      "tip": "Detecting an attack by the hole it leaves in your telemetry is one of the most important hunting instincts. Silence from a tool that should be chatty is a signal."
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "The technique: BYOVD at a high level -- a signed-but-vulnerable driver abused to reach the kernel and disable defences (no exploit detail).",
+        "The evidence: the driver-load events, any known-bad hash match, and any telemetry gap that followed.",
+        "The control: a vulnerable-driver blocklist (Microsoft's blocklist or your EDR's) and an alert on both new drivers and security-tool silence."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The driver-inventory answer",
+      "answer": "Driver-load events (Sysmon 6, pivoted via metadata.product_event_type) where target.file.full_path ends in .sys; compare each target.file.sha256 against a known-good baseline built on a clean host. Any driver not in the baseline warrants investigation."
+    },
+    {
+      "question": "The known-bad answer",
+      "answer": "A loaded driver whose SHA-256 appears on a published known-vulnerable-driver list (for example LOLDrivers or a vendor blocklist). That is a high-severity finding -- a signed-but-abusable driver loading is the core of a BYOVD attempt."
+    },
+    {
+      "question": "The silence answer",
+      "answer": "A security product that was sending regular events stops, while the host still emits other telemetry; a driver load or driver/service install in the minutes just before the gap is the prime suspect. Detecting the attack by the hole it leaves in telemetry is the key instinct."
+    },
+    {
+      "question": "The baseline answer",
+      "answer": "On a clean, patched lab host, record every driver that loads across a reboot and normal use; that set is the allow-list. Review and update it when you intentionally install new software, and treat anything outside it as a lead."
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "module": "E26",
+  "minutes": 110,
+  "objective": "By the end you can hunt a crypter-as-a-service loader chain, modelled on Cruciferra -- a paid service reported in July 2026 that wraps commodity infostealers and RATs (XWorm, Remcos, AsyncRAT) so they evade antivirus, then loads them stealthily. You will not touch the real malware. You model the shape of the attack with a benign stand-in and learn to hunt behaviour -- staging, execution, beaconing -- because a crypter is built precisely to defeat the signatures that behaviour-blind tools rely on.",
+  "attack": {
+    "goal": "Model the loader shape with a harmless stand-in; no real malware.",
+    "steps": [
+      "Note host, user and time.",
+      "On the lab host, have a benign script WRITE a second harmless script or copy a signed binary into a user-writable staging folder (for example the user's AppData or a temp folder) -- this stands in for the crypter dropping its payload.",
+      "LAUNCH that staged file so a process starts from the staging folder.",
+      "Have it make a few repeated outbound connections to a lab listener on a fixed interval, to stand in for command-and-control beaconing. Keep all of it inert and local-only.",
+      "Revert, wait for ingestion, and hunt the chain from the intel brief."
+    ],
+    "tooling": "T1027, T1055.012, T1105"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "A crypter-as-a-service is a subscription that takes a customer's malware and re-packs it -- encrypting and obfuscating it -- so antivirus does not recognise it, often adding tricks like process ghosting (running code from a file that has already been deleted) and bring-your-own-vulnerable-driver to disable security tools. Cruciferra, reported in July 2026 and tracked alongside the ErrTraffic malware-as-a-service, is a current example: it hides infostealers and RATs for paying criminals.",
+        "The lesson is strategic: if the payload is encrypted differently for every victim, hunting its file signature is a losing game. What does not change is behaviour. The loader still has to write a file somewhere writable, that file still has to run, and the malware still has to call home. Those three moments -- stage, execute, beacon -- are the durable hunt."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on public reporting of the Cruciferra / ErrTraffic ecosystem; the lab scenario and all data here are fictional): a loader arrives, drops an obfuscated payload into a user-writable folder, executes it -- sometimes ghosting the on-disk file so a scanner finds nothing -- and the payload beacons to command-and-control at a regular cadence to receive tasks or exfiltrate.",
+        "TTPs to hunt: Obfuscated Files or Information (T1027); Process Hollowing / ghosting (T1055.012); Ingress Tool Transfer / staged payload (T1105). Signature detection is explicitly defeated, so hunt the behaviour chain."
+      ],
+      "steps": [
+        "Turn the brief into a sequence: a write into a staging folder, an execution from that folder, then steady beaconing. Hunt each, then join them by host and time."
+      ]
+    },
+    {
+      "heading": "Hunt: payload staged in a writable folder",
+      "queries": [
+        {
+          "label": "A new executable or script written under a user profile",
+          "query": "metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /\\\\(Users|AppData|Temp|ProgramData)\\\\.*\\.(exe|dll|scr|js|vbs|ps1|hta)$/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"FILE_CREATION\"",
+              "meaning": "File-write events (Sysmon event 11). This is the staging moment."
+            },
+            {
+              "part": "target.file.full_path = /...(Users|AppData|Temp|ProgramData)...\\.(exe|dll|...)$/",
+              "meaning": "The regex says: somewhere under a user-writable folder, a file whose name ENDS (the dollar anchor) in an executable or script extension. The inner .* allows any sub-path between the folder and the file name."
+            },
+            {
+              "part": "principal.process.file.full_path",
+              "meaning": "Carry the writing process into results -- a document viewer, browser child or script engine writing an .exe here is the loader."
+            }
+          ]
+        }
+      ],
+      "tip": "Software installers also write executables, but to Program Files, not AppData/Temp. Scoping to user-writable folders is what makes this high-signal."
+    },
+    {
+      "heading": "Hunt: execution from the staging folder",
+      "queries": [
+        {
+          "label": "A process launched from a user-writable folder",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\(AppData|Temp|ProgramData)\\\\/ nocase",
+          "explain": [
+            {
+              "part": "target.process.file.full_path = /...(AppData|Temp|ProgramData).../",
+              "meaning": "The new process's own image sits in a staging folder. Legitimate programs run from Program Files or System32; running from AppData/Temp is a loader hallmark."
+            },
+            {
+              "part": "principal.process.file.full_path",
+              "meaning": "The parent -- tie it back to the writer from the previous query to confirm the stage-then-execute pair on one host within seconds."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: the beacon",
+      "paragraphs": [
+        "A beacon is a process calling command-and-control on a schedule. The giveaways are regularity (connections at a near-fixed interval) and a destination that does not fit the host's normal traffic -- a raw IP, a brand-new domain, or a DNS name with high-entropy random-looking labels."
+      ],
+      "queries": [
+        {
+          "label": "Odd DNS lookups from a staged process",
+          "query": "metadata.event_type = \"NETWORK_DNS\" AND principal.process.file.full_path = /\\\\(AppData|Temp|ProgramData)\\\\/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"NETWORK_DNS\"",
+              "meaning": "DNS-query events. Beacons often resolve a command-and-control domain before each check-in."
+            },
+            {
+              "part": "principal.process.file.full_path = /...(AppData|Temp).../",
+              "meaning": "The resolver is the staged process itself -- a program in a temp folder doing its own name lookups is suspicious."
+            },
+            {
+              "part": "network.dns.questions.name",
+              "meaning": "Read this from results and look at the cadence and the names; repeated lookups of one odd domain on a steady interval is the beacon."
+            }
+          ]
+        }
+      ],
+      "tip": "You will not always have rich netflow in a home lab. Even simple repetition -- the same destination every N seconds -- is enough to call a beacon; note it and move on."
+    },
+    {
+      "heading": "Writing the hunt report",
+      "paragraphs": [
+        "Close with a structured intel report so the reasoning, not just the indicators, travels."
+      ],
+      "steps": [
+        "Brief: the crypter-as-a-service pattern and the public reporting you modelled it on.",
+        "TTPs: obfuscation, ghost/hollow execution, staged transfer, with ATT&CK IDs.",
+        "Evidence: the stage, the execution and the beacon events (host, path, destination, time) or 'not observed'.",
+        "Assessment: presence, confidence, and why signature-only detection fails here -- so the recommendation is behaviour-based detection, not another IOC feed."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The staging answer",
+      "answer": "A FILE_CREATION writing a file with an executable/script extension (.exe, .dll, .ps1, .hta, ...) into a user-writable folder (AppData, Temp, ProgramData, under Users); the writing process (principal.process) is the loader. Installers write to Program Files, so user-folder writes are the signal."
+    },
+    {
+      "question": "The execution answer",
+      "answer": "A PROCESS_LAUNCH whose target.process image path is in that staging folder, with the same host and a parent that ties back to the writer -- the stage-then-execute pair within seconds. Legitimate software runs from Program Files/System32."
+    },
+    {
+      "question": "The beacon answer",
+      "answer": "Repeated outbound connections or DNS lookups (NETWORK_CONNECTION / NETWORK_DNS) from the staged process on a steady interval to an unusual destination (raw IP, new or high-entropy domain). Regular cadence to an odd destination is the command-and-control beacon."
+    },
+    {
+      "question": "The repeatable-hunt answer",
+      "answer": "Convert the report's one-time IOCs into behaviour rules: writes of executables to user-writable folders, execution from those folders, and periodic beaconing. A crypter changes the file hash per victim, so behaviour rules keep catching it after the IOCs go stale."
+    }
+  ]
+}

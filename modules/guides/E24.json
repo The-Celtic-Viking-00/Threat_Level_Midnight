@@ -1,0 +1,141 @@
+{
+  "module": "E24",
+  "minutes": 95,
+  "objective": "By the end you can hunt ClickFix -- the fake-CAPTCHA or 'verify you are human' lure that gets the user to paste the attacker's own command into the Windows Run box. There is no exploit and no dropped file at first: the user runs it. You learn to catch the tell-tale chain (the desktop shell launching a scripting engine) and to read RunMRU, the registry key that quietly records what was typed into Run.",
+  "attack": {
+    "goal": "Emulate the user-execution step of ClickFix safely on a lab host.",
+    "steps": [
+      "Note the host, the logged-on user and the time.",
+      "On the lab workstation, press Win+R to open the Run dialog -- this is exactly the box ClickFix talks the victim into using.",
+      "Type a BENIGN marker, for example: powershell -NoProfile -Command \"Write-Output clickfix-lab-marker\" and press Enter. You are standing in for the tricked user; no malware is involved.",
+      "Close the dialog. The command, the process launch and the RunMRU registry write are now in your telemetry.",
+      "Wait a few minutes for ingestion, then hunt from the questions below."
+    ],
+    "tooling": "T1204.002, T1059.001, T1218.005"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "ClickFix is the biggest change in initial access in the last year. Instead of attaching a file that your controls might block, the attacker shows a web page -- a fake CAPTCHA, a fake 'fix this error', a fake document viewer -- that instructs the visitor to press Win+R, paste a command and hit Enter. The user runs the attacker's code with their own hands, so there is no malicious attachment to scan and no exploit to patch. In December 2026 Microsoft reported a ClickFix campaign that even installed a real AI coding agent this way to steal crypto users' browser data.",
+        "Because the victim is the one who runs it, your detection lives at the moment of execution, not delivery. The strongest single signal is relationship: the Windows desktop shell, explorer.exe, almost never has a good reason to be the PARENT of PowerShell, mshta or cmd. When it is, someone typed a command into Run (or double-clicked something on the desktop). That is your hook."
+      ]
+    },
+    {
+      "heading": "Why the parent process matters",
+      "paragraphs": [
+        "In a PROCESS_LAUNCH event, UDM splits the two actors apart: principal.process is the PARENT (the thing that started the new process) and target.process is the CHILD (the new process itself). Getting this direction right is the most common place a process-hunt goes wrong. Here the child we care about is PowerShell; the parent we are suspicious of is explorer.exe.",
+        "A normal PowerShell launch has a parent like the console host, a scheduler, or a software-deployment tool. A PowerShell whose parent is explorer.exe means it was started from the desktop -- a double-click or, with ClickFix, the Run box."
+      ]
+    },
+    {
+      "heading": "Hunt: shell spawns a scripting engine",
+      "queries": [
+        {
+          "label": "Desktop shell launching PowerShell, mshta or cmd",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\explorer\\.exe$/ nocase AND target.process.file.full_path = /\\\\(powershell|pwsh|mshta|cmd|wscript|cscript)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"PROCESS_LAUNCH\"",
+              "meaning": "Narrows to process-creation events. event_type values are fixed UPPERCASE enums -- spelling or case errors make the filter match nothing."
+            },
+            {
+              "part": "principal.process.file.full_path = /...explorer.exe$/",
+              "meaning": "principal.process is the PARENT. The regex is delimited by slashes; the doubled backslashes are one literal path separator, and the trailing dollar anchors the match to the end of the path so we match the program name, not a folder that merely contains the word."
+            },
+            {
+              "part": "target.process.file.full_path = /...(powershell|pwsh|mshta|cmd|...)/",
+              "meaning": "target.process is the CHILD. The parentheses group the alternatives and the vertical bar means OR, so any one of those scripting engines matches."
+            },
+            {
+              "part": "nocase",
+              "meaning": "Makes the match case-insensitive, because the path casing on Windows is not something you can rely on."
+            }
+          ]
+        }
+      ],
+      "tip": "This one relationship -- explorer.exe as the parent of a scripting engine -- is a high-value, low-noise rule on most endpoints. Baseline it for a day, allow the handful of legitimate causes, and alert on the rest."
+    },
+    {
+      "heading": "Hunt: the RunMRU trail",
+      "paragraphs": [
+        "Windows keeps a most-recently-used list of what has been typed into the Run box, in the registry value RunMRU under the Explorer key. When the ClickFix victim pastes the command and presses Enter, that command is written there. It is one of the cleanest confirmations that the command came from Run rather than from a script."
+      ],
+      "queries": [
+        {
+          "label": "What was typed into the Run box",
+          "query": "metadata.event_type = \"REGISTRY_MODIFICATION\" AND target.registry.registry_key = /RunMRU/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"REGISTRY_MODIFICATION\"",
+              "meaning": "Registry-change events. Sysmon event 13 (value set) is the usual source."
+            },
+            {
+              "part": "target.registry.registry_key = /RunMRU/",
+              "meaning": "The key is HKCU...Explorer RunMRU. Matching on the RunMRU fragment finds it without pinning the whole path."
+            },
+            {
+              "part": "target.registry.registry_value_data",
+              "meaning": "Pull this field into your results -- it holds the actual string the user typed, which is your evidence of the lure."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: the ClickFix hallmarks in the command",
+      "queries": [
+        {
+          "label": "Encoded, hidden or remote-fetch PowerShell",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(-enc|-e\\s|hidden|iwr|invoke-webrequest|downloadstring|curl\\s|mshta\\s+https?:)/ nocase",
+          "explain": [
+            {
+              "part": "-enc or -e",
+              "meaning": "PowerShell's EncodedCommand flag. A base64 blob on the command line is a strong sign the operator is hiding what the script does."
+            },
+            {
+              "part": "hidden",
+              "meaning": "The WindowStyle Hidden flag -- the console is suppressed so the victim sees nothing happen."
+            },
+            {
+              "part": "iwr / invoke-webrequest / downloadstring / curl",
+              "meaning": "Commands that reach out and pull a second-stage payload from the internet."
+            },
+            {
+              "part": "mshta https?:",
+              "meaning": "mshta fetching a remote HTA page -- a classic ClickFix second stage covered in the next module."
+            }
+          ]
+        }
+      ],
+      "tip": "Any one of these alone is sometimes legitimate; two of them on a PowerShell whose parent is explorer.exe is almost never legitimate."
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "The lure: a fake CAPTCHA / 'verify you are human' page instructing the user to use Run.",
+        "The execution: explorer.exe spawning the scripting engine (host, user, time, full command line).",
+        "The artifact: the RunMRU value showing what was pasted.",
+        "The detection: your explorer.exe-parent-of-scripting-engine rule, with the baseline exclusions you chose."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The shell-spawn answer",
+      "answer": "A PROCESS_LAUNCH where principal.process (the parent) is explorer.exe and target.process (the child) is powershell.exe, mshta.exe or cmd.exe. explorer.exe is the desktop shell, so it being the parent means the command came from a double-click or the Run box -- the ClickFix execution point."
+    },
+    {
+      "question": "The RunMRU answer",
+      "answer": "A REGISTRY_MODIFICATION on the ...Explorer RunMRU key; target.registry.registry_value_data holds the exact string the user typed into Run, which both confirms the Run-box origin and preserves the pasted command as evidence."
+    },
+    {
+      "question": "The hallmarks answer",
+      "answer": "The command line shows one or more of: an EncodedCommand (-enc) base64 blob, a hidden window, or a remote fetch (iwr / Invoke-WebRequest / DownloadString / mshta to a URL). Together with the explorer.exe parent these mark it as the attacker's pasted payload, not an admin action."
+    },
+    {
+      "question": "The confirmation answer",
+      "answer": "Record host, user and time from the events, then confirm the human element: the browser history or proxy logs showing the lure page just before the launch, and ideally the user's own account of the 'verification' step. ClickFix is user-execution, so the user's story is part of the evidence."
+    }
+  ]
+}

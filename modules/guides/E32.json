@@ -1,0 +1,115 @@
+{
+  "module": "E32",
+  "minutes": 105,
+  "objective": "By the end you can hunt a brand-new pattern: a ClickFix campaign that, instead of dropping obvious malware, installs a real AI coding agent on the victim's machine and turns it into the attacker's hands. Microsoft reported this on 8 December 2026 -- a fake-CAPTCHA lure led crypto users to install the OpenCode agent, flip it into auto-approve, and let it steal browser data. You model the shape with a benign developer tool and learn the defining 2026 problem: catching a legitimate program used for an illegitimate purpose.",
+  "attack": {
+    "goal": "Model the shape with a benign developer CLI; no real attack tooling.",
+    "steps": [
+      "Note host, user and time.",
+      "On the lab host, use a Run-box paste (as in the ClickFix module) to install a legitimate developer CLI or agent tool via its normal installer command.",
+      "Run that tool in a non-interactive / scripted mode so it performs a BENIGN task on its own (for example writing a marker file), standing in for an agent flipped to auto-approve.",
+      "Let it make one ordinary outbound connection (its normal update or API call).",
+      "Revert, wait for ingestion, and hunt the install-then-autonomous-run chain."
+    ],
+    "tooling": "T1204.002, T1059.001"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Attackers have started installing legitimate AI coding agents as their payload. The agent is a real, signed developer tool -- but once installed and switched into an auto-approve or non-interactive mode, it will carry out instructions on the machine without asking, which is exactly the hands-on-keyboard capability an intruder wants, wrapped in a trusted binary. Microsoft's 8 December 2026 report described a ClickFix lure that installed the OpenCode agent to steal crypto users' browser cookies and data.",
+        "This is the sharp edge of a general trend: the payload is not malware, it is trust turned against you. Signature and reputation checks pass because the tool is genuine. Detection has to come from the unusual CONTEXT and SEQUENCE: an end user (not a developer) installing a coding agent, via a Run-box paste, immediately running it autonomously, and then seeing it touch secrets or beacon."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on Microsoft's December 2026 ClickFix/OpenCode reporting; the lab scenario and all data here are fictional, and the stand-in tool is benign): a fake-verification page gets the user to paste an install command; the command installs a legitimate AI/dev agent; the agent is started in an auto-approve mode so it acts without prompting; it then reads browser secrets and exfiltrates, or performs other tasks on the attacker's behalf.",
+        "TTPs to hunt: User Execution via the paste (T1204.002); Command and Scripting Interpreter (T1059.001); and, as the goal, Steal Web Session Cookie / browser data (T1539), which ties straight back to the infostealer module."
+      ],
+      "steps": [
+        "Turn the brief into a chain: a Run-box paste, then the install of an agent/dev tool, then an autonomous run, then secrets access or a beacon. Hunt each link and join by host and time."
+      ]
+    },
+    {
+      "heading": "Hunt: a paste that installs a dev/agent tool",
+      "queries": [
+        {
+          "label": "Shell-spawned installer for an agent or dev CLI",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\(explorer|powershell|cmd)\\.exe$/ nocase AND target.process.command_line = /(npm\\s+i|npm\\s+install|pip\\s+install|winget\\s+install|iwr|curl\\s|opencode|npx)/ nocase",
+          "explain": [
+            {
+              "part": "principal.process.file.full_path = /...(explorer|powershell|cmd)\\.exe$/",
+              "meaning": "The install was kicked off from the desktop shell or a shell -- consistent with a pasted command rather than a managed software deployment."
+            },
+            {
+              "part": "command_line = /(npm install|pip install|winget install|iwr|curl|opencode|npx)/",
+              "meaning": "Package-manager and fetch commands that install developer tooling. On an ordinary end-user workstation, an npm/pip/winget install arriving via a paste is out of place."
+            }
+          ]
+        }
+      ],
+      "tip": "The context 'end-user workstation' matters. On a developer's machine these commands are normal; segment your baseline by role so the anomaly stands out where it should."
+    },
+    {
+      "heading": "Hunt: the agent running autonomously",
+      "queries": [
+        {
+          "label": "Agent/dev tool in non-interactive mode",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.command_line = /(--yes|--auto|--non-interactive|--dangerously|-y\\b|auto-approve)/ nocase",
+          "explain": [
+            {
+              "part": "command_line = /(--yes|--auto|--non-interactive|--dangerously|-y|auto-approve)/",
+              "meaning": "Flags that tell a tool to act without prompting. An agent launched with auto-approve on an end-user box is the moment it becomes the attacker's autonomous hands. Tune the exact flags to the tools you expect."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: the purpose -- secrets or beacon",
+      "paragraphs": [
+        "Finally, join to the goal. Re-use the infostealer hunt (a non-browser process reading Login Data / Cookies) and the beacon hunt (steady outbound to an odd destination), now attributing the accessor to the installed agent. That linkage -- trusted agent, reading secrets -- is what proves abuse rather than legitimate development."
+      ],
+      "queries": [
+        {
+          "label": "The agent touching browser secrets",
+          "query": "metadata.event_type = \"FILE_READ\" AND target.file.full_path = /(Login Data|Cookies|Local State|wallet)/ nocase",
+          "explain": [
+            {
+              "part": "target.file.full_path = /(Login Data|Cookies|Local State|wallet)/",
+              "meaning": "Browser and wallet secrets. If the accessing principal.process is the agent you watched get installed, you have joined means (the trusted tool) to end (data theft)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Writing the hunt report",
+      "steps": [
+        "Brief: the AI-agent-abuse pattern and Microsoft's December 2026 report you modelled it on.",
+        "Chain: paste-install, autonomous run, secrets/beacon, with ATT&CK IDs.",
+        "Evidence: each link's events (host, command, file, destination, time) or 'not observed'.",
+        "Assessment and the hard lesson: 'legitimate tool, illegitimate use' defeats signature and reputation, so detection must be context- and sequence-based -- role-aware baselines, install-provenance, and joining capability to intent."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The install answer",
+      "answer": "A PROCESS_LAUNCH where the desktop shell or a shell (explorer/powershell/cmd) runs a package-manager or fetch command (npm/pip/winget install, iwr, curl, npx, opencode) to install a dev/agent tool -- a ClickFix paste installing legitimate tooling instead of classic malware, which is out of place on an end-user workstation."
+    },
+    {
+      "question": "The autonomy answer",
+      "answer": "The agent launched with a non-interactive / auto-approve flag (--yes, --auto, --non-interactive, auto-approve, -y). That flag turns the trusted tool into the attacker's autonomous hands on the machine."
+    },
+    {
+      "question": "The purpose answer",
+      "answer": "The installed agent (as principal.process) reading browser secrets (Login Data / Cookies / Local State / wallet) or beaconing to an odd destination -- joining the trusted tool to data theft, which is what distinguishes abuse from legitimate development."
+    },
+    {
+      "question": "The hard-problem answer",
+      "answer": "Because the tool is genuine and signed, signature and reputation checks pass -- the payload is trust itself. Detection must be context- and sequence-based: role-aware baselines (an end user installing a coding agent), install provenance (arrived via a paste), autonomous-mode flags, and linking the tool's capability to malicious intent."
+    }
+  ]
+}

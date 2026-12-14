@@ -1,0 +1,109 @@
+{
+  "module": "E31",
+  "minutes": 95,
+  "objective": "By the end you can hunt the endpoint traces of help-desk-impersonation vishing: the attacker phones or messages an employee pretending to be IT, gets them to open Microsoft QuickAssist or accept a Teams message from an outside 'support' account, and talks them into installing a remote tool or running a command. This is Scattered Spider's signature opening move. The social part happens off your sensors; the skill is pairing the few technical traces -- a QuickAssist launch, external Teams contact, an RMM install -- into one story.",
+  "attack": {
+    "goal": "Emulate only the endpoint side a 'helped' user would produce.",
+    "steps": [
+      "Note host, user and time.",
+      "On the lab host, start Microsoft QuickAssist as if accepting remote help.",
+      "During that 'session', perform the kind of action a talked-through victim would: download and launch an RMM agent, or run a pasted PowerShell marker command.",
+      "Keep every step benign (a marker, not malware). You are reproducing the trace pattern, not a real intrusion.",
+      "Revert, wait for ingestion, and hunt the paired artifacts."
+    ],
+    "tooling": "T1656, T1219"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "The most effective current intrusions often start with a phone call or a chat, not an exploit. The attacker impersonates the help desk (or, in the reverse, calls the help desk pretending to be an employee) and walks a real person through giving access: 'open QuickAssist and read me the code', 'accept my Teams message and click this', 'install this support tool'. ATT&CK captures the deception as Impersonation (T1656) and the chat-based delivery as Phishing via a service (T1566.004); the access tool is Remote Access Software (T1219).",
+        "Almost none of that touches your SIEM -- the persuasion is human. What you CAN see is the residue on the endpoint: QuickAssist starting, Teams contact from outside your tenant, an RMM tool installing, a pasted command running. Individually each is weak; together, close in time on one host, they reconstruct the lure. This module is really a lesson in correlation."
+      ]
+    },
+    {
+      "heading": "Hunt: QuickAssist and remote-help tools",
+      "queries": [
+        {
+          "label": "QuickAssist and remote-help launches",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\(quickassist|msra|anydesk|teamviewer|screenconnect)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "target.process.file.full_path = /...(quickassist|msra|...)\\.exe$/",
+              "meaning": "QuickAssist (quickassist.exe) and the older Remote Assistance (msra.exe) are built in and signed, so attackers favour them; the RMM tools cover the install-a-tool variant."
+            },
+            {
+              "part": "principal.hostname / principal.user.userid",
+              "meaning": "Host and user anchor the timeline you are about to build."
+            }
+          ]
+        }
+      ],
+      "tip": "QuickAssist is legitimate, so do not alert on it blindly. Its value is as the anchor event you pivot around -- look at what happened on that host in the ten minutes after it started."
+    },
+    {
+      "heading": "Hunt: what the session led to",
+      "paragraphs": [
+        "Pivot to the same host and user right after the QuickAssist/remote-help launch and look for the talked-through actions: a scripting engine spawned (as in the ClickFix module), an RMM binary written and launched (the RMM module), or a download. The sequence remote-help-then-execution is the signature."
+      ],
+      "queries": [
+        {
+          "label": "Scripting or RMM right after a help session",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\(powershell|pwsh|cmd|mshta|anydesk|curl)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "target.process.file.full_path = /...(powershell|cmd|mshta|anydesk|curl)...",
+              "meaning": "The actions a victim is typically walked through. Scope the time window to just after the QuickAssist launch on the same host to make the link."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: the external contact",
+      "paragraphs": [
+        "The lure often arrives over Teams from an account outside your organisation's tenant. Depending on your logging you may see this as Teams process/network activity on the endpoint, or (better) in Microsoft 365 audit logs covered in the identity modules. On the endpoint, Teams traffic clustered around the QuickAssist session supports the story."
+      ],
+      "queries": [
+        {
+          "label": "Teams activity around the session",
+          "query": "metadata.event_type = \"NETWORK_DNS\" AND network.dns.questions.name = /teams/ nocase",
+          "explain": [
+            {
+              "part": "network.dns.questions.name = /teams/",
+              "meaning": "Teams name resolution. On its own this is normal; correlated to the QuickAssist window it is one more strand. The stronger external-tenant evidence lives in cloud audit logs (see the identity tier)."
+            }
+          ]
+        }
+      ],
+      "tip": "This is a deliberately weak signal. The point is to show that endpoint data alone under-tells the story, which is exactly why the identity and cloud tiers exist -- the external-tenant Teams invite is clearest there."
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "The timeline on the endpoint: QuickAssist/remote-help start, then the walked-through actions, with host, user and times.",
+        "The human layer inferred: help-desk impersonation over phone or Teams (note it as inferred, since it is off-sensor).",
+        "Why correlation mattered: no single event was an alert; the sequence was.",
+        "Controls: technical (restrict/alert on QuickAssist and unsanctioned RMM; block external-tenant Teams by default) and process (help-desk identity-verification and callback procedures)."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The QuickAssist answer",
+      "answer": "A PROCESS_LAUNCH of quickassist.exe (or msra.exe, or an RMM tool), used as the anchor event; pivot to the same host for the next ten minutes to see what the remote-help session led to. QuickAssist is legitimate, so it is a pivot point, not an alert by itself."
+    },
+    {
+      "question": "The follow-on answer",
+      "answer": "On the same host and user just after the help session: a scripting engine spawned, a pasted command, or an RMM binary written and launched -- the remote-help-then-execution sequence that marks a talked-through victim."
+    },
+    {
+      "question": "The external-contact answer",
+      "answer": "Teams activity (endpoint network/process, or better the M365 audit log) clustered around the session, consistent with an outside 'IT' contact. On the endpoint this is a weak corroborating strand; the clear external-tenant evidence is in cloud audit logs."
+    },
+    {
+      "question": "The correlation answer",
+      "answer": "Because the attack is human, each technical trace is individually weak and legitimate; only their sequence and timing on one host tell the story. Correlating weak signals across sources -- endpoint, Teams, cloud audit -- is the core skill, and it motivates the identity and cloud tiers where the human layer is more visible."
+    }
+  ]
+}

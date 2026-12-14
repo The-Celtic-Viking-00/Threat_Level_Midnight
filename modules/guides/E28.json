@@ -1,0 +1,114 @@
+{
+  "module": "E28",
+  "minutes": 90,
+  "objective": "By the end you can hunt abuse of remote monitoring and management (RMM) tools -- AnyDesk, Microsoft QuickAssist, N-central, TeamViewer, ScreenConnect and the like. Scattered Spider, SafePay affiliates and many ransomware crews reach for these instead of custom malware because they are legitimately signed, allowed on lots of networks, and give full hands-on-keyboard control. Your job is to separate sanctioned remote support from an attacker using the very same tool.",
+  "attack": {
+    "goal": "Act as an attacker who installs a legitimate RMM agent for remote control.",
+    "steps": [
+      "Note host, user and time.",
+      "On a lab host, download and install a legitimate RMM agent such as AnyDesk -- the real, signed tool, exactly what an intruder would use.",
+      "Launch it and establish a session to another lab machine (or just start it and let it register with its cloud service).",
+      "Observe the install (file writes), the process launch, and the outbound connection to the vendor's relay service.",
+      "Revert, wait for ingestion, and hunt."
+    ],
+    "tooling": "T1219"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Remote monitoring and management tools are built to give someone full control of a machine from afar -- which is exactly what an attacker wants. Because they are legitimately signed and widely used, they rarely trip antivirus, and traffic to their cloud relays can look like normal business. ATT&CK calls this Remote Access Software (T1219). The current identity-driven crews lean on it heavily: get a foothold through the help desk, then install AnyDesk or abuse the built-in QuickAssist to work hands-on.",
+        "The detection hinges on context, not the tool itself. The same AnyDesk is benign in a support team's hands and malicious in an intruder's. So you hunt for the tool appearing where it should not: on a host or for a user that never uses it, freshly installed moments before first use, connecting to a relay that is not your sanctioned provider."
+      ]
+    },
+    {
+      "heading": "Hunt: an RMM tool launching",
+      "queries": [
+        {
+          "label": "Known remote-access tools by image name",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\(anydesk|quickassist|teamviewer|screenconnect|connectwisecontrol|ateraagent|ncentral|splashtop)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "target.process.file.full_path = /...(anydesk|quickassist|...)\\.exe$/",
+              "meaning": "A list of common RMM executables joined by OR. Keep this list current for your environment; attackers rotate between tools."
+            },
+            {
+              "part": "principal.hostname / principal.user.userid",
+              "meaning": "Pull host and user into results. The finding is not 'AnyDesk ran' but 'AnyDesk ran HERE, for THIS user' -- somewhere it is not expected."
+            }
+          ]
+        }
+      ],
+      "tip": "Maintain two lists: which RMM tools your organisation sanctions, and on which hosts/teams. A sanctioned tool on an unexpected host is still a finding."
+    },
+    {
+      "heading": "Hunt: freshly installed then run",
+      "paragraphs": [
+        "An attacker usually has to install the tool first. A file-write of the RMM binary followed within minutes by its first launch, on a host that never had it before, is a strong signal of fresh deployment rather than long-standing sanctioned use."
+      ],
+      "queries": [
+        {
+          "label": "The RMM binary being written to disk",
+          "query": "metadata.event_type = \"FILE_CREATION\" AND target.file.full_path = /(anydesk|teamviewer|screenconnect|splashtop|atera|ncentral)/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"FILE_CREATION\"",
+              "meaning": "The install moment -- the agent's files being written."
+            },
+            {
+              "part": "target.file.full_path = /(anydesk|teamviewer|...)/",
+              "meaning": "Match the tool name anywhere in the path. Correlate the time of this write with the first PROCESS_LAUNCH above."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: where it phoned home",
+      "queries": [
+        {
+          "label": "Connections to RMM relay services",
+          "query": "metadata.event_type = \"NETWORK_DNS\" AND network.dns.questions.name = /(anydesk|teamviewer|screenconnect|splashtop|atera|n-able|ncentral)/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"NETWORK_DNS\"",
+              "meaning": "DNS lookups -- RMM agents resolve their vendor relay before connecting."
+            },
+            {
+              "part": "network.dns.questions.name = /(anydesk|teamviewer|...)/",
+              "meaning": "The relay domains. A lookup for a relay you do NOT sanction is especially interesting -- it says the tool in use is not your support team's."
+            }
+          ]
+        }
+      ],
+      "tip": "If an unsanctioned provider's relay appears at all, treat it as the lead regardless of which host -- it means a tool your organisation does not run is phoning home."
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "The pattern: legitimate RMM used for attacker remote access -- signed, trusted, full control.",
+        "The evidence: the launch (host + user), the fresh install if present, and the relay it connected to.",
+        "The judgement: why this is misuse and not sanctioned support, in terms of host, user and provider.",
+        "The control: an allow-list that permits only sanctioned tools on sanctioned hosts, and blocks or alerts on all other RMM."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The unexpected-tool answer",
+      "answer": "A PROCESS_LAUNCH of a known RMM executable (AnyDesk, QuickAssist, TeamViewer, ScreenConnect, N-central, Splashtop, ...) on a host or for a user that your organisation does not use it on. The tool is benign in itself; the context -- where and for whom -- is the finding."
+    },
+    {
+      "question": "The fresh-install answer",
+      "answer": "A FILE_CREATION writing the RMM binary followed within minutes by its first PROCESS_LAUNCH on a host that never had it, indicating the attacker just deployed it rather than long-standing sanctioned use."
+    },
+    {
+      "question": "The relay answer",
+      "answer": "A NETWORK_DNS/NETWORK_CONNECTION to the tool's vendor relay (via network.dns.questions.name or target.domain.name); a relay for a provider you do not sanction is strong evidence the tool is an intruder's, not your support team's."
+    },
+    {
+      "question": "The sanctioned-vs-abuse answer",
+      "answer": "Keep an allow-list of which RMM tools are sanctioned and on which hosts/teams. Approved support shows the sanctioned tool, on expected hosts, by support accounts, to your provider's relay; abuse breaks one of those -- unexpected host/user, fresh install, or a non-sanctioned relay."
+    }
+  ]
+}

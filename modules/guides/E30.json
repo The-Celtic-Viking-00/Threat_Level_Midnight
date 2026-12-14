@@ -1,0 +1,104 @@
+{
+  "module": "E30",
+  "minutes": 90,
+  "objective": "By the end you can hunt infostealer behaviour -- the quiet theft of saved browser passwords, cookies and session tokens that feeds today's criminal economy. The December 2026 ClickFix/OpenCode campaign existed precisely to steal browser data from crypto users. Stealers are fast and file-focused: they read the browser's credential and cookie databases and leave. You learn to catch the one thing they must do -- have a non-browser process touch those specific files -- and why a stolen cookie is so dangerous even against MFA.",
+  "attack": {
+    "goal": "Emulate the stealer's file access safely -- read, never exfiltrate.",
+    "steps": [
+      "Note host, user and time.",
+      "On the lab host, write a BENIGN script that merely opens (reads) the well-known browser secret files -- for example a Chromium profile's Login Data and Cookies / Network cookies files -- and prints their sizes. It must not copy, decrypt or send anything.",
+      "Run it so a non-browser process touches those files, standing in for a stealer's harvest.",
+      "Optionally read the same files across two browser profiles to mimic the burst pattern.",
+      "Revert, wait for ingestion, and hunt the access."
+    ],
+    "tooling": "T1555.003, T1539"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "An infostealer's whole job is to grab secrets quickly: the passwords your browser saved, the cookies that keep you logged in, cryptocurrency wallet files, and authentication tokens. These sell as 'logs' and are the raw material for account takeover and the initial access that ransomware crews buy. They map to Credentials from Web Browsers (T1555.003), Steal Web Session Cookie (T1539) and Credentials in Files (T1552.001).",
+        "The behaviour is narrow and that is your advantage. The browser's saved-password and cookie stores live at well-known file paths inside the user profile. The browser itself reads them constantly -- that is normal. A stealer is a DIFFERENT process reading those exact files. So the hunt is: who, other than the browser, opened the browser's secret files?"
+      ]
+    },
+    {
+      "heading": "Hunt: non-browser access to credential stores",
+      "queries": [
+        {
+          "label": "Something touching the browser secret files",
+          "query": "(metadata.event_type = \"FILE_READ\" OR metadata.event_type = \"PROCESS_OPEN\") AND target.file.full_path = /(Login Data|Web Data|\\\\Network\\\\Cookies|\\\\Cookies$|Local State)/ nocase",
+          "explain": [
+            {
+              "part": "(FILE_READ OR PROCESS_OPEN)",
+              "meaning": "Parentheses group an OR so either kind of access event qualifies. Which one you get depends on your sensor; some record a file read, some record one process opening another's files."
+            },
+            {
+              "part": "target.file.full_path = /(Login Data|Web Data|...Cookies...|Local State)/",
+              "meaning": "The Chromium credential and cookie stores and the key file that protects them. Add the Firefox equivalents (key4.db, logins.json) for full coverage."
+            },
+            {
+              "part": "principal.process.file.full_path",
+              "meaning": "Carry the accessing process into results -- this is the whole point. If it is the browser, fine; if it is a script engine, a temp-folder binary or anything else, that is your stealer."
+            }
+          ]
+        }
+      ],
+      "tip": "The decisive filter is 'NOT the owning browser'. Build the query to exclude chrome.exe/msedge.exe/firefox.exe as the accessor, and whatever is left is reading secrets it should not."
+    },
+    {
+      "heading": "Hunt: the harvest burst",
+      "paragraphs": [
+        "Stealers are greedy and quick. One process reading the credential and cookie files of several browsers or several profiles within a few seconds is a harvest, not incidental access. Look for that fan-out from a single principal process."
+      ],
+      "queries": [
+        {
+          "label": "One process, many secret files",
+          "query": "metadata.event_type = \"FILE_READ\" AND target.file.full_path = /(Login Data|Cookies|key4\\.db|logins\\.json|wallet)/ nocase AND principal.process.file.full_path = /\\\\(AppData|Temp|ProgramData)\\\\/ nocase",
+          "explain": [
+            {
+              "part": "target.file.full_path = /(Login Data|Cookies|key4.db|logins.json|wallet)/",
+              "meaning": "A wider net across Chromium, Firefox and crypto-wallet files -- the stealer's shopping list."
+            },
+            {
+              "part": "principal.process.file.full_path = /...(AppData|Temp).../",
+              "meaning": "And the reader is itself a process running from a staging folder -- a strong combination, since a legitimate reader of these files would not normally live in Temp."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Why cookies beat MFA",
+      "paragraphs": [
+        "This is the lesson to internalise. Multi-factor authentication protects the login. But once you are logged in, the service hands your browser a SESSION COOKIE or token that says 'this session is already authenticated' -- so you are not challenged again. If a stealer takes that cookie, the attacker can import it into their own browser and resume your session WITHOUT a password and WITHOUT an MFA prompt, because the session is already past both. This is why cookie theft is treated as seriously as password theft, and why session-cookie theft (T1539) is its own technique. It is also why the identity modules that follow care so much about impossible-travel and new-device signals: often the only trace left is the stolen session appearing from a new place."
+      ]
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "What was targeted: saved passwords, cookies/session tokens, wallet files -- with ATT&CK IDs.",
+        "The evidence: the non-browser process that read the stores, the files, host, user and time, and any burst across browsers.",
+        "The impact: the MFA-bypass risk of stolen cookies, and which accounts' sessions may now be compromised.",
+        "The response hook: forced session invalidation / token revocation for affected users (previewing the identity-IR modules)."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The non-browser-access answer",
+      "answer": "A FILE_READ or PROCESS_OPEN of the browser secret files (Chromium Login Data / Cookies / Local State, or Firefox key4.db / logins.json) where the accessing principal.process is NOT the owning browser. The browser reads these constantly; a different process reading them is the stealer."
+    },
+    {
+      "question": "The store-path answer",
+      "answer": "The login-data / cookies databases inside the user profile, accessed by a script engine or a binary running from a staging folder (AppData/Temp/ProgramData) rather than the browser. The reader's own path plus the target file together make the finding."
+    },
+    {
+      "question": "The burst answer",
+      "answer": "A single process reading the credential and cookie files of several browsers or profiles (and wallet files) within seconds -- a greedy fan-out that marks a deliberate harvest rather than incidental access."
+    },
+    {
+      "question": "The MFA answer",
+      "answer": "MFA protects the login, but after login the service issues a session cookie/token that marks the session already authenticated. A stolen cookie can be imported into the attacker's browser to resume the session with no password and no MFA prompt, so cookie theft (T1539) bypasses MFA and must be met with session/token revocation."
+    }
+  ]
+}

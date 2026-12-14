@@ -1,0 +1,120 @@
+{
+  "module": "E25",
+  "minutes": 90,
+  "objective": "By the end you can hunt abuse of mshta.exe, a signed, trusted Windows program that runs HTML Application (.hta) files -- and therefore the VBScript or JavaScript inside them. Attackers love it because it is already on the box and already trusted, so running code through it is a living-off-the-land move. You learn to tell ordinary HTA use from the remote-fetch and inline-script patterns that ClickFix and commodity loaders rely on.",
+  "attack": {
+    "goal": "Run a benign HTA through mshta on a lab host to generate the telemetry.",
+    "steps": [
+      "Note the host, user and time.",
+      "Create a tiny local file hello.hta containing a script that only shows a message box or writes a marker string -- nothing that touches the network or the file system.",
+      "Run it: mshta.exe C:\\lab\\hello.hta. This is the published LOLBAS demonstration of the binary, kept benign.",
+      "Optionally also run mshta with an inline vbscript: command to see how inline execution looks in telemetry (still only printing a marker).",
+      "Revert, wait for ingestion, and hunt."
+    ],
+    "tooling": "T1218.005"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "mshta.exe is the Microsoft HTML Application host. It runs .hta files, which are web pages that are allowed to run scripting with full local privileges. Because it is signed by Microsoft and present on every Windows box, running code through mshta sidesteps controls that look for unknown executables -- this is living off the land. In the ClickFix wave, the pasted Run command is often simply mshta reaching out to a remote .hta that carries the next stage.",
+        "Legitimate mshta use exists but is rare and local: an old line-of-business app, an admin tool. The abuse patterns are distinct -- mshta given an http/https URL, or given inline script such as javascript: or vbscript: on the command line. Those two shapes are your hunt."
+      ]
+    },
+    {
+      "heading": "Hunt: mshta with a URL or inline script",
+      "queries": [
+        {
+          "label": "mshta fetching remote or running inline code",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\mshta\\.exe$/ nocase AND target.process.command_line = /(https?:|vbscript:|javascript:)/ nocase",
+          "explain": [
+            {
+              "part": "target.process.file.full_path = /...mshta.exe$/",
+              "meaning": "The child process is mshta itself. The dollar anchor ties the match to the program name at the end of the path."
+            },
+            {
+              "part": "command_line = /(https?:|vbscript:|javascript:)/",
+              "meaning": "The three abuse shapes: an http or https URL (remote HTA), or an inline vbscript:/javascript: handler. A benign local run would instead name a .hta file path."
+            },
+            {
+              "part": "nocase",
+              "meaning": "Case-insensitive, since neither the path nor the scheme casing is dependable."
+            }
+          ]
+        }
+      ],
+      "tip": "If your results are noisy, first list every distinct mshta command line on the estate for a week. The legitimate ones are few and repeat; the abuse stands out as one-off URLs."
+    },
+    {
+      "heading": "Hunt: parent and children of mshta",
+      "paragraphs": [
+        "mshta rarely acts alone. Upstream, a suspicious parent (explorer.exe from a Run-box paste, or a browser) tells you how it started. Downstream, mshta spawning powershell.exe, cmd.exe or a dropped binary is the second stage doing its work."
+      ],
+      "queries": [
+        {
+          "label": "What mshta spawned",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND principal.process.file.full_path = /\\\\mshta\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "principal.process.file.full_path = /...mshta.exe$/",
+              "meaning": "Now mshta is the PARENT (principal). Every target.process in the results is something mshta launched -- the stage after the HTA."
+            },
+            {
+              "part": "target.process.file.full_path / target.process.command_line",
+              "meaning": "Read these from the results to see the children: PowerShell, cmd, rundll32 or a dropped executable are all worth chasing."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: the HTA download",
+      "paragraphs": [
+        "If mshta was given a URL, the host should show an outbound connection to that host around the same second. Correlating the process event with the network event turns 'mshta touched a URL' into 'mshta downloaded from this IP at this time'."
+      ],
+      "queries": [
+        {
+          "label": "Outbound connections from mshta",
+          "query": "metadata.event_type = \"NETWORK_CONNECTION\" AND principal.process.file.full_path = /\\\\mshta\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"NETWORK_CONNECTION\"",
+              "meaning": "Network-connection events (Sysmon event 3). Pairing these with the process launch gives you the download leg."
+            },
+            {
+              "part": "principal.process.file.full_path = /...mshta.exe$/",
+              "meaning": "The connecting process is mshta. target.ip and target.port in the results are where the HTA came from."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "Why mshta: a trusted, signed, built-in binary, so running code through it evades unknown-binary controls (living off the land).",
+        "The abuse: the mshta command line (URL or inline script), its parent, and its children.",
+        "The network: the outbound connection that fetched the HTA, if present.",
+        "The detection: your mshta-with-URL-or-inline rule plus the local-HTA allow-list you built from the baseline."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The mshta-shape answer",
+      "answer": "mshta.exe launched with an http/https URL or an inline vbscript:/javascript: handler on its command line, rather than a local .hta file path. That is the remote-fetch or inline-execution abuse; a benign run names a local file."
+    },
+    {
+      "question": "The parent-and-child answer",
+      "answer": "Upstream, the parent (principal.process when mshta is the target) -- explorer.exe or a browser points to how it started. Downstream, with mshta as the parent, its target.process children (PowerShell, cmd, rundll32, a dropped binary) are the second stage."
+    },
+    {
+      "question": "The download answer",
+      "answer": "A NETWORK_CONNECTION whose principal.process is mshta.exe, close in time to the launch; target.ip/target.port show where the HTA was pulled from and confirm the URL on the command line was actually fetched."
+    },
+    {
+      "question": "The tuning answer",
+      "answer": "Baseline every distinct mshta command line over a week. Legitimate HTA use is rare, local and repeating (the same LOB app), so allow-list those paths and alert on one-off URLs and inline-script invocations."
+    }
+  ]
+}

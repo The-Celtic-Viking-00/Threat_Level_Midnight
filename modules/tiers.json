@@ -12,7 +12,7 @@
       "name": "Endpoint and Linux",
       "summary": "Execution, persistence, privilege escalation",
       "points_per_task": 30,
-      "planned": 23
+      "planned": 32
     },
     {
       "id": "A",

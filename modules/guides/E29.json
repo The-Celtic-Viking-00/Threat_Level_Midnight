@@ -1,0 +1,108 @@
+{
+  "module": "E29",
+  "minutes": 95,
+  "objective": "By the end you can hunt two closely related tricks that let attackers run code under the cover of trust: DLL search-order side-loading (dropping a malicious DLL next to a legitimate signed program so the program loads the attacker's DLL) and LOLBin proxy execution (using a built-in tool like rundll32 or regsvr32 to run code). Both exploit the fact that defenders over-trust a valid signature. You learn to look past the signature at path and parentage, which are what actually give the abuse away.",
+  "attack": {
+    "goal": "Reproduce a benign side-load / proxy-execution with published LOLBAS steps.",
+    "steps": [
+      "Note host, user and time.",
+      "On the lab host, copy a legitimate signed application that is known to be side-load-prone into a user-writable folder, and place a BENIGN companion DLL beside it that only writes a marker when loaded (from a published LOLBAS/side-load demonstration).",
+      "Run the signed binary from that folder so it loads your benign DLL -- demonstrating search-order side-loading without any real payload.",
+      "Separately, run a published benign rundll32 or regsvr32 LOLBAS example to generate proxy-execution telemetry.",
+      "Revert, wait for ingestion, and hunt."
+    ],
+    "tooling": "T1574.002, T1218.011"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "When a Windows program needs a DLL, it searches a set of folders in order, and the folder it was launched from is high on that list. Side-loading abuses this: drop a malicious DLL with the right name next to a legitimate signed .exe, and the signed program loads and runs the attacker's code -- which now inherits the trust of that signed process. Living-off-the-land binaries (LOLBins) are the sibling trick: built-in, signed tools such as rundll32.exe and regsvr32.exe are designed to run other code, so attackers use them to proxy their execution past controls.",
+        "The defender's trap is the signature. The process really is signed by a trusted vendor, so signature-based thinking clears it. The giveaways are elsewhere: a trusted binary running from a user-writable folder instead of its proper home, an odd parent, or a LOLBin invoked with a remote or script argument. Path and parentage beat signature."
+      ]
+    },
+    {
+      "heading": "Hunt: a trusted binary from the wrong place",
+      "queries": [
+        {
+          "label": "Known side-load-prone binaries off their normal path",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\(AppData|Temp|ProgramData|Users\\\\Public|Downloads)\\\\/ nocase AND target.process.command_line = /\\.(exe)/ nocase",
+          "explain": [
+            {
+              "part": "target.process.file.full_path = /...(AppData|Temp|ProgramData|...)...",
+              "meaning": "The process image sits in a user-writable folder. A signed application whose legitimate home is Program Files has no business running from Downloads or Temp -- that is the relocation side-loading needs."
+            },
+            {
+              "part": "command_line = /\\.(exe)/",
+              "meaning": "A light filter toward executables. In practice you refine this with a watch-list of binaries known to be side-load-prone for your environment."
+            }
+          ]
+        }
+      ],
+      "tip": "Keep a short list of signed binaries that are known to be side-loadable (published lists exist). Any of them running from a user-writable folder is a strong, specific lead."
+    },
+    {
+      "heading": "Hunt: LOLBin proxy execution",
+      "queries": [
+        {
+          "label": "rundll32 / regsvr32 with suspicious arguments",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\(rundll32|regsvr32)\\.exe$/ nocase AND target.process.command_line = /(https?:|\\\\AppData\\\\|\\\\Temp\\\\|scrobj|javascript:)/ nocase",
+          "explain": [
+            {
+              "part": "target.process.file.full_path = /...(rundll32|regsvr32)\\.exe$/",
+              "meaning": "The two classic proxy-execution LOLBins."
+            },
+            {
+              "part": "command_line = /(https?:|AppData|Temp|scrobj|javascript:)/",
+              "meaning": "Suspicious arguments: a URL (remote script), a DLL in a user folder, the scrobj scriptlet handler, or inline javascript. regsvr32 fetching a remote scriptlet is the well-known 'squiblydoo' pattern."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: parent sanity",
+      "paragraphs": [
+        "Ask whether the parent makes sense. A side-loaded signed app launched by explorer.exe from Downloads fits a user double-clicking a malicious bundle. rundll32 launched by winword.exe or by a script engine is not how those tools normally start. The parent is often the deciding piece of context."
+      ],
+      "queries": [
+        {
+          "label": "Parentage of the proxy LOLBins",
+          "query": "metadata.event_type = \"PROCESS_LAUNCH\" AND target.process.file.full_path = /\\\\(rundll32|regsvr32)\\.exe$/ nocase",
+          "explain": [
+            {
+              "part": "principal.process.file.full_path",
+              "meaning": "Read the parent from results. An Office app, a browser, mshta or PowerShell as the parent of rundll32/regsvr32 is a documents-to-proxy-execution chain worth chasing."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "The technique: search-order side-loading and LOLBin proxy execution, and why a valid signature does not clear them.",
+        "The evidence: the trusted binary's unusual path, the LOLBin's suspicious arguments, and the parentage.",
+        "The detection: rules on path (trusted binaries off their home) and on LOLBin arguments and parents -- behaviour, not signature."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The wrong-path answer",
+      "answer": "A PROCESS_LAUNCH of a signed, side-load-prone binary whose target.process.file.full_path is a user-writable folder (Downloads, Temp, AppData) rather than its proper system location. Relocating a trusted binary so it loads an attacker DLL beside it is the heart of side-loading."
+    },
+    {
+      "question": "The proxy answer",
+      "answer": "rundll32.exe or regsvr32.exe launched with a URL, a user-folder DLL, scrobj, or inline javascript -- for example regsvr32 fetching a remote scriptlet (squiblydoo). These built-in tools are being used to proxy-execute the attacker's code."
+    },
+    {
+      "question": "The parent answer",
+      "answer": "The launching process (principal.process). A LOLBin or trusted binary started by an Office app, browser, mshta or PowerShell is a document-to-execution chain; a parent that does not fit the tool's normal startup is often the deciding context."
+    },
+    {
+      "question": "The signature answer",
+      "answer": "Because the process really is signed by a trusted vendor, signature-based detection clears it -- which is the whole point of the technique. Detection must rest on behaviour: execution path, command-line arguments and parentage, not on whether the binary is signed."
+    }
+  ]
+}
