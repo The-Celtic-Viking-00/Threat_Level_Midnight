@@ -636,6 +636,209 @@
         "What is the timeline, and why is living-off-the-land hard to catch?"
       ],
       "write_up": "Produce an intel-driven hunt report for the LOTL chain, mapping each built-in-tool step to its ATT&CK ID."
+    },
+    {
+      "id": "A26",
+      "title": "Help-desk MFA reset and factor-enrol abuse",
+      "attack": "T1556.006, T1098.005",
+      "host": "Entra ID / Okta audit logs in the SIEM (lab tenant)",
+      "learn": [
+        "How attackers get a help desk to reset MFA and enrol an attacker-controlled factor",
+        "Hunting factor-reset and new-factor-enrolment events next to a sign-in",
+        "Pairing an identity administrative change with the login it enables"
+      ],
+      "red_objective": "In your own lab tenant, reset your account's MFA and enrol a new factor as an admin would, then sign in -- and hunt that reset-then-enrol-then-login chain from the audit log.",
+      "telemetry": "Entra ID / Okta sign-in and audit logs",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "metadata.event_type = \"USER_CHANGE_PERMISSIONS\"",
+        "target.user.userid",
+        "principal.user.userid",
+        "principal.ip",
+        "metadata.event_type = \"USER_LOGIN\"",
+        "security_result.action"
+      ],
+      "hunt": [
+        "Was a user's MFA reset or a new authentication factor enrolled, and who performed it?",
+        "Did a successful sign-in follow shortly after, from a new device or location?",
+        "Was the factor change made by a help-desk or admin account rather than the user themselves?",
+        "How do you distinguish a legitimate MFA reset ticket from a socially engineered one?"
+      ],
+      "write_up": "Reconstruct the reset-enrol-login chain, say why it is the signature identity attack of 2026, and recommend a verification control."
+    },
+    {
+      "id": "A27",
+      "title": "Cloud sign-in anomalies: travel, device and legacy auth",
+      "attack": "T1078.004",
+      "host": "Entra ID / Okta sign-in logs in the SIEM (lab tenant)",
+      "learn": [
+        "The anomalies that reveal a stolen or misused cloud credential",
+        "Hunting impossible travel, new-ASN, new-device and legacy-protocol sign-ins",
+        "Reading sign-in failure and success patterns together"
+      ],
+      "red_objective": "Create benign sign-in anomalies in your own lab tenant (sign in via a far-away VPN, from a fresh browser/device, and attempt a legacy protocol), then hunt each pattern.",
+      "telemetry": "Entra ID / Okta sign-in logs",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "principal.user.userid",
+        "principal.ip",
+        "extensions.auth.mechanism",
+        "security_result.action",
+        "metadata.product_event_type",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Did one account sign in from two places too far apart to travel between in the time elapsed?",
+        "Did a sign-in come from an ASN, country or device the account has never used?",
+        "Were there sign-ins over legacy protocols that cannot enforce MFA?",
+        "How do failures and successes together tell you a password-spray or stolen-cred story?"
+      ],
+      "write_up": "Document the anomalous sign-ins you found, rank them by confidence, and explain which single anomaly you would alert on first and why."
+    },
+    {
+      "id": "A28",
+      "title": "Pass-the-cookie: stolen session replay in the cloud",
+      "attack": "T1539, T1550.004",
+      "host": "Entra ID / Okta sign-in logs in the SIEM (lab tenant)",
+      "learn": [
+        "How a stolen session token lets an attacker in without a password or MFA",
+        "Hunting sign-ins that reuse an existing session from a new context",
+        "Why token theft is the sequel to the infostealer module"
+      ],
+      "red_objective": "In your own lab tenant, observe a single sign-in session being used from a second context (a different browser/IP via exported session state), then hunt the reused-session pattern.",
+      "telemetry": "Entra ID / Okta sign-in logs",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "principal.user.userid",
+        "principal.ip",
+        "extensions.auth.mechanism",
+        "metadata.product_event_type",
+        "security_result.action",
+        "principal.hostname"
+      ],
+      "hunt": [
+        "Did an account gain access without a fresh authentication -- a session resumed rather than a login?",
+        "Was an existing session seen from a new IP, ASN or device mid-way through its life?",
+        "Do the sign-in records show single-factor or no-interactive-auth where you would expect MFA?",
+        "How does this connect to browser-cookie theft on the endpoint?"
+      ],
+      "write_up": "Explain pass-the-cookie, show the reused-session evidence, and give the containment step that actually stops it."
+    },
+    {
+      "id": "A29",
+      "title": "Device-code and OAuth consent phishing",
+      "attack": "T1528, T1550.001",
+      "host": "Entra ID / Okta audit and sign-in logs (lab tenant)",
+      "learn": [
+        "How device-code and illicit-consent phishing steal access without a password",
+        "Hunting device-code authentications and new app consent grants",
+        "Why an OAuth token grant can outlast a password reset"
+      ],
+      "red_objective": "In your own lab tenant, complete a device-code sign-in and grant consent to a test app, then hunt the device-code auth and the consent-grant audit events.",
+      "telemetry": "Entra ID / Okta audit and sign-in logs",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "metadata.event_type = \"USER_LOGIN\"",
+        "principal.user.userid",
+        "principal.ip",
+        "extensions.auth.mechanism",
+        "target.resource.name",
+        "security_result.action"
+      ],
+      "hunt": [
+        "Were there device-code authentications, and from a context that does not match the user?",
+        "Was consent granted to a new or unverified application, and what scopes did it get?",
+        "Did an app gain broad delegated permissions to mail, files or directory data?",
+        "Why can a granted OAuth token survive a password reset, and what revokes it?"
+      ],
+      "write_up": "Describe device-code and consent phishing, show the auth and consent evidence, and give the revocation step that removes the access."
+    },
+    {
+      "id": "A30",
+      "title": "Weakening conditional access and seizing privileged roles",
+      "attack": "T1484.002, T1098.003",
+      "host": "Entra ID / Okta audit logs (lab tenant)",
+      "learn": [
+        "How an attacker with a foothold weakens security policy and escalates privilege",
+        "Hunting conditional-access policy changes and privileged-role additions",
+        "Treating identity-policy changes as high-value detections"
+      ],
+      "red_objective": "In your own lab tenant, modify a conditional-access policy and add an account to a privileged role, then hunt those administrative changes.",
+      "telemetry": "Entra ID / Okta audit logs",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "metadata.event_type = \"USER_CHANGE_PERMISSIONS\"",
+        "principal.user.userid",
+        "target.user.userid",
+        "target.resource.name",
+        "metadata.event_type = \"GROUP_MODIFICATION\"",
+        "principal.ip"
+      ],
+      "hunt": [
+        "Was a conditional-access or sign-in policy changed, disabled, or scoped to exclude an account?",
+        "Was an account added to a privileged role or group such as Global Administrator?",
+        "Who made these changes, from where, and was it in a normal change window?",
+        "Why are identity-policy changes some of the most valuable detections you can build?"
+      ],
+      "write_up": "Reconstruct the policy-weakening and privilege-escalation steps and recommend a change-control and alerting approach."
+    },
+    {
+      "id": "A31",
+      "title": "Intel: stolen-credential bulk data theft",
+      "attack": "T1078.004, T1530",
+      "host": "Cloud data-platform and storage logs (lab)",
+      "learn": [
+        "How valid stolen credentials are used to bulk-export data from cloud platforms",
+        "Hunting anomalous query volume and large reads by a valid account",
+        "Writing an intel hunt for a credential-driven data-theft campaign"
+      ],
+      "red_objective": "In your own lab, authenticate to a data store with valid creds from an unusual context and perform a large read/export, then hunt the volume-and-context anomaly.",
+      "telemetry": "Cloud data-platform access logs, storage access logs, CloudTrail",
+      "udm_fields": [
+        "metadata.event_type = \"USER_LOGIN\"",
+        "principal.user.userid",
+        "principal.ip",
+        "metadata.product_event_type",
+        "target.resource.name",
+        "network.sent_bytes",
+        "security_result.action"
+      ],
+      "hunt": [
+        "Did a valid account authenticate to a data platform from a new IP, ASN or without expected MFA?",
+        "Did that account then read or export far more data than its normal pattern?",
+        "Which datasets or storage objects were touched, and how much left?",
+        "How do you build a per-account data-volume baseline to catch this?"
+      ],
+      "write_up": "Produce an intel hunt report for a stolen-credential data-theft campaign and explain why valid-account abuse makes volume the key signal."
+    },
+    {
+      "id": "A32",
+      "title": "Federation and trust abuse (forged tokens)",
+      "attack": "T1606.002, T1484.002",
+      "host": "Entra ID / Okta audit logs (lab tenant)",
+      "learn": [
+        "How adding a federation or trust lets an attacker forge their own valid tokens",
+        "Hunting new federated domains, trusts and token-signing credential changes",
+        "Why this is the deepest identity persistence and hardest to evict"
+      ],
+      "red_objective": "In your own lab tenant, add a federated domain or a new application credential, then hunt the trust/credential-addition audit events.",
+      "telemetry": "Entra ID / Okta audit logs",
+      "udm_fields": [
+        "metadata.product_event_type",
+        "metadata.event_type = \"USER_CHANGE_PERMISSIONS\"",
+        "principal.user.userid",
+        "target.resource.name",
+        "target.domain.name",
+        "principal.ip",
+        "metadata.description"
+      ],
+      "hunt": [
+        "Was a new federated domain or identity-provider trust added to the tenant?",
+        "Were token-signing certificates or application credentials added or changed?",
+        "Who made the change and does it correspond to a planned federation project?",
+        "Why can this persistence survive password resets, MFA resets and even account deletion?"
+      ],
+      "write_up": "Explain federation/trust abuse at a high level, show the trust or credential change you found, and give the detection and the hard eviction step."
     }
   ]
 }

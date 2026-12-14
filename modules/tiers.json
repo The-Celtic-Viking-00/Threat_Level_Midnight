@@ -19,7 +19,7 @@
       "name": "Active Directory",
       "summary": "Credentials and lateral movement",
       "points_per_task": 40,
-      "planned": 25
+      "planned": 32
     },
     {
       "id": "C",

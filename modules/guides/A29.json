@@ -1,0 +1,105 @@
+{
+  "module": "A29",
+  "minutes": 100,
+  "objective": "By the end you can hunt two password-less phishing techniques that are rife in 2026: device-code phishing (the attacker starts a device-code login and tricks the victim into completing it, handing the attacker a token) and illicit consent phishing (the victim is lured into granting a malicious OAuth app broad permissions to their mailbox, files or directory). Both steal ACCESS, not the password, so they survive a reset. ATT&CK: Steal Application Access Token (T1528) and Use Alternate Authentication Material: Application Access Token (T1550.001). You will reproduce both benignly in your own tenant.",
+  "attack": {
+    "goal": "Reproduce both flows in your OWN lab tenant with a test app.",
+    "steps": [
+      "Note the account and time.",
+      "Device code: begin a device-code sign-in for a first-party client, then complete it on the same account -- observe how a device-code auth looks in the sign-in log.",
+      "Consent: register a benign test application in your tenant, request a couple of delegated scopes (for example read your own mail/files), and grant consent as the user.",
+      "Keep the app yours and the scopes minimal; you are reproducing the audit trail, not phishing anyone.",
+      "Wait for ingestion and hunt the device-code auth and the consent-grant events."
+    ],
+    "tooling": "T1528, T1550.001"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Modern phishing increasingly skips the password. In device-code phishing, the attacker initiates a device-code authentication (the flow meant for TVs and CLI tools), sends the victim the short code and the legitimate login URL, and the victim -- seeing a genuine Microsoft/Okta page -- enters the code and authenticates, unknowingly completing the attacker's sign-in. The attacker receives the tokens. In consent phishing, the victim is sent to a real consent screen for a malicious app and clicks 'Accept', granting that app standing permission (delegated scopes) to read their mail, files or the directory.",
+        "Both hand the attacker a TOKEN or a standing GRANT, not a password. That is the sting: resetting the password does nothing, because the access does not depend on it. Detection lives in two places -- the sign-in log (device-code authentications from an odd context) and the audit log (new app consent grants, especially to unverified apps with broad scopes)."
+      ]
+    },
+    {
+      "heading": "Hunt: device-code authentications",
+      "queries": [
+        {
+          "label": "Device-code sign-ins",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND (extensions.auth.mechanism = /device.?code/ nocase OR metadata.product_event_type = /device.?code/ nocase)",
+          "explain": [
+            {
+              "part": "extensions.auth.mechanism = /device.?code/  OR  product_event_type = /device.?code/",
+              "meaning": "The device-code flow, named either in the auth mechanism or the product event type (the optional dot matches devicecode or device code). Device-code auth is legitimate but uncommon for ordinary users -- its appearance for a normal office account is worth a look."
+            },
+            {
+              "part": "principal.ip / principal.user.userid",
+              "meaning": "A device-code auth where the completing context does not match the user's usual device/location suggests the code was entered by someone else -- the victim completing the attacker's flow."
+            }
+          ]
+        }
+      ],
+      "tip": "Baseline who legitimately uses device-code (some CLI and IoT scenarios). For the majority of users it is rare, so alert when it appears for an account that has never used it."
+    },
+    {
+      "heading": "Hunt: new app consent grants",
+      "paragraphs": [
+        "Granting an application permission is an administrative event in the audit log. The dangerous ones: consent to an app that is new, unverified (no verified publisher), or external to your tenant, especially for broad delegated scopes like reading all mail or files, or directory access."
+      ],
+      "queries": [
+        {
+          "label": "Consent granted to an application",
+          "query": "metadata.product_event_type = /(consent|add.*oauth2permissiongrant|add app role assignment|grant.*permission)/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /(consent|...oauth2permissiongrant|grant permission)/",
+              "meaning": "The IdP's name for a consent/permission grant. Entra logs 'Consent to application' and 'Add OAuth2PermissionGrant'; match on these and confirm your wording."
+            },
+            {
+              "part": "target.resource.name",
+              "meaning": "The application that received consent. An unverified or unfamiliar app name here, especially one asking for broad scopes, is the illicit-consent finding."
+            },
+            {
+              "part": "principal.user.userid",
+              "meaning": "Who granted it. A wave of grants to the same new app across many users is a consent-phishing campaign."
+            }
+          ]
+        }
+      ],
+      "tip": "Pull the granted SCOPES into your review if your logs carry them. Mail.Read, Files.ReadWrite.All or Directory.Read.All going to an unverified app is high-severity."
+    },
+    {
+      "heading": "Why it survives a password reset",
+      "paragraphs": [
+        "This is the key concept. An OAuth consent grant creates a standing permission for the app, backed by its own refresh token, independent of the user's password. Reset the password and the grant is still there; the app keeps its access. The step that removes it is to REVOKE the grant -- delete the app's OAuth2 permission grant / service principal and revoke its tokens -- and, for device-code theft, revoke the user's sessions. As with pass-the-cookie, the lesson is that token-based access needs token-based eviction."
+      ]
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "The technique: device-code and/or consent phishing -- access stolen as tokens/grants, not a password.",
+        "Evidence: the device-code sign-in context, and the consent grant (which app, which scopes, who granted it, how many users).",
+        "Impact: what the app can now reach (mail, files, directory) for how many accounts.",
+        "Revocation: delete the grant/service principal and revoke tokens/sessions; note that a password reset alone leaves the access intact."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The device-code answer",
+      "answer": "A USER_LOGIN using the device-code flow (named in extensions.auth.mechanism or metadata.product_event_type) for an account that does not normally use it, with a completing context (principal.ip/device) that does not match the user -- consistent with the victim completing the attacker's device-code sign-in."
+    },
+    {
+      "question": "The consent answer",
+      "answer": "An audit event for consent to an application (metadata.product_event_type for consent / OAuth2PermissionGrant), with target.resource.name being a new, unverified or external app -- especially one receiving broad delegated scopes. Many users granting the same new app is a campaign."
+    },
+    {
+      "question": "The broad-scope answer",
+      "answer": "The app was granted delegated permissions to mail, files or directory data (for example Mail.Read, Files.ReadWrite.All, Directory.Read.All). Broad scopes to an unverified app mean standing access to sensitive data and is a high-severity finding."
+    },
+    {
+      "question": "The survives-reset answer",
+      "answer": "An OAuth grant/device-code token is standing access backed by the app's own refresh token, independent of the user's password, so a reset leaves it in place. It is removed only by revoking the grant/service principal and the tokens/sessions -- token-based access needs token-based eviction."
+    }
+  ]
+}

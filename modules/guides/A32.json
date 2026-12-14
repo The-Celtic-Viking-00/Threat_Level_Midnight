@@ -1,0 +1,101 @@
+{
+  "module": "A32",
+  "minutes": 110,
+  "objective": "By the end you can hunt the deepest form of identity persistence: an attacker who has reached tenant-admin rights adds a FEDERATION or TRUST, or new token-signing credentials, so they can MINT their own valid tokens for any user at will. This is the family that includes golden-SAML-style attacks. ATT&CK: Forge Web Credentials: SAML Tokens (T1606.002) and Trust Modification (T1484.002). It survives password and MFA resets because it does not use anyone's password -- it forges the trust itself. You will add a benign trust/credential in your own lab and learn to hunt it.",
+  "attack": {
+    "goal": "Add and then remove a benign trust/credential in your OWN lab tenant.",
+    "steps": [
+      "Note the admin account and time.",
+      "As a tenant admin, add a new federated domain OR add a new credential (certificate/secret) to a test application / service principal -- the actions an attacker uses to establish token-forging ability. Record what you add.",
+      "Observe the audit events for the federation/trust or credential addition.",
+      "REMOVE what you added afterwards -- this is powerful configuration; do not leave it in place.",
+      "Wait for ingestion and hunt the change."
+    ],
+    "tooling": "T1606.002, T1484.002"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "At the top of the identity attack tree is trust itself. Your tenant trusts tokens signed by certain keys, and it trusts certain federated identity providers to vouch for users. An attacker with tenant-admin rights can add a federated domain they control, or add their own token-signing certificate / application credential -- and from then on they can forge tokens that your tenant accepts as genuine, for any user, without ever touching a password. This is the mechanism behind golden-SAML-style attacks. ATT&CK: Forge Web Credentials: SAML Tokens (T1606.002) and Trust Modification (T1484.002).",
+        "This is the persistence that keeps responders up at night, because the usual eviction steps do nothing: there is no password to reset, no session to revoke, no single account to disable. The attacker can always mint a fresh valid token. The only real fix is to find and remove the rogue trust or credential. That makes DETECTING the change -- a new federated domain, a new token-signing credential -- extremely important, because if you miss it, you may not be able to evict the attacker at all without rebuilding trust."
+      ]
+    },
+    {
+      "heading": "Hunt: new federation or trust",
+      "queries": [
+        {
+          "label": "Federated domain or trust added",
+          "query": "metadata.product_event_type = /(add.*federation|set.*domain.*authentication|federated|add.*trust|set domain federation)/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /(add federation|set domain authentication|federated|add trust)/",
+              "meaning": "The audit wording for adding/changing federation. Entra logs events like 'Set domain authentication' and 'Set federation settings on domain'; match these and confirm your tenant's exact strings."
+            },
+            {
+              "part": "target.domain.name / target.resource.name",
+              "meaning": "Which domain or trust was configured. A newly federated domain, or federation pointed at an identity provider you do not recognise, is the finding."
+            },
+            {
+              "part": "principal.user.userid / principal.ip",
+              "meaning": "Who made the change and from where -- check against any planned federation project."
+            }
+          ]
+        }
+      ],
+      "tip": "Federation changes are extremely rare in a stable tenant -- often zero for months. That rarity makes this one of the cleanest high-severity alerts you can build: any federation change, reviewed."
+    },
+    {
+      "heading": "Hunt: token-signing credentials and app secrets",
+      "queries": [
+        {
+          "label": "Credential added to an app or service principal",
+          "query": "metadata.product_event_type = /(add.*credential|add.*key|add.*certificate|add.*secret|update.*signing)/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /(add credential|add key|add certificate|add secret|update signing)/",
+              "meaning": "Adding a certificate or secret to an application / service principal, or changing token-signing material. A new credential on a high-privilege service principal lets the holder authenticate as it or sign tokens."
+            },
+            {
+              "part": "target.resource.name",
+              "meaning": "The application/service principal that gained the credential. A new secret on a privileged app is a classic persistence move alongside federation abuse."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Why it survives everything",
+      "paragraphs": [
+        "Internalise this because it reframes eviction. Password reset fails -- no password is used. MFA reset fails -- no MFA is involved. Session revocation fails -- the attacker mints fresh tokens on demand. Even deleting the compromised admin account fails if the rogue trust or credential remains, because the forging ability is now a property of the TENANT, not of any one account. The only eviction is to find and remove the rogue federated domain, trust, or token-signing credential -- and, for SAML-forging, to rotate the signing certificates. This is why detection at the moment of the trust change is so valuable: catching it then is far easier than discovering, months later, that your trust is compromised."
+      ]
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "The change: a new federation/trust or a new token-signing credential/app secret -- what, where, by whom, from where.",
+        "The capability it grants: minting valid tokens for any user, independent of passwords and MFA.",
+        "The context check: a matching planned federation/credential-rotation project, or none.",
+        "Detection and eviction: alert on ALL federation and signing-credential changes; evict by removing the rogue trust/credential and rotating signing certificates -- note that reset/revoke/delete-account do not work."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The federation answer",
+      "answer": "An audit event (metadata.product_event_type for add/set federation or trust) naming a newly federated target.domain.name or a trust pointing at an unrecognised identity provider, made by principal.user.userid. Federation changes are near-zero in a stable tenant, so any one warrants review."
+    },
+    {
+      "question": "The credential answer",
+      "answer": "A credential (certificate/secret/signing key) added to an application or service principal (metadata.product_event_type for add credential/key/certificate; target.resource.name is the app). A new secret on a privileged app or a token-signing change lets the holder authenticate as it or forge tokens."
+    },
+    {
+      "question": "The context answer",
+      "answer": "The actor (principal.user.userid), source (principal.ip) and time, checked against any planned federation or credential-rotation project. A federation or signing-credential change with no matching project is a high-severity finding."
+    },
+    {
+      "question": "The survives-everything answer",
+      "answer": "Forged-token persistence uses no password (reset fails), no MFA (reset fails) and no fixed session (revocation fails); even deleting the admin account fails if the rogue trust/credential remains, because the forging ability belongs to the tenant. Eviction requires removing the rogue federation/trust/credential and rotating signing certificates -- which is why detecting the trust change itself is so valuable."
+    }
+  ]
+}

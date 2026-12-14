@@ -1,0 +1,108 @@
+{
+  "module": "A31",
+  "minutes": 105,
+  "objective": "By the end you can hunt bulk data theft carried out with VALID stolen credentials -- the pattern behind the large cloud-data-platform breaches of the last two years, where attackers logged into data warehouses with credentials that had no MFA and simply exported customer data. There is no exploit and no malware; the account is legitimate. So the signal is not 'who got in' but 'how much they took'. You will reproduce the volume-and-context anomaly in your own lab and write it up as an intel hunt.",
+  "attack": {
+    "goal": "Reproduce the volume anomaly in your OWN lab data store.",
+    "steps": [
+      "Note the account and time.",
+      "Authenticate to a lab data store (a database, warehouse or object store) with a valid account, ideally from an unusual context (a VPN IP you have not used for it).",
+      "Run a large read or export -- select a big table, or download many objects -- standing in for a bulk data pull. Use lab/sample data only.",
+      "Observe the access-log entries and the volume (bytes / rows / object count).",
+      "Wait for ingestion and hunt the volume-and-context anomaly."
+    ],
+    "tooling": "T1078.004, T1530"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "The biggest cloud data breaches recently were not clever exploits. Attackers collected valid credentials (from infostealers and earlier breaches), found data-platform accounts that were not protected by MFA, logged in, and exported the data. Because every login was with a real credential, nothing looked 'malicious' at the auth layer. ATT&CK: Valid Accounts: Cloud (T1078.004) for the access and Data from Cloud Storage (T1530) for the theft.",
+        "When the account is valid, the discriminator is BEHAVIOUR AND VOLUME. A real user of a data platform reads certain datasets in certain amounts at certain times. An attacker pulling everything looks different in exactly one way that is hard to disguise: the amount of data read or exported spikes far above that account's normal. Combine the volume spike with a context anomaly (new IP, no MFA) and you have a high-confidence hunt."
+      ]
+    },
+    {
+      "heading": "Intel brief",
+      "paragraphs": [
+        "Pattern (modelled on the public reporting of credential-driven cloud-data-platform theft; the lab scenario and all data here are fictional): the actor obtains valid credentials for cloud data accounts lacking MFA, authenticates from their own infrastructure, enumerates available datasets, and bulk-exports them, often staging to attacker-controlled storage (the cloud-exfil module C-tier covers the staging leg).",
+        "TTPs to hunt: Valid Accounts: Cloud (T1078.004) -- a real login from a new context, often single-factor; Data from Cloud Storage (T1530) -- large reads/exports well above baseline."
+      ],
+      "steps": [
+        "Turn the brief into two joined signals: an unusual-context authentication, then an unusual-VOLUME data read by the same account. Hunt each, then join."
+      ]
+    },
+    {
+      "heading": "Hunt: the unusual-context login",
+      "queries": [
+        {
+          "label": "Data-platform login from a new context",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"ALLOW\" AND principal.user.userid = /serviceorbiuser/ nocase",
+          "explain": [
+            {
+              "part": "security_result.action = \"ALLOW\"",
+              "meaning": "Successful logins to the data platform."
+            },
+            {
+              "part": "principal.user.userid = /serviceorbiuser/",
+              "meaning": "Scope to the data-platform accounts (replace with yours). Compare principal.ip against each account's history; a data account logging in from a never-seen ASN, especially without MFA, is the access signal."
+            }
+          ]
+        }
+      ],
+      "tip": "Data-platform and service accounts often have small, stable login footprints (a few app servers). A login from anywhere else is immediately interesting -- a tighter baseline than a human user's."
+    },
+    {
+      "heading": "Hunt: the volume spike",
+      "queries": [
+        {
+          "label": "Large reads or exports by the account",
+          "query": "metadata.product_event_type = /(export|bulk|select|download|getobject|copy)/ nocase AND principal.user.userid = /serviceorbiuser/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /(export|bulk|select|download|getobject|copy)/",
+              "meaning": "Read/export actions in the data platform or object store (warehouse query/export, S3 GetObject, and so on). Confirm the exact action names for your platform."
+            },
+            {
+              "part": "network.sent_bytes / target.resource.name",
+              "meaning": "The volume leaving and the dataset/object touched. Sum bytes or count objects per account and compare to its baseline; a pull far above normal is the theft signal."
+            }
+          ]
+        }
+      ],
+      "tip": "If you lack byte counts, count distinct objects or rows, or the number of export actions in a short window. The shape -- a sudden burst far above baseline -- is what matters, not the exact unit."
+    },
+    {
+      "heading": "Building the volume baseline",
+      "paragraphs": [
+        "The hunt needs a per-account baseline to compare against, and building one is the real skill. For each data-platform account, compute its normal daily read/export volume and the datasets it usually touches, over a few weeks. Store that as a reference. Then the detection is simple and robust: flag any account whose volume in a window exceeds its baseline by a wide margin, or that touches datasets it never normally reads. Per-account baselines beat a single global threshold, because a reporting service legitimately reads a lot while a human analyst does not."
+      ]
+    },
+    {
+      "heading": "Writing the hunt report",
+      "steps": [
+        "Brief: the stolen-credential bulk-theft pattern and the reporting you modelled it on.",
+        "TTPs: valid-account cloud access and data-from-cloud-storage, with IDs.",
+        "Evidence: the unusual-context login and the volume spike (account, source, datasets, bytes/rows, time) or 'not observed'.",
+        "Assessment and lesson: valid-account abuse makes VOLUME the key signal; recommend MFA on all data accounts, per-account volume baselines, and alerts on export spikes."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The access answer",
+      "answer": "A successful USER_LOGIN to a data platform by a valid principal.user.userid from a new principal.ip/ASN, often single-factor. Data/service accounts have small stable login footprints, so a login from anywhere new is immediately suspect even though the credential is valid."
+    },
+    {
+      "question": "The volume answer",
+      "answer": "Read/export actions (metadata.product_event_type for export/bulk/select/download/GetObject) by that account with network.sent_bytes / object counts far above its baseline. When the account is valid, the volume spike -- not the login itself -- is the theft signal."
+    },
+    {
+      "question": "The scope answer",
+      "answer": "target.resource.name shows which datasets or storage objects were read and how much (bytes/rows/object count) left -- the basis for scoping what data was exposed, which feeds breach notification and the IR tier."
+    },
+    {
+      "question": "The baseline answer",
+      "answer": "Per-account normal daily read/export volume and the datasets each account usually touches, built over weeks and stored as a reference. Flag any account exceeding its baseline by a wide margin or touching never-before-read datasets. Per-account beats a global threshold because a reporting service reads far more than a human analyst."
+    }
+  ]
+}

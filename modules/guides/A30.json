@@ -1,0 +1,106 @@
+{
+  "module": "A30",
+  "minutes": 100,
+  "objective": "By the end you can hunt what an attacker does AFTER they get a privileged foothold in your identity platform: they quietly weaken the guardrails and promote themselves. They disable or poke holes in conditional-access policies (so MFA or device checks stop applying to them) and add an account to a privileged role like Global Administrator. ATT&CK: Domain or Tenant Policy Modification (T1484.002) and Account Manipulation: Additional Cloud Roles (T1098.003). These are rare, high-impact administrative changes -- which makes them superb detections. You will make both safely in your own tenant.",
+  "attack": {
+    "goal": "Make the changes in your OWN lab tenant, then revert them.",
+    "steps": [
+      "Note the admin account and time.",
+      "Modify a conditional-access policy -- for example add an exclusion for a test account, or set a policy to report-only -- exactly the kind of weakening an attacker makes. Record the before state so you can revert.",
+      "Add a test account to a privileged role (a lab-only role; revert after).",
+      "Revert both changes once the audit events are generated.",
+      "Wait for ingestion and hunt the changes."
+    ],
+    "tooling": "T1484.002, T1098.003"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "An intruder who reaches an administrative identity role does two things to entrench. First, they weaken the policy that constrains them: conditional access is the rule set that says 'require MFA', 'only compliant devices', 'block risky sign-ins'. Add an exclusion for your account, flip a policy to report-only, or disable it, and the guardrails stop applying. Second, they escalate: add their account (or a fresh one) to a privileged role such as Global Administrator, so their power persists even if the original foothold is found.",
+        "The good news for defenders is that these are RARE events made by FEW people in NARROW windows. A conditional-access change or a Global Admin addition should correspond to a known change ticket by a known admin. Any that does not is one of the highest-value alerts you can have, because it sits right at the attacker's entrenchment step."
+      ]
+    },
+    {
+      "heading": "Hunt: conditional-access policy changes",
+      "queries": [
+        {
+          "label": "Policy created, updated, disabled or excluded",
+          "query": "metadata.product_event_type = /(conditional access|update policy|disable policy|set.*report.only|add.*exclu)/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /(conditional access|update policy|disable policy|report-only|add exclusion)/",
+              "meaning": "The audit wording for a CA/sign-in-policy change. Entra logs 'Update conditional access policy'; match it and confirm your strings."
+            },
+            {
+              "part": "principal.user.userid / principal.ip",
+              "meaning": "Who changed it and from where. Compare against your list of authorised identity admins and their normal locations."
+            },
+            {
+              "part": "target.resource.name",
+              "meaning": "Which policy. A weakening of your MFA-enforcement or device-compliance policy is the most serious."
+            }
+          ]
+        }
+      ],
+      "tip": "Capture the BEFORE and AFTER of the policy if your logs include it. 'MFA requirement removed for group X' is a very different finding from a cosmetic rename."
+    },
+    {
+      "heading": "Hunt: privileged-role additions",
+      "queries": [
+        {
+          "label": "Account added to a privileged role or group",
+          "query": "(metadata.event_type = \"GROUP_MODIFICATION\" OR metadata.event_type = \"USER_CHANGE_PERMISSIONS\") AND metadata.product_event_type = /(add member to role|add.*role assignment|add member to group)/ nocase",
+          "explain": [
+            {
+              "part": "(GROUP_MODIFICATION OR USER_CHANGE_PERMISSIONS)",
+              "meaning": "Either event type can carry a role/group addition depending on the parser; the OR covers both."
+            },
+            {
+              "part": "metadata.product_event_type = /(add member to role|add role assignment|add member to group)/",
+              "meaning": "The specific administrative action. Focus on privileged targets."
+            },
+            {
+              "part": "target.resource.name / target.user.userid",
+              "meaning": "The role or group (is it Global Administrator, Privileged Role Administrator, a security group?) and the account that was added. principal.user.userid is who did it."
+            }
+          ]
+        }
+      ],
+      "tip": "Maintain a watch-list of your most privileged roles and groups. An addition to any of them is an immediate alert, not a daily-review item."
+    },
+    {
+      "heading": "Why policy changes are prime detections",
+      "paragraphs": [
+        "Three reasons these are the detections to build first. They are rare, so the alert volume is low and manageable. They are high-impact, so a true positive is nearly always serious. And they sit exactly at the attacker's entrenchment and privilege-escalation step, which is late enough to confirm intent but early enough to stop real damage. A SOC that alerts on conditional-access changes and Global Admin additions, cross-checked against change tickets, catches the heart of an identity intrusion with very little noise."
+      ]
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "The weakening: which conditional-access policy changed, how, by whom, from where, and the before/after.",
+        "The escalation: which account was added to which privileged role, by whom.",
+        "The context check: was there a matching change ticket and was the actor an authorised admin in a normal window?",
+        "The control: change-controlled identity administration plus immediate alerts on CA changes and privileged-role additions, cross-checked against tickets."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The policy-change answer",
+      "answer": "An audit event (metadata.product_event_type for a conditional-access / sign-in policy update, disable, report-only flip, or added exclusion) naming the policy in target.resource.name and the actor in principal.user.userid. Weakening MFA-enforcement or device-compliance policy is the most serious."
+    },
+    {
+      "question": "The privilege answer",
+      "answer": "A GROUP_MODIFICATION / USER_CHANGE_PERMISSIONS adding target.user.userid to a privileged role or group (Global Administrator, Privileged Role Administrator, a sensitive group), performed by principal.user.userid -- the attacker entrenching power that survives loss of the original foothold."
+    },
+    {
+      "question": "The context answer",
+      "answer": "The actor (principal.user.userid), source (principal.ip) and time, checked against the list of authorised identity admins and the change-ticket record. A CA change or privileged-role addition with no matching verified ticket, or by an unexpected account or from an unusual location, is the finding."
+    },
+    {
+      "question": "The high-value answer",
+      "answer": "Identity-policy changes and privileged-role additions are rare (low alert volume), high-impact (true positives are serious), and sit at the entrenchment/escalation step -- late enough to confirm intent, early enough to stop damage. Alerting on them cross-checked against tickets catches the core of an identity intrusion with little noise."
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "module": "A27",
+  "minutes": 95,
+  "objective": "By the end you can hunt the sign-in anomalies that betray a stolen or misused cloud credential -- the bread-and-butter of identity threat hunting. Valid-account abuse (T1078.004) is how most cloud intrusions proceed after the initial theft, and the login logs are where it shows. You will create benign versions of each anomaly in your own tenant and learn to read impossible travel, new-device and new-location sign-ins, legacy-protocol logins and the shape of failures around a success.",
+  "attack": {
+    "goal": "Make benign anomalies in your OWN lab tenant.",
+    "steps": [
+      "Note the account and time.",
+      "Sign in normally once to establish a baseline location.",
+      "Connect to a VPN exit in a distant country and sign in again within a few minutes -- this creates an impossible-travel pair and a new-ASN event.",
+      "Sign in from a fresh browser or a different device to create a new-device sign-in.",
+      "Optionally attempt a sign-in with a legacy protocol (such as basic auth to a legacy endpoint) to see how MFA-incapable logins look. Keep it to your own account.",
+      "Wait for ingestion and hunt each pattern."
+    ],
+    "tooling": "T1078.004"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Once an attacker has a working credential -- phished, stolen by an infostealer, or bought -- they just log in. There is no exploit to catch; the account is valid. So detection shifts to whether the login FITS the account: its usual places, devices and protocols. A credential used by its owner looks consistent; the same credential used by an attacker usually breaks one of those patterns.",
+        "The classic anomalies: impossible travel (two sign-ins too far apart to physically travel between in the time between them), a new ASN or country never seen for that user, a brand-new device, and sign-ins over legacy protocols that cannot be challenged for MFA (a favourite way to sidestep it). None is proof on its own; each is a lead, and together they build confidence."
+      ]
+    },
+    {
+      "heading": "Hunt: where the account signed in from",
+      "queries": [
+        {
+          "label": "All sign-ins for an account, with location fields",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND principal.user.userid = /targetuser/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"USER_LOGIN\"",
+              "meaning": "Sign-in events for the user."
+            },
+            {
+              "part": "principal.user.userid = /targetuser/",
+              "meaning": "Scope to one account (replace with the real id). Pull principal.ip and any location fields into results, then sort by time: two far-apart locations minutes apart is impossible travel."
+            },
+            {
+              "part": "principal.ip",
+              "meaning": "The source address. Compare each against the account's history; a first-ever ASN or country is the new-location signal."
+            }
+          ]
+        }
+      ],
+      "tip": "Impossible travel is a time-and-distance judgement on the sorted results, not a single field. Many IdPs also compute a risk score -- carry metadata.product_event_type / risk fields in if your tenant provides them."
+    },
+    {
+      "heading": "Hunt: new device",
+      "queries": [
+        {
+          "label": "Sign-ins from an unfamiliar device",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"ALLOW\" AND principal.user.userid = /targetuser/ nocase",
+          "explain": [
+            {
+              "part": "security_result.action = \"ALLOW\"",
+              "meaning": "Successful logins. Read principal.hostname / device fields from results and compare to the user's known devices; a new device id for a sensitive account is a lead, especially paired with a new location."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: legacy authentication",
+      "paragraphs": [
+        "Legacy protocols (older mail and client protocols that predate modern auth) often cannot present an MFA challenge, so attackers choose them to log in with just a password. A sign-in over legacy auth, especially for an account that normally uses modern auth, is high-signal."
+      ],
+      "queries": [
+        {
+          "label": "Legacy or non-MFA auth mechanisms",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND extensions.auth.mechanism = /(legacy|basic|password)/ nocase",
+          "explain": [
+            {
+              "part": "extensions.auth.mechanism = /(legacy|basic|password)/",
+              "meaning": "The authentication mechanism. Values differ by IdP, so check yours; the idea is a mechanism that did not (or could not) involve a second factor. Legacy-auth sign-ins are a common MFA-bypass route."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hunt: failures around a success",
+      "paragraphs": [
+        "The shape of failures tells a story. Many failures for ONE account then a success is a brute force or the attacker finally getting the password right. A few failures each across MANY accounts is a password spray. One clean success from a new place with NO failures suggests a credential that was already valid -- phished or infostealer-sourced. Reading failures and successes together is what turns raw logins into a narrative."
+      ],
+      "queries": [
+        {
+          "label": "Failed then successful sign-ins",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"BLOCK\"",
+          "explain": [
+            {
+              "part": "security_result.action = \"BLOCK\"",
+              "meaning": "Failed sign-ins. Group by principal.user.userid and by principal.ip: many fails on one user is brute force; few fails across many users from one IP is a spray. Then look for the ALLOW that follows."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "The anomalies found, each with account, source, device, mechanism and time.",
+        "A confidence ranking: which are strong (impossible travel plus new device plus legacy auth) versus weak (a single new ASN).",
+        "The one you would alert on first and why -- usually the combination, not any single field.",
+        "The follow-up: whether to force a session revocation and password/MFA reset for the account (links to the identity-IR module)."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The impossible-travel answer",
+      "answer": "Two USER_LOGIN events for one principal.user.userid whose principal.ip locations are too far apart to travel between in the elapsed time -- judged on the time-sorted results, not a single field. It means the credential is in use from two places at once."
+    },
+    {
+      "question": "The new-location/device answer",
+      "answer": "A sign-in from a principal.ip in an ASN or country, or from a device/hostname, the account has never used before. First-ever source for a sensitive account is a lead, strongest when a new location and a new device coincide."
+    },
+    {
+      "question": "The legacy-auth answer",
+      "answer": "A USER_LOGIN whose extensions.auth.mechanism is a legacy/basic/password-only method that cannot enforce MFA, especially for an account that normally uses modern auth -- a common way attackers log in with just a stolen password."
+    },
+    {
+      "question": "The failures-and-successes answer",
+      "answer": "Many BLOCK events on one account then an ALLOW is brute force; a few BLOCKs across many accounts from one IP is a spray; a lone ALLOW from a new place with no preceding failures suggests an already-valid (phished/stealer) credential. The failure pattern around the success names the technique."
+    }
+  ]
+}

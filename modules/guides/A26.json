@@ -1,0 +1,115 @@
+{
+  "module": "A26",
+  "minutes": 100,
+  "objective": "By the end you can hunt the identity attack that defines 2026: the attacker calls your help desk, impersonates an employee, and gets them to RESET the victim's multi-factor authentication and ENROL a new factor the attacker controls. Now the attacker owns the account outright, MFA included. Scattered Spider built a whole intrusion model on this. You will reproduce the audit trail safely in your own lab tenant and learn to spot the reset-then-enrol-then-sign-in chain.",
+  "attack": {
+    "goal": "In your OWN lab tenant only, produce the benign equivalent audit trail.",
+    "steps": [
+      "Note the account, the admin doing it, and the time.",
+      "As a tenant admin, reset the MFA for a lab user (your own test account) -- the same action a help desk performs on a ticket.",
+      "Enrol a new authentication factor for that account (a new authenticator or phone), standing in for the attacker-controlled factor.",
+      "Sign in to the lab account using the new factor, ideally from a different network than usual (a VPN is fine) to also create a new-location sign-in.",
+      "Wait for the audit and sign-in logs to ingest, then hunt the chain."
+    ],
+    "tooling": "T1556.006, T1098.005"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "Multi-factor authentication is only as strong as the process that resets it. The current identity crews do not break MFA; they get it reset for them. A convincing phone call to an overworked help desk -- 'I'm locked out, I got a new phone, can you reset my MFA?' -- and the attacker enrols their own authenticator against the victim's account. From that point they can sign in and pass MFA, because the second factor is now theirs. ATT&CK captures this as Modify Authentication Process: MFA (T1556.006) and Account Manipulation: Device Registration (T1098.005).",
+        "The trail is in your identity provider's audit log, and it is a specific, short sequence: an MFA reset / factor removal, a new factor enrolment, then a successful sign-in -- often from a new device or location, often all within minutes, and often performed by a help-desk account on behalf of the user rather than by the user themselves. That shape is what you hunt."
+      ]
+    },
+    {
+      "heading": "A note on identity telemetry",
+      "paragraphs": [
+        "Entra ID and Okta send two related streams: SIGN-IN logs (who authenticated, from where, with what) and AUDIT logs (what administrative changes happened -- resets, enrolments, role grants). In UDM these normalise to USER_LOGIN for sign-ins and to events like USER_CHANGE_PERMISSIONS for the administrative changes, with the provider's specific action name carried in metadata.product_event_type. Because every IdP names its events differently, product_event_type is the field you lean on, and you confirm the exact strings against your own logs."
+      ]
+    },
+    {
+      "heading": "Hunt: the MFA reset and factor enrolment",
+      "queries": [
+        {
+          "label": "Factor reset or new-factor enrolment events",
+          "query": "metadata.product_event_type = /(reset.*factor|factor.*reset|StrongAuthenticationMethod|registered security info|authentication method.*(add|register)|mfa.*reset)/ nocase",
+          "explain": [
+            {
+              "part": "metadata.product_event_type = /.../",
+              "meaning": "The IdP's own name for the change. The alternatives cover Okta-style (reset factor) and Entra-style (StrongAuthenticationMethod / security info registered / authentication method added) wording. Replace these with the exact strings you see in your tenant's audit log."
+            },
+            {
+              "part": "target.user.userid",
+              "meaning": "The account whose MFA was changed -- the victim."
+            },
+            {
+              "part": "principal.user.userid",
+              "meaning": "The account that MADE the change. A help-desk or admin account here, for a user who could self-service, is the suspicious pattern."
+            }
+          ]
+        }
+      ],
+      "tip": "List the distinct product_event_type strings in your own audit log first, so your regex matches what your tenant actually emits. Guessing the strings is the usual reason an identity hunt returns nothing."
+    },
+    {
+      "heading": "Hunt: the sign-in that followed",
+      "paragraphs": [
+        "The payoff for the attacker is the login. Pivot to sign-in events for the same target user in the minutes after the factor change, and look for a NEW device or location -- the attacker is not on the victim's usual machine or network."
+      ],
+      "queries": [
+        {
+          "label": "Successful sign-in after the change",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND security_result.action = \"ALLOW\" AND target.user.userid = /victimuser/ nocase",
+          "explain": [
+            {
+              "part": "metadata.event_type = \"USER_LOGIN\"",
+              "meaning": "Sign-in events."
+            },
+            {
+              "part": "security_result.action = \"ALLOW\"",
+              "meaning": "Only successful logins. The attacker's goal is a clean sign-in with the new factor."
+            },
+            {
+              "part": "target.user.userid = /victimuser/",
+              "meaning": "Scope to the account that was just changed -- replace with the real userid. Compare principal.ip here against that user's historical sign-in locations."
+            }
+          ]
+        }
+      ],
+      "tip": "New factor, then immediate successful login from an IP or device the user has never used, is the join that turns two ordinary admin events into an incident."
+    },
+    {
+      "heading": "Legitimate reset vs socially engineered",
+      "paragraphs": [
+        "Resets happen for real reasons, so you cannot alert on every one. The questions that separate them: did a real ticket exist and was the requester identity-verified (callback to a known number, manager confirmation, in-person)? Was the reset followed by the user signing in from their NORMAL device and location, or a new one? Did the user later report they did not request it? The control is process: require strong identity proofing before any MFA reset, and feed verified-ticket data to the SOC so a reset without a matching verified ticket becomes the alert."
+      ]
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "The chain: factor reset, new-factor enrol, successful sign-in -- with who, for whom, from where, and the timing.",
+        "Why it matters: this bypasses MFA by resetting it, the signature identity attack of 2026.",
+        "The judgement: verified ticket or not, normal or new device/location, user confirmation.",
+        "The control: strong help-desk identity proofing plus a detection for resets lacking a verified ticket."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The factor-change answer",
+      "answer": "An audit event (USER_CHANGE_PERMISSIONS, matched via metadata.product_event_type for the IdP's factor-reset / security-info-registered / authentication-method-added wording) naming target.user.userid as the victim and principal.user.userid as the actor. A help-desk/admin account changing a self-service user's MFA is the suspicious pattern."
+    },
+    {
+      "question": "The follow-on-login answer",
+      "answer": "A successful USER_LOGIN (security_result.action = ALLOW) for the same target user within minutes of the factor change, from a device or principal.ip the user has never used -- the attacker signing in with the factor they just enrolled."
+    },
+    {
+      "question": "The actor answer",
+      "answer": "The factor change was performed by a help-desk or administrator account (principal.user.userid) on behalf of the user, rather than the user self-servicing -- consistent with a social-engineering call to the help desk."
+    },
+    {
+      "question": "The legit-vs-engineered answer",
+      "answer": "A legitimate reset has a verified ticket (callback, manager or in-person proofing) and is followed by the user signing in from their normal device/location and never disputing it. The detection is a reset without a matching verified ticket; the control is strong identity proofing before any MFA reset."
+    }
+  ]
+}

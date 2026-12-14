@@ -1,0 +1,96 @@
+{
+  "module": "A28",
+  "minutes": 95,
+  "objective": "By the end you can hunt pass-the-cookie: an attacker who has stolen a session token (from the infostealer in module E30, say) imports it and resumes the victim's already-authenticated session -- no password, no MFA prompt, because the session is already past both. ATT&CK calls the theft Steal Web Session Cookie (T1539) and the reuse Use Alternate Authentication Material: Web Session Cookie (T1550.004). You will see a session reused from a second context in your own tenant and learn to spot it in the sign-in logs.",
+  "attack": {
+    "goal": "Observe session reuse safely in your OWN lab tenant.",
+    "steps": [
+      "Note the account and time.",
+      "Sign in to the lab tenant in one browser normally, completing MFA.",
+      "Export that browser session's state (cookies/storage) and load it into a SECOND browser profile, ideally reached from a different IP (a VPN). This stands in for a stolen token being replayed -- using only your own session.",
+      "Use the second browser to access the tenant without signing in again.",
+      "Wait for ingestion and hunt the pattern: access from a new context with no fresh interactive authentication."
+    ],
+    "tooling": "T1539, T1550.004"
+  },
+  "sections": [
+    {
+      "heading": "Briefing",
+      "paragraphs": [
+        "When you complete a login, the service gives your browser a token -- a cookie or refresh token -- that says 'this session is authenticated', so you are not challenged again for its lifetime. That token is bearer material: whoever holds it is treated as you. Steal it and you inherit the session, skipping the password and the MFA entirely, because both already happened. This is why the infostealer module stressed cookie theft, and this module is its sequel on the cloud side.",
+        "In the sign-in logs the tell is subtle: there is often no fresh interactive authentication event -- the session simply appears, or is refreshed, from a NEW context (IP, ASN, device) partway through its life. You are not looking for a failed-then-successful login; you are looking for continued access without a corresponding fresh authentication, from somewhere new."
+      ]
+    },
+    {
+      "heading": "Hunt: access without a fresh login",
+      "queries": [
+        {
+          "label": "Non-interactive / token-refresh sign-ins",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND extensions.auth.mechanism = /(cookie|token|refresh|session|non.?interactive|sso)/ nocase",
+          "explain": [
+            {
+              "part": "extensions.auth.mechanism = /(cookie|token|refresh|session|non-interactive|sso)/",
+              "meaning": "Mechanisms that indicate the session was resumed from existing material rather than a fresh credential-plus-MFA login. Entra marks these as non-interactive / token issuances; Okta as session-based. Confirm your tenant's wording."
+            },
+            {
+              "part": "principal.ip / principal.hostname",
+              "meaning": "Carry source and device in -- a resumed session from a NEW source is the pass-the-cookie signal."
+            }
+          ]
+        }
+      ],
+      "tip": "Non-interactive sign-ins are normal and numerous (apps refreshing tokens all day). The anomaly is a non-interactive/token sign-in from a source that never carried that user before."
+    },
+    {
+      "heading": "Hunt: the session jumping context",
+      "paragraphs": [
+        "A single session that is used from one IP/device and then, without a new interactive login, from a DIFFERENT IP/device is the clearest shape. Correlate by session or correlation id if your IdP provides it (carried in product_event_type or an id field); otherwise compare the source of consecutive non-interactive events for the user."
+      ],
+      "queries": [
+        {
+          "label": "One user's sign-ins ordered to spot a context jump",
+          "query": "metadata.event_type = \"USER_LOGIN\" AND principal.user.userid = /targetuser/ nocase AND security_result.action = \"ALLOW\"",
+          "explain": [
+            {
+              "part": "principal.user.userid = /targetuser/",
+              "meaning": "Scope to the account. Order the results by time and watch principal.ip / device: a mid-session jump to a new source with no interactive re-auth between is the token replay."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "The containment that works",
+      "paragraphs": [
+        "This is the practical heart of the module. Resetting the password does NOT stop pass-the-cookie, because the attacker is not using the password -- they are using a live token. The step that works is to REVOKE the sessions / refresh tokens for the account (sign-out-everywhere, token revocation), which invalidates the stolen material and forces a fresh login the attacker cannot complete without the real factors. Password reset plus session revocation together is the correct response; revocation is the part that actually evicts them."
+      ]
+    },
+    {
+      "heading": "Writing it up",
+      "steps": [
+        "What happened: a stolen session token replayed -- access without fresh authentication, from a new context.",
+        "Evidence: the non-interactive/token sign-ins from a new source, and the context jump for the session.",
+        "The endpoint link: if an infostealer hit the user's browser (module E30), that is the likely source of the token.",
+        "Containment: revoke sessions/refresh tokens AND reset credentials; note that reset alone is insufficient."
+      ]
+    }
+  ],
+  "answer_key": [
+    {
+      "question": "The no-fresh-login answer",
+      "answer": "Continued or new access recorded as a non-interactive / token / cookie / session mechanism (extensions.auth.mechanism) rather than a fresh interactive credential-plus-MFA login -- the session was resumed from existing bearer material, not authenticated anew."
+    },
+    {
+      "question": "The context-jump answer",
+      "answer": "The same session or user seen from one principal.ip/device and then, with no interactive re-authentication between, from a different IP/ASN/device. A mid-session source change without re-auth is the pass-the-cookie signature."
+    },
+    {
+      "question": "The missing-MFA answer",
+      "answer": "Sign-in records showing single-factor or no interactive authentication where the account's policy would normally require MFA -- because the stolen token represents a session already past the MFA checkpoint, so no new challenge is raised."
+    },
+    {
+      "question": "The endpoint-link answer",
+      "answer": "A session/cookie stolen on the endpoint by an infostealer (module E30: a non-browser process reading Login Data/Cookies) is the likely source of the replayed token; the browser-theft and the cloud-replay are two halves of one attack, and containment requires session/token revocation, not just a password reset."
+    }
+  ]
+}
