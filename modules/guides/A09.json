@@ -3,12 +3,13 @@
   "minutes": 90,
   "objective": "By the end of this module you can explain what LSASS holds, find a process opening lsass.exe with dangerous access rights, locate a memory dump written to disk, baseline which processes normally touch LSASS, and decide which credentials to reset.",
   "attack": {
-    "goal": "Run the Atomic test for T1003.001 that dumps LSASS with comsvcs.dll.",
+    "goal": "Move 3. Kerberoasting is one way to get a credential; the other great engine of movement is the credential material already cached in memory on hosts you control. When any privileged account logs on to a machine, Windows keeps secrets for it in the LSASS process. If the attacker can read LSASS on a host where an admin has been, they walk away with that admin's credentials without ever touching the DC. The attacker's goal here is to convert local control of one machine into a credential that works on others. In the lab you run the published comsvcs.dll test against your own workstation and hunt what it leaves.",
     "tooling": "T1003.001",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "Run the Atomic Red Team test for T1003.001 that uses comsvcs.dll. Defender may block it, which is fine: a block is also evidence.",
-      "Run the test's cleanup to delete any dump file.",
+      "Dump LSASS memory. What the attacker wants: a copy of LSASS so they can carve credentials out of it later. What they look at: whether they can open the lsass.exe process with the high access rights a memory read needs (this is the tell you will hunt). Why comsvcs.dll: it is a signed, built-in Windows DLL, so the dump is done by trusted code rather than a tool they had to smuggle in. Run the Atomic Red Team test for T1003.001 that uses comsvcs.dll.",
+      "Watch whether Defender blocks it. A block is not failure for you as a hunter: a blocked dump still produces the process-open event and a Defender alert, and both are evidence. Decision point for the attacker: if endpoint protection stops the dump, they fall back to the service-account or share routes instead.",
+      "Locate the dump file on disk, then run the test's cleanup to delete it. In a real intrusion the credentials pulled from this dump are the pivot: a local-admin or domain hash that move 4 will replay straight onto another machine. Note which account's secrets this host would have exposed.",
       "Wait about 5 minutes for the events to reach your SIEM."
     ]
   },

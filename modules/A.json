@@ -92,6 +92,12 @@
         "Clustering recon commands by user and time"
       ],
       "red_objective": "Run the Atomic tests for T1087.002, T1069.002 and T1482.",
+      "attack_steps": [
+        "Enumerate the domain's users and groups from your foothold (T1087.002)",
+        "Map group memberships to find who holds admin rights (T1069.002)",
+        "Query the domain's trusts to see what else is reachable (T1482)",
+        "Rank the accounts and systems worth targeting next"
+      ],
       "telemetry": "Sysmon 1, Security 4688, DC 4661 if SAM auditing is on",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -193,6 +199,12 @@
         "RC4 tickets and many SPNs requested by one user as signals"
       ],
       "red_objective": "Create a test service account with an SPN and a weak password, then request its ticket from the workstation.",
+      "attack_steps": [
+        "Stand up a lab service account with an SPN and a weak password",
+        "Request that service's Kerberos ticket from your foothold (T1558.003)",
+        "Capture the RC4 ticket as the artifact an attacker cracks offline",
+        "Clean up: remove the SPN and disable the test account"
+      ],
       "telemetry": "DC Security 4769",
       "udm_fields": [
         "metadata.product_event_type",
@@ -218,6 +230,12 @@
         "Credential Guard and LSA protection as defences"
       ],
       "red_objective": "Run the Atomic test for T1003.001 that dumps LSASS with comsvcs.dll.",
+      "attack_steps": [
+        "Identify that a privileged account's secrets sit in LSASS on this host",
+        "Dump LSASS memory with the comsvcs.dll Atomic test (T1003.001)",
+        "Note whether Defender blocks the dump: a block is evidence too",
+        "Locate the dump file, then run the cleanup to remove it"
+      ],
       "telemetry": "Sysmon 10 and 11, Defender alerts",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_OPEN\"",
@@ -268,6 +286,12 @@
         "Logon type 9 (NewCredentials) on the source host"
       ],
       "red_objective": "Use a test account's hash from an earlier module to authenticate to the server from Kali.",
+      "attack_steps": [
+        "Take the test account's NTLM hash captured on the prior host",
+        "Authenticate to the server with the hash and no password (T1550.002)",
+        "Confirm the network logon landed on the target server",
+        "Clean up: reset the account password so the hash is dead"
+      ],
       "telemetry": "Server Security 4624, DC 4776, source host 4624 type 9",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -319,6 +343,12 @@
         "File copies to remote admin shares as staging"
       ],
       "red_objective": "Copy a benign file to the server's ADMIN$ share with a test admin account.",
+      "attack_steps": [
+        "Connect to the server's ADMIN$ share with the reused credential (T1021.002)",
+        "Write a benign staging file to the remote admin share",
+        "Recognise this share as the launch point for remote execution",
+        "Clean up: delete the staged file"
+      ],
       "telemetry": "Server Security 5140 and 5145, 4624, Sysmon 11",
       "udm_fields": [
         "metadata.product_event_type",
@@ -471,6 +501,12 @@
         "Replication from a non-DC IP as a near-certain attack"
       ],
       "red_objective": "Run a DCSync for one test account from the workstation with Impacket or Mimikatz.",
+      "attack_steps": [
+        "Use the privileged account to request directory replication (T1003.006)",
+        "Pull one account's password hash by DCSync from a non-DC host",
+        "Recognise this as full domain credential access, krbtgt included",
+        "Clean up: reset the test account password"
+      ],
       "telemetry": "DC Security 4662, firewall",
       "udm_fields": [
         "metadata.product_event_type",

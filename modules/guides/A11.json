@@ -3,13 +3,13 @@
   "minutes": 90,
   "objective": "By the end of this module you can explain pass-the-hash, find the NTLM network logon it creates, judge whether that account has ever logged on from that source, spot logon type 9 on a source host, and explain which context gives this attack away.",
   "attack": {
-    "goal": "Use a test account's hash from an earlier module to authenticate to the server from Kali.",
+    "goal": "Move 4, and the first real hop to another machine. The attacker now holds an NTLM hash, from the LSASS dump in A09 or a SAM/NTDS read. Here is the trick that makes Windows networks so fragile: with NTLM, the hash is the credential. You never need the plaintext password; you authenticate with the hash itself. So the attacker stops gathering and starts moving, using a stolen hash to log on to a server as that user. The goal of this move is lateral movement, turning one compromised identity into access on a second host. In the lab you replay a test account's hash from an earlier module to the server and hunt the logon it creates.",
     "tooling": "T1550.002",
     "steps": [
-      "Write the current local and UTC time in your notes, and the source IP.",
-      "Following the Atomic Red Team documentation for T1550.002, authenticate to the server from Kali with the test account's hash.",
-      "Reset the test account's password afterwards so the hash is no longer valid.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "Write the current local and UTC time in your notes, and the source IP you are authenticating from.",
+      "Authenticate to the server with the hash and no password. What the attacker wants: a session on the server under the stolen identity. What they look at: that the logon succeeds, which confirms the hash is still valid. Why this is quiet: on the server it looks like an ordinary NTLM network logon (event 4624, logon type 3), indistinguishable at a glance from legitimate access. Reproduce with the Atomic Red Team test or tooling for T1550.002.",
+      "Confirm the logon landed on the target server. Decision point for the attacker: which stolen identity opened the most doors, and does this new host hold admin rights or shares worth using. That choice is the pivot into move 5, where the foothold on the server becomes a staging point.",
+      "Reset the test account's password afterwards so the hash is no longer valid, then wait about 5 minutes for the events to reach your SIEM. The one context that gives this attack away, and that you will hunt, is that the account has never logged on from this source before."
     ]
   },
   "sections": [

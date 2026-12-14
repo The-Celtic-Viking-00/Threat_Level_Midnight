@@ -36,6 +36,10 @@ def _clean_text(value: str) -> str:
 
 Text = Annotated[str, StringConstraints(min_length=2, max_length=300)]
 LongText = Annotated[str, StringConstraints(min_length=2, max_length=600)]
+# A single graded attack action: a short, lab-safe imperative label, one per
+# real move the attacker makes. These are what the page scores, so each one is
+# its own checkable task alongside the hunt steps.
+AttackStep = Annotated[str, StringConstraints(min_length=4, max_length=160)]
 
 
 class Tier(BaseModel):
@@ -65,6 +69,10 @@ class Module(BaseModel):
     learn: list[Text] = Field(min_length=2, max_length=6)
     # Kept short on purpose: the red side is an objective, not a how-to.
     red_objective: Annotated[str, StringConstraints(min_length=10, max_length=280)]
+    # Optional: the attack broken into its individual graded moves. When present,
+    # the page scores each step as its own task, so the red side carries weight
+    # comparable to the hunt instead of counting as a single task.
+    attack_steps: list[AttackStep] | None = Field(default=None, min_length=2, max_length=8)
     telemetry: Text
     udm_fields: list[Text] = Field(max_length=8)
     udm_note: Text | None = None
@@ -80,6 +88,11 @@ class Module(BaseModel):
     @classmethod
     def _text_list(cls, v: list[str]) -> list[str]:
         return [_clean_text(x) for x in v]
+
+    @field_validator("attack_steps")
+    @classmethod
+    def _attack_steps(cls, v: list[str] | None) -> list[str] | None:
+        return None if v is None else [_clean_text(x) for x in v]
 
     @field_validator("id")
     @classmethod

@@ -3,13 +3,14 @@
   "minutes": 90,
   "objective": "By the end of this module you can explain directory replication and why only DCs should request it, find replication requests in event 4662 by their rights GUIDs, flag requests from non-DC hosts or accounts, audit who holds replication rights, and write domain recovery steps.",
   "attack": {
-    "goal": "Run a DCSync for one test account from the workstation with Impacket or Mimikatz.",
+    "goal": "Move 6, the objective. Every earlier move was about collecting and reusing credentials until the attacker controls an account with directory replication rights, usually a Domain Admin reached through the lateral movement in A11 to A13. DCSync is the payoff: the attacker asks a domain controller to replicate account secrets to them, pretending to be another DC. The DC complies and hands over password hashes, including krbtgt, the account that signs every Kerberos ticket. With krbtgt an attacker can forge tickets for anyone, forever, so this is full domain compromise. The goal of this move is total credential access. In the lab you DCSync one test account and hunt the replication request.",
     "tooling": "T1003.006",
     "steps": [
-      "Confirm Directory Service Access auditing is on and the domain object has an audit rule for these rights.",
-      "Write the current local and UTC time in your notes, and the workstation's IP.",
-      "Following the Atomic Red Team documentation for T1003.006, request one test account's hash by DCSync from the workstation with the test admin account.",
-      "Reset the test account's password afterwards. Wait about 5 minutes before hunting."
+      "Confirm Directory Service Access auditing is on and the domain object has an audit rule for these rights, so the request is recorded in event 4662.",
+      "Write the current local and UTC time in your notes, and the IP you are requesting from.",
+      "Request directory replication for one test account. What the attacker wants: the account's password hash straight from the DC, no logon to that account required. What they look at: that the request is accepted, which only a privileged account can do. Why it is so dangerous: replication is a legitimate DC-to-DC operation, so the traffic itself is normal; what is abnormal is the source. Reproduce with the Atomic Red Team test or Impacket/Mimikatz for T1003.006 from the workstation using the test admin account.",
+      "Recognise what you now hold. Decision point for the attacker is effectively over: with krbtgt and other hashes they have persistent domain-wide access, and the only reliable eviction is resetting krbtgt twice. The tell you will hunt is simple and powerful: a replication request from a host or account that is not a domain controller.",
+      "Reset the test account's password afterwards, then wait about 5 minutes before hunting."
     ]
   },
   "sections": [

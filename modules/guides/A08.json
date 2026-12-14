@@ -3,13 +3,14 @@
   "minutes": 90,
   "objective": "By the end of this module you can explain why service tickets can be cracked offline, find RC4 service ticket requests and users requesting many services in a short time, name the targeted SPN, and recommend service account hardening.",
   "attack": {
-    "goal": "Create a test service account with an SPN and a weak password, then request its ticket from the workstation.",
+    "goal": "Move 2. Your recon in A04 turned up a service account, an account carrying a Service Principal Name (SPN). The attacker is drawn to these for one reason: any domain user can ask the DC for a service ticket for that SPN, and that ticket is encrypted with the service account's password. Take the ticket away and you can grind at the password offline, on your own machine, where no lockout and no alarm can reach you. Service accounts are famous for long-lived, weak passwords, so this is a cheap way to turn an ordinary foothold into a real credential. In the lab you make a deliberately weak test service account and request its ticket, then hunt the request.",
     "tooling": "T1558.003",
     "steps": [
-      "Create a test service account with a weak password and register an SPN on it, for example with setspn -S HTTP/roastme.lab.local svc_test.",
+      "Create a test service account with a weak password and register an SPN on it, for example setspn -S HTTP/roastme.lab.local svc_test. This stands in for the kind of account your A04 recon would have flagged.",
       "Write the current local and UTC time in your notes.",
-      "Following the Atomic Red Team documentation for T1558.003, request that SPN's ticket from the workstation.",
-      "Remove the SPN and disable the account afterwards. Wait about 5 minutes before hunting."
+      "Request that SPN's service ticket from your foothold. What the attacker is doing: asking the DC, as a normal user, for the ticket they are allowed to have. What they look at: that the ticket comes back using RC4 (type 0x17), because RC4 is the fastest to crack. Decision point: a weak RC4 ticket is worth taking home; a strong AES-only account is not. Reproduce with the Atomic Red Team test for T1558.003.",
+      "Treat the returned ticket as the crackable artifact. In a real intrusion the attacker now walks away and cracks it offline, then returns holding the service account's password. That recovered credential is the pivot into the next moves: it may log on to hosts where you can dump more secrets, which is where move 3 begins. Do not crack anything here; just understand what the ticket is worth.",
+      "Remove the SPN and disable the test account afterwards, then wait about 5 minutes before hunting."
     ]
   },
   "sections": [

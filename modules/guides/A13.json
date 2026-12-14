@@ -3,13 +3,14 @@
   "minutes": 85,
   "objective": "By the end of this module you can explain the Windows admin shares, find share access in events 5140 and 5145, tell which file was written to a remote admin share, baseline normal admin share use and write a rule for outliers.",
   "attack": {
-    "goal": "Copy a benign file to the server's ADMIN$ share with a test admin account.",
+    "goal": "Move 5. The attacker has a working credential on the server. Now they need to act on it, and Windows hands them the tools: the hidden administrative shares ADMIN$ and C$, which every Windows machine exposes to its admins. Over these shares an attacker can copy files onto a remote machine and set up remote execution, and it blends into the exact traffic that real administration generates. The goal of this move is to convert remote access into a foothold they can run code from, while looking like a busy admin. In the lab you copy one benign file to the server's ADMIN$ share and hunt the share access.",
     "tooling": "T1021.002",
     "steps": [
-      "Confirm File Share and Detailed File Share auditing are on for the server.",
+      "Confirm File Share and Detailed File Share auditing are on for the server, otherwise the move leaves no trail to hunt.",
       "Write the current local and UTC time in your notes.",
-      "From the workstation, with the test admin account, copy a benign file (for example a renamed text file) to \\\\server\\ADMIN$\\Temp.",
-      "Delete the file afterwards. Wait about 5 minutes for the events to reach your SIEM."
+      "Copy a benign file to the server's ADMIN$ share with the reused admin credential. What the attacker wants: a file staged on the remote machine, often a payload or a tool they will run next. What they look at: that the write to ADMIN$ succeeds, which proves the credential has local admin on the server. Why it hides well: admin share use is normal for software deployment and backups, so the attacker is counting on blending in. Reproduce with the Atomic Red Team test for T1021.002, writing a renamed text file to the server's ADMIN$ Temp folder.",
+      "See this share as the launch point it is. Decision point for the attacker: from a file staged on ADMIN$ they can create a remote service or a scheduled task to execute it, which are the next rungs of lateral movement. The pivot from here leads toward the domain controller itself, which is where the final move goes.",
+      "Delete the staged file afterwards, then wait about 5 minutes for the events to reach your SIEM."
     ]
   },
   "sections": [

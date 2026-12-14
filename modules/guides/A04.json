@@ -3,13 +3,15 @@
   "minutes": 85,
   "objective": "By the end of this module you can find domain reconnaissance commands on a workstation, cluster them by user and time, tell which groups and trusts were queried, and separate attacker recon from a help desk admin's routine work.",
   "attack": {
-    "goal": "Run the Atomic tests for T1087.002, T1069.002 and T1482.",
+    "goal": "Move 1 of the attack path you will follow across this whole tier. You have landed on one domain-joined workstation as an ordinary user, the way most intrusions really begin: a phished click, a reused password, a stolen session. From here you can see almost nothing, and you cannot pass a hash you do not have or reach a server you cannot name. So every intrusion opens the same way, with reconnaissance. The attacker's goal in this move is not to break anything; it is to turn one foothold into a map of the domain, quietly, using tools already trusted on the host. In the lab you reproduce this with the Atomic Red Team tests for T1087.002, T1069.002 and T1482 against your own domain, then hunt the trail they leave.",
     "tooling": "T1087.002, T1069.002, T1482",
     "steps": [
-      "Write the current local and UTC time in your notes.",
-      "On the domain-joined workstation, run the Atomic Red Team tests for T1087.002, T1069.002 and T1482. Write down the test numbers and times.",
-      "Run any cleanups.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "Write the current local and UTC time in your notes so you can line the attacker's actions up with the events later.",
+      "Enumerate the domain's users and groups. What the attacker wants: a roster of every account and group in the domain. What they look at: account names and descriptions (names like svc, sql, backup or adm give away service and admin accounts), and when each password was last set. Why built-in tooling: net.exe, the PowerShell AD cmdlets and the Atomic test for T1087.002 are already present and trusted, so nothing new lands on disk to alert on. Run the T1087.002 test now and note the time.",
+      "Map group memberships to find the real admins. The attacker now asks who belongs to Domain Admins, Enterprise Admins and the server local admin groups, because those accounts are the keys to the domain. Decision point: of the accounts you found, which ones are both powerful and likely to be logged on somewhere you can reach them. Reproduce with the Atomic test for T1069.002.",
+      "Query the domain's trusts. Trusts tell the attacker which other domains or forests this one will accept logons from, which widens the board beyond the hosts in front of them. Run the Atomic test for T1482 and note which trusts it reveals.",
+      "Rank what you learned. From the attacker's seat, sort the accounts by value (admin rights, service accounts with weak-looking names) and the systems by reachability. This ranking is the pivot: it chooses the next move. A service account with an SPN points you at Kerberoasting, which is exactly where move 2 goes.",
+      "Run any cleanups the tests provide, then wait about 5 minutes for the events to reach your SIEM before you start hunting."
     ]
   },
   "sections": [

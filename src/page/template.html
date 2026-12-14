@@ -181,9 +181,12 @@ a.row .rp{font-size:13px;color:var(--mute);white-space:nowrap}
 // Module content is injected at build time as JSON (never as script) by tools/ad_range/build.py.
 const RAW=JSON.parse(document.getElementById("range-data").textContent);
 const TIERS=RAW.tiers.map(t=>({n:t.id,name:t.name,sub:t.summary,pts:t.points_per_task,plan:t.planned}));
-const M=RAW.modules.map(m=>({id:m.id,tier:m.tier,t:m.title,att:m.attack,host:m.host,learn:m.learn,red:m.red_objective,logs:m.telemetry,udm:m.udm_fields,note:m.udm_note||"",guide:m.guide||null,hunt:m.hunt,wr:m.write_up}));
+const M=RAW.modules.map(m=>({id:m.id,tier:m.tier,t:m.title,att:m.attack,host:m.host,learn:m.learn,red:m.red_objective,atk:m.attack_steps||null,logs:m.telemetry,udm:m.udm_fields,note:m.udm_note||"",guide:m.guide||null,hunt:m.hunt,wr:m.write_up}));
 const tierOf=n=>TIERS.find(t=>t.n===n);
-const tasksOf=m=>{const p=tierOf(m.tier).pts;return [{k:"r",tag:"Attack",txt:m.red,p},...m.hunt.map(h=>({k:"b",tag:"Hunt",txt:h,p})),{k:"g",tag:"Write-up",txt:m.wr,p}]};
+// Scoring: when a module lists its individual attack steps, each one is its own
+// graded task so the red side weighs about as much as the hunt. Modules without
+// attack_steps (the "no attack" concept levels) keep a single Attack task.
+const tasksOf=m=>{const p=tierOf(m.tier).pts;const red=(m.atk&&m.atk.length)?m.atk.map(a=>({k:"r",tag:"Attack",txt:a,p})):[{k:"r",tag:"Attack",txt:m.red,p}];return [...red,...m.hunt.map(h=>({k:"b",tag:"Hunt",txt:h,p})),{k:"g",tag:"Write-up",txt:m.wr,p}]};
 // Rank is a chess piece earned by clearing tiers in order: Pawn at the start, then
 // one promotion per tier cleared (Bishop, Knight, Rook, Queen), up to King at the APT campaigns tier.
 const CHESS=["Pawn","Bishop","Knight","Rook","Queen","King"];
