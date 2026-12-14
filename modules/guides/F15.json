@@ -3,13 +3,13 @@
   "minutes": 90,
   "objective": "By the end of this module you can find an encoded PowerShell command in process telemetry, decode it safely, match it to the script block that PowerShell logged, and explain each command-line flag and why attackers use it.",
   "attack": {
-    "goal": "Run the Atomic tests for T1059.001 that use encoded commands.",
+    "goal": "Attackers love PowerShell, and they love hiding what they run in it. An encoded command turns a readable instruction into a blob of text, so a quick glance at the command line tells the defender nothing. Learning to spot and decode that is a core hunting skill. In the lab you run a published encoded-command test and recover what it really did.",
     "tooling": "T1059.001, T1059.003, T1027",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "On the Windows workstation, run the Atomic Red Team test for T1059.001 that uses an encoded command. Write down the test number and time.",
+      "On the Windows workstation, run the Atomic test for T1059.001 that uses an encoded command. What the attacker wants: their real instruction hidden from a casual look. What you look at: a PowerShell command line with an encoded argument, which is the tell (T1027).",
       "Run the test's cleanup if it has one.",
-      "Wait about 5 minutes for the events to reach your SIEM."
+      "Wait about 5 minutes, then hunt: find the encoded command and decode it, find the matching 4104 script-block log (which records what actually ran even when the command line is encoded), and list each flag and what it does. Your edge is that script-block logging sees through the encoding."
     ]
   },
   "sections": [

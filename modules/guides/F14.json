@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can find a burst of discovery commands in process telemetry, name the parent process and account behind them, count how many ran close together, and explain why the burst matters more than any single command.",
   "attack": {
-    "goal": "Run the Atomic tests for T1082, T1033 and T1016.",
+    "goal": "Your first real hunt, and your first look at an attacker's own first move. The moment someone lands on a machine they do not know, they look around: who am I, what is this host, what network is it on. These discovery commands are harmless one at a time, which is why they are easy to miss, but run together in a burst by one process they are a classic opening. In the lab you run the published tests and learn to spot the pattern.",
     "tooling": "T1082, T1033, T1016",
     "steps": [
       "Write the current local and UTC time in your notes.",
-      "On the Windows workstation, run the Atomic Red Team tests you listed in F13 for T1082, then T1033, then T1016. Write down each test number and the time you ran it.",
-      "Run the Atomic cleanup for each test if it has one.",
-      "Wait about 5 minutes for the Sysmon events to reach your SIEM."
+      "On the Windows workstation, run the Atomic Red Team tests for T1082, then T1033, then T1016. What the attacker is doing: building a quick picture of the host, the user and the network before deciding where to go. Each command is normal; the giveaway is several in quick succession.",
+      "Run any cleanups. The attacker would not clean up, but you are keeping your lab tidy.",
+      "Wait about 5 minutes for the Sysmon events to reach your SIEM, then hunt: which recon commands ran, how many within five minutes of each other, which account ran them, and the parent process behind them. The pivot in a real intrusion is that this recon chooses the attacker's next move."
     ]
   },
   "sections": [

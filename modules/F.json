@@ -349,6 +349,12 @@
         "Separating admin behaviour from attacker behaviour"
       ],
       "red_objective": "Run the Atomic tests for T1082, T1033 and T1016.",
+      "attack_steps": [
+        "Run the Atomic discovery tests: system, user and network (T1082, T1033, T1016)",
+        "See how an attacker orients on a host they just landed on",
+        "Note that the commands ran in a burst from one parent",
+        "Run each test's cleanup"
+      ],
       "telemetry": "Sysmon 1, Security 4688",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",
@@ -374,6 +380,12 @@
         "Script block logging (4104) and why it beats command lines alone"
       ],
       "red_objective": "Run the Atomic tests for T1059.001 that use encoded commands.",
+      "attack_steps": [
+        "Run the Atomic test for an encoded PowerShell command (T1059.001)",
+        "See why attackers encode a command to hide its intent (T1027)",
+        "Capture the command line and the 4104 script block",
+        "Run the test's cleanup"
+      ],
       "telemetry": "Sysmon 1, PowerShell 4104",
       "udm_fields": [
         "target.process.file.full_path",
@@ -398,6 +410,12 @@
         "Why one success after many failures matters"
       ],
       "red_objective": "Run a short password-guessing test from Kali against a test account you created for it.",
+      "attack_steps": [
+        "Create a weak test account for the exercise",
+        "Run a short password-guessing test from Kali (T1110.001)",
+        "Keep it a controlled burst so there is a clear pattern",
+        "Disable the test account afterwards"
+      ],
       "telemetry": "Linux auth, firewall",
       "udm_fields": [
         "metadata.event_type = \"USER_LOGIN\"",
@@ -492,6 +510,12 @@
         "Working without hints"
       ],
       "red_objective": "Run the F14, F15 and F16 tests in a random order on a day you choose, then wait at least a day before hunting.",
+      "attack_steps": [
+        "Shuffle the F14, F15 and F16 activities into a random order",
+        "Run them at different times, at least an hour apart",
+        "Run the cleanups and remove the guessing test account",
+        "Record nothing; hunt it cold at least a day later"
+      ],
       "telemetry": "All",
       "udm_fields": [],
       "hunt": [
@@ -513,6 +537,12 @@
         "Writing up who, what, when, where and the persistence left behind"
       ],
       "red_objective": "Run a small mixed set of Atomic tests on the workstation, then hunt them without a guide.",
+      "attack_steps": [
+        "Run the Atomic discovery tests on the workstation (T1082, T1033)",
+        "Add a Run key for persistence (T1547.001)",
+        "Clean up and note the finish time",
+        "Hunt only from the goal, with no guide"
+      ],
       "telemetry": "Sysmon 1 and 13, Security 4688",
       "udm_fields": [
         "metadata.event_type = \"PROCESS_LAUNCH\"",

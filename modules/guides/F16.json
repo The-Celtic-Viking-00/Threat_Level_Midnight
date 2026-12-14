@@ -3,13 +3,13 @@
   "minutes": 85,
   "objective": "By the end of this module you can find failed and successful logons in UDM, count failures by source and account, spot the moment a guessing attempt succeeds, and choose a sensible alert threshold for your own lab.",
   "attack": {
-    "goal": "Run a short password-guessing test from Kali against a test account you created for it.",
+    "goal": "The oldest attack there is, guessing passwords, and your first look at it in the logs. An attacker with a list of accounts tries passwords against them, and the logs fill with failures followed, if they are lucky, by one success. Learning to read that shape, and to set a sensible alert threshold, is foundational. In the lab you run a short, controlled guessing test against an account you made for it.",
     "tooling": "T1110.001",
     "steps": [
-      "On the Linux target, create a dedicated test account with a weak password you choose. Write down the account name. Never use a real account for this.",
-      "Write the current local and UTC time in your notes, and the Kali box's IP address.",
-      "Following your lab's Atomic Red Team or tool documentation for T1110.001, run a short guessing test from Kali against only that test account, with a small password list that includes the real password near the end.",
-      "Delete or disable the test account when you are done, then wait about 5 minutes for the auth logs to reach your SIEM."
+      "On the Linux target, create a dedicated test account with a weak password you choose. Write down the account name. This exists only for the exercise.",
+      "Write the current local and UTC time in your notes, and the Kali box's IP.",
+      "Following the documentation for T1110.001, run a short guessing test from Kali against the test account. What the attacker wants: one password that works. What you look at: a run of failures from one source, then a success.",
+      "Disable or delete the test account afterwards, then hunt: how many failures came before the first success, the source IP and target account, and what a good alert threshold would be here. That threshold judgement is the start of building detections."
     ]
   },
   "sections": [

@@ -3,13 +3,13 @@
   "minutes": 120,
   "objective": "By the end of this module you have proved you can run a full hunt alone: find three separate attacker-like activities without notes or hints, order them in time, name the accounts and hosts involved, and write a short incident report that someone else could act on.",
   "attack": {
-    "goal": "Run the F14, F15 and F16 tests in a random order on a day you choose, then wait at least a day before hunting.",
+    "goal": "The Foundations checkpoint, your first taste of hunting without a map. You run the three real techniques from F14 to F16 in a random order on a day you pick, then come back later and reconstruct them cold. The point is to start thinking like both sides: an attacker doing several things over time, and a hunter piecing them together from the logs alone.",
     "tooling": "T1082, T1059.001, T1110.001",
     "steps": [
-      "Shuffle the three activities into a random order, for example by rolling a die.",
-      "Run them at different times of the day, with at least an hour between each.",
+      "Shuffle the three activities into a random order, for example by rolling a die, so the sequence is not one you memorised.",
+      "Run them at different times of the day, with at least an hour between each, which is closer to how real activity is spread out than three tests in a row.",
       "Run any Atomic cleanup steps and remove the guessing test account.",
-      "Do not write down the order or times. Wait at least one day before hunting."
+      "Do not write down the order or times. Wait at least one day, then hunt: find all three activities without your notes, put them in the order they happened, and identify the account and hosts involved. Reconstructing a timeline from the logs alone is the skill this whole tier was for."
     ]
   },
   "sections": [
