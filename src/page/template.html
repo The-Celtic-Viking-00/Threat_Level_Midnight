@@ -42,6 +42,11 @@ header p{margin:8px 0 0;max-width:60ch;opacity:.92}
 .node.done{background:var(--aqua);border-color:var(--aqua);color:#07263a}
 .node.done::after{content:"\2713";position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;background:#07263a;color:var(--aqua);font:700 12px/18px Inter,sans-serif}
 .node.next{border-color:var(--red);color:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 32%,transparent)}
+.node .pc{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;line-height:1;opacity:.2;pointer-events:none}
+.node .n{position:relative;z-index:1}
+.node.done .pc{opacity:.34}
+.lanehd{display:flex;align-items:center;gap:12px}
+.emblem{flex:none;width:34px;text-align:center;font-size:30px;line-height:1;color:var(--gold)}
 .node:focus-visible,button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:12px 0 0}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid var(--nodering);background:var(--nodefill)}
@@ -110,7 +115,7 @@ a.row .rid{font:700 14px "Chakra Petch",sans-serif;width:44px;height:44px;border
 a.row.done .rid{border-color:var(--aqua)}
 a.row .rt{font-weight:600}a.row .rtier{display:block;color:var(--mute);font-size:13px;font-weight:400}
 a.row .rp{font-size:13px;color:var(--mute);white-space:nowrap}
-.mpage .back{display:inline-block;color:var(--aqua);text-decoration:none;font-weight:600;margin-bottom:16px}
+.mpage .back{position:sticky;top:0;z-index:6;display:block;background:var(--bg);color:var(--aqua);text-decoration:none;font-weight:600;padding:12px 0 10px;margin:0 0 10px;border-bottom:1px solid color-mix(in srgb,var(--aqua) 22%,transparent)}
 .mpage .back:hover{text-decoration:underline}
 .mhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;margin-bottom:8px}
 .mhead .num{width:56px;height:56px;font-size:17px}
@@ -182,6 +187,7 @@ const tasksOf=m=>{const p=tierOf(m.tier).pts;return [{k:"r",tag:"Attack",txt:m.r
 // Rank is a chess piece earned by clearing tiers in order: Pawn at the start, then
 // one promotion per tier cleared (Bishop, Knight, Rook, Queen), up to King at the APT campaigns tier.
 const CHESS=["Pawn","Bishop","Knight","Rook","Queen","King"];
+const PIECE={F:"♟",E:"♝",A:"♞",C:"♜",P:"♛",R:"♚"};
 const RANKTIERS=["F","E","A","C","P"];
 const tierDone=id=>{const ms=M.filter(m=>m.tier===id);return ms.length>0&&ms.every(isDone)};
 const promotions=()=>{let n=0;for(const t of RANKTIERS){if(tierDone(t))n++;else break}return n};
@@ -223,8 +229,8 @@ function nextId(){const m=M.find(m=>!isDone(m));return m&&m.id}
 function drawMap(){
   const nx=nextId();
   // eslint-disable-next-line no-unsanitized/property -- built only from the fixed module data, every string passed through esc()
-  $("map").innerHTML=TIERS.map(t=>`<div class="lane"><div><h3>${esc(t.name)}</h3><small>${esc(t.sub)} · ${t.pts} pts a task · ${M.filter(m=>m.tier===t.n).length} of ${t.plan} built</small></div><div class="nodes">${
-    M.filter(m=>m.tier===t.n).map(m=>{const r=ratio(m);const c=r>=1?"done":r>0?"go":"";return `<a class="node ${c} ${m.id===nx?"next":""}" href="#${m.id}" title="${esc(m.t)}" aria-label="Module ${m.id}: ${esc(m.t)}">${+m.id.slice(1)}</a>`}).join("")
+  $("map").innerHTML=TIERS.map(t=>`<div class="lane"><div class="lanehd"><span class="emblem" aria-hidden="true" title="Rank: ${esc(CHESS[["F","E","A","C","P","R"].indexOf(t.n)]||"")}">${PIECE[t.n]||""}</span><div><h3>${esc(t.name)}</h3><small>${esc(t.sub)} · ${t.pts} pts a task · ${M.filter(m=>m.tier===t.n).length} of ${t.plan} built</small></div></div><div class="nodes">${
+    M.filter(m=>m.tier===t.n).map(m=>{const r=ratio(m);const c=r>=1?"done":r>0?"go":"";return `<a class="node ${c} ${m.id===nx?"next":""}" href="#${m.id}" title="${esc(m.t)}" aria-label="Module ${m.id}: ${esc(m.t)}"><span class="pc" aria-hidden="true">${PIECE[t.n]||""}</span><span class="n">${+m.id.slice(1)}</span></a>`}).join("")
   }${Array.from({length:Math.max(0,t.plan-M.filter(m=>m.tier===t.n).length)},()=>'<span class="node soon" aria-hidden="true"></span>').join("")}</div></div>`).join("");
 }
 // The full guide, rendered straight onto the module's own page (no collapsing): attack first, then the hunt.
@@ -289,6 +295,7 @@ function showDash(){
   CUR=null;
   $("modpage").hidden=true;$("dash").hidden=false;$("modpageInner").textContent="";
   drawMap();drawResults();
+  window.scrollTo(0,0);
 }
 // The URL's hash is the whole view state, so the page is bookmarkable and the Back button just works.
 function route(){
